@@ -50,6 +50,11 @@ export interface PointerDragOptions {
 export interface SourceOptions {
   /** Appui long sans bouger, clic droit, touche Menu. */
   onMenu?: (() => void) | undefined;
+  /**
+   * Poignee : toute la ligne (sa cible `data-drop-id`) se souleve, et le glisser part
+   * tout de suite au doigt aussi (la poignee porte `touch-action: none`) [D233].
+   */
+  handle?: boolean | undefined;
 }
 
 const far = (s: Session, limit: number) =>
@@ -175,10 +180,15 @@ export function usePointerDrag({ onDrop, onDragChange }: PointerDragOptions) {
     if (typeof navigator.vibrate === "function") navigator.vibrate(10);
   };
 
-  const begin = (event: ReactPointerEvent<HTMLElement>, id: string, onMenu?: () => void) => {
+  const begin = (
+    event: ReactPointerEvent<HTMLElement>,
+    id: string,
+    { onMenu, handle = false }: SourceOptions
+  ) => {
     if (event.button !== 0 || session.current) return;
     swallow.current = null;
-    const el = event.currentTarget;
+    const grip = event.currentTarget;
+    const el = (handle ? grip.closest<HTMLElement>("[data-drop-id]") : null) ?? grip;
     const touch = event.pointerType !== "mouse";
 
     const onMove = (e: PointerEvent) => {
@@ -225,7 +235,7 @@ export function usePointerDrag({ onDrop, onDragChange }: PointerDragOptions) {
       y0: event.clientY,
       x: event.clientX,
       y: event.clientY,
-      phase: touch ? "pressing" : "pending",
+      phase: touch && !handle ? "pressing" : "pending",
       onMenu,
       detach: () => {
         window.removeEventListener("pointermove", onMove);
@@ -239,7 +249,7 @@ export function usePointerDrag({ onDrop, onDragChange }: PointerDragOptions) {
     window.addEventListener("pointerup", onUp);
     window.addEventListener("pointercancel", onCancel);
     window.addEventListener("keydown", onKey);
-    if (touch) {
+    if (s.phase === "pressing") {
       s.timer = setTimeout(() => {
         if (session.current === s && s.phase === "pressing") lift(s);
       }, LONG_PRESS_MS);
@@ -257,14 +267,14 @@ export function usePointerDrag({ onDrop, onDragChange }: PointerDragOptions) {
 
   return {
     /** A poser sur une case qu'on peut prendre. */
-    source: (id: string, { onMenu }: SourceOptions = {}) => ({
+    source: (id: string, options: SourceOptions = {}) => ({
       "data-drag-id": id,
       draggable: false,
       onDragStart: (event: { preventDefault: () => void }) => {
         event.preventDefault();
       },
       onPointerDown: (event: ReactPointerEvent<HTMLElement>) => {
-        begin(event, id, onMenu);
+        begin(event, id, options);
       },
       onClickCapture: (event: ReactMouseEvent) => {
         if (swallow.current !== id) return;
@@ -277,7 +287,7 @@ export function usePointerDrag({ onDrop, onDragChange }: PointerDragOptions) {
       onContextMenu: (event: ReactMouseEvent) => {
         event.preventDefault();
         if (session.current?.touch) return;
-        onMenu?.();
+        options.onMenu?.();
       },
     }),
     /** A poser sur une case ou l'on peut lacher. */

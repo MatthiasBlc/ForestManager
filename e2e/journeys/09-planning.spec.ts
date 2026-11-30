@@ -161,6 +161,8 @@ test("parcours 9 : planning rempli a la main, verrou, generation", async ({ page
   sheet = page.getByRole("dialog", { name: "Générer le planning" });
   await expect(sheet.getByRole("radio", { name: /Standard/ })).toBeChecked();
   await expectNoA11yViolations(page);
+  // Remplacer est coche d'office [D233].
+  await sheet.getByRole("switch", { name: /^Remplacer les repas non verrouillés/ }).click();
   // Choisir les repas [D230] : facultatif ; ouvert, les repas deja prevus sont grises.
   await sheet.getByRole("button", { name: /Choisir les repas/ }).click();
   await expect(sheet.getByRole("button", { name: /^Mardi 9, soir : / })).toBeDisabled();
@@ -195,7 +197,9 @@ test("parcours 9 : planning rempli a la main, verrou, generation", async ({ page
   // 7. Regenerer en remplacant : le repas verrouille et "Pas de repas" restent.
   await page.getByRole("button", { name: "Générer", exact: true }).click();
   sheet = page.getByRole("dialog", { name: "Générer le planning" });
-  await sheet.getByRole("switch", { name: /^Remplacer les repas non verrouillés/ }).click();
+  await expect(
+    sheet.getByRole("switch", { name: /^Remplacer les repas non verrouillés/ })
+  ).toBeChecked();
   // Un repas exclu reste tel quel, pour cette generation seulement [D230].
   await sheet.getByRole("button", { name: /Choisir les repas/ }).click();
   await sheet.getByRole("button", { name: /^Dimanche 14, soir : / }).click();

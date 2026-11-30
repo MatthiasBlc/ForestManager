@@ -70,7 +70,8 @@ function Options({
   const profiles = useQuery(profilesQuery(spaceId));
   const [profileId, setProfileId] = useState<string>();
   const [span, setSpan] = useState<Span>("this");
-  const [replace, setReplace] = useState(false);
+  // Coche d'office : regenerer, c'est refaire tout ce qui n'est pas verrouille [D233].
+  const [replace, setReplace] = useState(true);
   // "Choisir les repas" [D230] : facultatif, ferme ; la grille n'existe qu'une fois ouverte.
   const [open, setOpen] = useState(false);
   const [selection, setSelection] = useState<MealsSelection | null>(null);

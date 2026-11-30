@@ -30,16 +30,16 @@ Un meme utilisateur est MEM, MOD ou OWN selon l'espace. "Auteur" se cumule avec 
 
 ## Compte
 
-| Action                                                                         |  VIS  |  CON  | MEM | MOD | OWN | ANC | ADM | Source            | Note                                                                                                       |
-| ------------------------------------------------------------------------------ | :---: | :---: | :-: | :-: | :-: | :-: | :-: | ----------------- | ---------------------------------------------------------------------------------------------------------- |
-| Creer un compte                                                                |  Oui  |   -   |  -  |  -  |  -  |  -  |  -  | F-ACC-1           | L'espace perso est cree en meme temps.                                                                     |
-| Se connecter, "rester connecte" 30 jours                                       |  Oui  |   -   |  -  |  -  |  -  |  -  |  -  | F-ACC-2, D13      |                                                                                                            |
-| Verifier son email, "mot de passe oublie"                                      | Cond. |   -   |  -  |  -  |  -  |  -  |  -  | F-ACC-3, D21      | Seulement si un SMTP est configure ; sinon l'ecran n'apparait pas.                                         |
-| Modifier son profil, son mot de passe, son apparence (ambiance, mode, densite) |   -   |  Soi  | Soi | Soi | Soi |  -  |  -  | F-ACC-4, D32      |                                                                                                            |
-| Voir le profil d'un autre utilisateur (username, avatar)                       |   -   | Cond. | Oui | Oui | Oui |  -  | Oui | D50               | Seulement s'il partage au moins un espace avec lui. Pas d'annuaire ni de recherche globale d'utilisateurs. |
-| Exporter ses propres recettes                                                  |   -   |  Soi  | Soi | Soi | Soi |  -  |  -  | D37               | Toutes les recettes dont il est l'auteur, quel que soit l'espace.                                          |
-| Supprimer son compte                                                           |   -   |  Soi  | Soi | Soi | Soi |  -  |  -  | F-ACC-5, D20, D51 | Recettes partagees conservees, auteur anonymise ; s'il est OWNER d'espaces, transfert automatique (D51).   |
-| Reinitialiser le mot de passe d'un utilisateur                                 |   -   |   -   |  -  |  -  |  -  |  -  | Oui | D21, D134         | Utile sans SMTP : mot de passe temporaire de 24 h a usage unique, a changer a la connexion (D134).         |
+| Action                                                                         |  VIS  |  CON  | MEM | MOD | OWN | ANC | ADM | Source             | Note                                                                                                       |
+| ------------------------------------------------------------------------------ | :---: | :---: | :-: | :-: | :-: | :-: | :-: | ------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Creer un compte                                                                |  Oui  |   -   |  -  |  -  |  -  |  -  |  -  | F-ACC-1            | L'espace perso est cree en meme temps.                                                                     |
+| Se connecter, "rester connecte" 90 jours                                       |  Oui  |   -   |  -  |  -  |  -  |  -  |  -  | F-ACC-2, D13, D234 |                                                                                                            |
+| Verifier son email, "mot de passe oublie"                                      | Cond. |   -   |  -  |  -  |  -  |  -  |  -  | F-ACC-3, D21       | Seulement si un SMTP est configure ; sinon l'ecran n'apparait pas.                                         |
+| Modifier son profil, son mot de passe, son apparence (ambiance, mode, densite) |   -   |  Soi  | Soi | Soi | Soi |  -  |  -  | F-ACC-4, D32       |                                                                                                            |
+| Voir le profil d'un autre utilisateur (username, avatar)                       |   -   | Cond. | Oui | Oui | Oui |  -  | Oui | D50                | Seulement s'il partage au moins un espace avec lui. Pas d'annuaire ni de recherche globale d'utilisateurs. |
+| Exporter ses propres recettes                                                  |   -   |  Soi  | Soi | Soi | Soi |  -  |  -  | D37                | Toutes les recettes dont il est l'auteur, quel que soit l'espace.                                          |
+| Supprimer son compte                                                           |   -   |  Soi  | Soi | Soi | Soi |  -  |  -  | F-ACC-5, D20, D51  | Recettes partagees conservees, auteur anonymise ; s'il est OWNER d'espaces, transfert automatique (D51).   |
+| Reinitialiser le mot de passe d'un utilisateur                                 |   -   |   -   |  -  |  -  |  -  |  -  | Oui | D21, D134          | Utile sans SMTP : mot de passe temporaire de 24 h a usage unique, a changer a la connexion (D134).         |
 
 ## Espace perso
 
@@ -127,13 +127,13 @@ Un meme utilisateur est MEM, MOD ou OWN selon l'espace. "Auteur" se cumule avec 
 
 ## Tags
 
-| Action                                                                 | VIS | CON |  MEM   | MOD | OWN | ANC | ADM | Source       | Note                                                                               |
-| ---------------------------------------------------------------------- | :-: | :-: | :----: | :-: | :-: | :-: | :-: | ------------ | ---------------------------------------------------------------------------------- |
-| Creer, renommer, fusionner, traduire un tag global                     |  -  |  -  |   -    |  -  |  -  |  -  | Oui | F-REF-1, D34 |                                                                                    |
-| Poser ou retirer un tag global sur une recette                         |  -  |  -  | Auteur | Oui | Oui |  -  |  -  | D19          | Les tags globaux suivent la recette : memes droits que modifier.                   |
-| Creer un tag d'espace (en taguant une recette)                         |  -  |  -  |  Oui   | Oui | Oui |  -  |  -  | D08, D19     |                                                                                    |
-| Poser ou retirer un tag d'espace sur une recette visible dans l'espace |  -  |  -  |  Oui   | Oui | Oui |  -  |  -  | D19, D27     | Propre a cet espace : n'affecte pas les autres espaces ou la recette est partagee. |
-| Renommer, fusionner, supprimer un tag d'espace                         |  -  |  -  |   -    | Oui | Oui |  -  |  -  | D08          |                                                                                    |
+| Action                                                                 | VIS | CON |  MEM   | MOD | OWN | ANC | ADM | Source       | Note                                                                                               |
+| ---------------------------------------------------------------------- | :-: | :-: | :----: | :-: | :-: | :-: | :-: | ------------ | -------------------------------------------------------------------------------------------------- |
+| Creer, renommer, fusionner, traduire un tag global                     |  -  |  -  |   -    |  -  |  -  |  -  | Oui | F-REF-1, D34 |                                                                                                    |
+| Poser ou retirer un tag global sur une recette                         |  -  |  -  | Auteur | Oui | Oui |  -  |  -  | D19          | Les tags globaux suivent la recette : memes droits que modifier ; sinon par une suggestion (D233). |
+| Creer un tag d'espace (en taguant une recette)                         |  -  |  -  |  Oui   | Oui | Oui |  -  |  -  | D08, D19     |                                                                                                    |
+| Poser ou retirer un tag d'espace sur une recette visible dans l'espace |  -  |  -  |  Oui   | Oui | Oui |  -  |  -  | D19, D27     | Propre a cet espace : n'affecte pas les autres espaces ou la recette est partagee.                 |
+| Renommer, fusionner, supprimer un tag d'espace                         |  -  |  -  |   -    | Oui | Oui |  -  |  -  | D08          |                                                                                                    |
 
 ## Ingredients et unites
 

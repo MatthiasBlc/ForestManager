@@ -25,9 +25,9 @@ describe("boutons Discord (E-CONNEXION, E-INSCRIPTION)", () => {
     mockSession({ me: null, discord: true });
     const { user } = renderWithProviders(<App />, { route: "/login?next=%2Fjoin%2Fabc" });
     const link = await screen.findByRole("link", { name: "Continuer avec Discord" });
-    expect(link).toHaveAttribute("href", `${START}?intent=login&next=%2Fjoin%2Fabc`);
-    await user.click(screen.getByRole("switch", { name: "Rester connecté" }));
     expect(link).toHaveAttribute("href", `${START}?intent=login&next=%2Fjoin%2Fabc&remember=true`);
+    await user.click(screen.getByRole("switch", { name: "Rester connecté" }));
+    expect(link).toHaveAttribute("href", `${START}?intent=login&next=%2Fjoin%2Fabc`);
   });
 
   it("inscription : meme bouton", async () => {
@@ -35,7 +35,7 @@ describe("boutons Discord (E-CONNEXION, E-INSCRIPTION)", () => {
     renderWithProviders(<App />, { route: "/register" });
     expect(await screen.findByRole("link", { name: "Continuer avec Discord" })).toHaveAttribute(
       "href",
-      `${START}?intent=login`
+      `${START}?intent=login&remember=true`
     );
   });
 

@@ -8,6 +8,7 @@ import {
   type ConvertMealIdeaBody,
   type GenerateBody,
   type GenerationPreview,
+  type SuggestMealBody,
   type SuggestMealResult,
   type GenerationProfile,
   type GridCell,
@@ -125,8 +126,9 @@ export function mealPlanServer({
     applied: [] as ApplyGenerationBody[],
     /** Cases signalees comme modifiees entre-temps par POST /generate/apply. */
     applyConflicts: [] as MealCell[],
-    suggestResult: { meal: null, reason: { code: "NO_RECIPE" } } as SuggestMealResult,
-    suggestions: [] as MealCell[],
+    /** Propositions de POST /meals/.../suggest, dans l'ordre. */
+    suggestResults: [] as SuggestMealResult[],
+    suggestions: [] as (MealCell & SuggestMealBody)[],
   };
   const base = `/api/v1/spaces/${s.space.id}/meal-plan`;
   const current = (): MealPlanSettings => ({
@@ -243,12 +245,11 @@ export function mealPlanServer({
       state.meals = [...state.meals.filter((m) => !data.some((d) => sameCell(d, m))), ...data];
       return HttpResponse.json({ data, conflicts: state.applyConflicts });
     }),
-    http.post(`${base}/meals/:date/:mealTime/suggest`, ({ params }) => {
+    http.post(`${base}/meals/:date/:mealTime/suggest`, async ({ params, request }) => {
       const cell = { date: String(params.date), mealTime: params.mealTime } as MealCell;
-      state.suggestions.push(cell);
-      const { meal } = state.suggestResult;
-      if (meal) state.meals = [...state.meals.filter((m) => !sameCell(m, cell)), meal];
-      return HttpResponse.json(state.suggestResult);
+      state.suggestions.push({ ...cell, ...((await request.json()) as SuggestMealBody) });
+      const result = state.suggestResults.shift();
+      return HttpResponse.json(result ?? { pick: null, reason: { code: "NO_RECIPE" } });
     }),
     http.get("/api/v1/tags", () => HttpResponse.json({ data: tags })),
     http.get(`/api/v1/spaces/${s.space.id}/recipes/tags`, () => HttpResponse.json({ data: [] })),

@@ -64,10 +64,34 @@ Retours d'usage du 2026-11-23, choix au selecteur ; plan `4-Plan-Patch-Planning.
 Retour du proprietaire le 2026-11-25 : dans "Gerer les sections", le menu "..." d'une section s'ouvrait sous la feuille (pas de `z-index`), impossible de renommer, deplacer ou supprimer une section. Branche `hotfix/menu-sections`, ouverte depuis `lot/v2.4.0` (code de `master`, seulement des docs en plus).
 
 - [x] Correctif en TDD : etape 8 du parcours E2E 21 (renommer une section par son menu), rouge puis vert ; niveau `--z-menu` entre les feuilles et les toasts. `npm run test:web` 551/551, E2E 26/26, lint et typecheck au vert, revue dans Chrome sur la dev
-- [ ] Le proprietaire pousse `hotfix/menu-sections`, PR -> `Developement`, fusion
-- [ ] Preprod : PR `Developement` -> `master`, verifier le menu d'une section dans "Gerer les sections"
-- [ ] Prod `v2.3.1` : fusion, tag, changelog (relire le brouillon genere depuis le commit `fix:`)
-- [ ] `Developement` fusionne dans `lot/v2.4.0`, `hotfix/menu-sections` supprimee
+- [x] Le proprietaire pousse `hotfix/menu-sections`, PR #45 -> `Developement`, fusion
+- [x] Preprod : PR #46 `Developement` -> `master`, CI verte ; menu d'une section verifie dans Chrome (Testperso), au-dessus de la feuille
+- [x] Prod `v2.3.1` (2026-11-25) : fusion de la PR #46, tag ; correctif present dans la feuille de style servie ; changelog "Liste de courses" (1 correction) publie, visible sans connexion, notification a tous. `registry-prune` en echec (registry injoignable depuis le runner, `curl` 28 apres 134 s), non bloquant, a relancer
+- [x] `Developement` fusionne dans `lot/v2.4.0`, `hotfix/menu-sections` supprimee
+
+### `v2.3.2` - Retours d'usage [D233]
+
+Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retours-usage`, ouverte depuis `lot/v2.4.0` (code de `master`, seulement des docs en plus). Sans migration.
+
+- [x] Planning : "Remplacer les repas non verrouilles" coche d'office ; proposition d'un repas directe ("Une autre", "Garder") ; semaine gardee 24 h sur l'appareil
+- [x] Notifications : marquer comme lue depuis la liste
+- [x] Recettes : tags dans les suggestions ; ingredients a glisser par leur poignee ; changement d'ordre visible dans les differences
+- [x] Connexion : "Rester connecte" coche d'office, 90 jours glissants, inscription comprise [D234]
+- [x] Tag global "Long" cree en prod (famille Pratique, 2026-11-30)
+- [x] Verification complete (2034 tests, E2E 26 passes et 1 saute, lint, typecheck) et revue dans Chrome sur la dev
+- [x] Prod, admin : les 3 nouveaux ingredients revus (2026-11-30 ; detail : `5-Revue-Ingredients.md`)
+- [ ] Le proprietaire pousse `hotfix/retours-usage`, PR -> `Developement`, fusion
+- [ ] Preprod : PR `Developement` -> `master`, verification pas a pas
+- [ ] Prod `v2.3.2` : fusion, tag, changelog
+- [ ] `Developement` fusionne dans `lot/v2.4.0`, `hotfix/retours-usage` supprimee
+
+## `v2.4.0` (branche `lot/v2.4.0`, contenu a choisir)
+
+- [x] Ouvrir la branche `lot/v2.4.0` depuis `Developement`, y reprendre les docs de `lot/v2.3.0` (2026-11-25, poussee)
+- [ ] `docker/registry-prune.sh` : delai de connexion court et nouvelles tentatives sur les appels au registry (`--connect-timeout`, `--retry`), pour qu'un registry momentanement injoignable ne bloque pas le job plus de 2 minutes (echec du 2026-11-25)
+- [ ] Etude, prochaine etape apres `v2.3.2` (choix du proprietaire, 2026-11-30) : accueil par espace : chacun y regle ses widgets et raccourcis, par espace (aujourd'hui l'espace widgets est personnel et commun a tous les espaces) ; D206 (pas d'accueil par espace) a amender ; idee du proprietaire a la maquette C9 (2026-11-18)
+- [ ] Droit d'edition sur ses recettes, donne a une personne dans un espace commun [D235] : details au selecteur, puis TDD (petite migration)
+- [ ] Autre contenu du lot : a choisir parmi les idees ci-dessous (etude et decision pour chacune)
 
 ## Releases suivantes (version a fixer a l'ouverture du lot)
 
@@ -86,6 +110,5 @@ Chacune passe par une etude et une decision avant d'entrer dans un lot.
 
 - [ ] Module "On joue a quoi ?" : liste de jeux d'un espace, a partir d'une API publique (nouveau module par le registre [D40], acces sur demande [D33])
 - [ ] Module "On regarde quoi et ou ?" : films et series, API publique, interface inspiree de Netflix (memes bases)
-- [ ] Accueil par espace : chacun y regle ses widgets et raccourcis, par espace (aujourd'hui l'espace widgets est personnel et commun a tous les espaces) ; idee du proprietaire a la maquette C9 (2026-11-18)
 - [ ] Visite guidee pour les nouveaux utilisateurs (rail, modules, ajout de recette), si l'ecran de bienvenue [D61] ne suffit pas
 - [ ] Bot Discord pour les notifications [D202]

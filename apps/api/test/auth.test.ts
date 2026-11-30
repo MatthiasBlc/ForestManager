@@ -1,5 +1,5 @@
 import { TEST_PASSWORD, buildUser } from "@fm/test-utils";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { createClient, createTestApp, fakeMailer, loginAs } from "./helpers/app.ts";
 import { db } from "./helpers/db.ts";
@@ -115,7 +115,7 @@ describe("connexion et sessions", () => {
     expect(res.body.error.code).toBe("AUTH_002");
   });
 
-  it("cookie de session : httpOnly, 1 jour, ou 30 jours avec rester connecte", async () => {
+  it("cookie de session : httpOnly, 1 jour, ou 90 jours avec rester connecte", async () => {
     const user = await createUser();
     const short = await createClient(app);
     const res = await short.post("/auth/login", {
@@ -139,7 +139,38 @@ describe("connexion et sessions", () => {
       where: { userId: user.id },
       orderBy: { expiresAt: "desc" },
     });
-    expect(rows[0]!.expiresAt.getTime() - Date.now()).toBeGreaterThan(29 * day);
+    expect(rows[0]!.expiresAt.getTime() - Date.now()).toBeGreaterThan(89 * day);
+  });
+
+  it("chaque passage repousse l'expiration, du cookie comme en base", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const user = await createUser();
+    const client = await createClient(app);
+    await client.post("/auth/login", {
+      identifier: user.username,
+      password: TEST_PASSWORD,
+      rememberMe: true,
+    });
+    // Comme si le dernier passage datait de 80 jours.
+    await db.userSession.updateMany({
+      where: { userId: user.id },
+      data: { expiresAt: new Date(Date.now() + 10 * day) },
+    });
+    const res = await client.get("/me");
+    expect(res.status).toBe(200);
+    const expires = /fm\.sid=.*?Expires=([^;]+)/.exec(String(res.headers["set-cookie"]))?.[1];
+    expect(Date.parse(expires ?? "") - Date.now()).toBeGreaterThan(89 * day);
+    await vi.waitFor(async () => {
+      const row = await db.userSession.findFirstOrThrow({ where: { userId: user.id } });
+      expect(row.expiresAt.getTime() - Date.now()).toBeGreaterThan(89 * day);
+    });
+  });
+
+  it("l'inscription ouvre une session longue", async () => {
+    const client = await createClient(app);
+    const res = await client.post("/auth/register", buildUser());
+    const row = await db.userSession.findFirstOrThrow({ where: { userId: res.body.id } });
+    expect(row.expiresAt.getTime() - Date.now()).toBeGreaterThan(89 * 24 * 60 * 60 * 1000);
   });
 
   it("deconnexion : la session est detruite", async () => {

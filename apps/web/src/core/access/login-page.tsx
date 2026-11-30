@@ -1,4 +1,5 @@
-// E-CONNEXION : email ou nom d'utilisateur, mot de passe, "Rester connecte" [D13].
+// E-CONNEXION : email ou nom d'utilisateur, mot de passe, "Rester connecte"
+// coche d'office [D13, D234].
 import { loginBodySchema, meSchema } from "@fm/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -31,7 +32,7 @@ export function LoginPage() {
   const config = useQuery(configQuery);
   const form = useForm({
     resolver: zodResolver(loginBodySchema),
-    defaultValues: { identifier: "", password: "", rememberMe: false },
+    defaultValues: { identifier: "", password: "", rememberMe: true },
   });
   const { errors, isSubmitting } = form.formState;
   const rememberMe = useWatch({ control: form.control, name: "rememberMe" });

@@ -96,7 +96,7 @@ export function RegisterPage() {
         </Button>
       </form>
       {config.data?.features.discord ? (
-        <DiscordButton href={discordStartUrl("login", { next })} />
+        <DiscordButton href={discordStartUrl("login", { next, remember: true })} />
       ) : null}
       <p className="text-ink-muted">
         Déjà inscrit ?{" "}

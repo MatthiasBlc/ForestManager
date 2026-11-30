@@ -2,6 +2,7 @@
 // actuelle, accepter (revision SUGGESTION), refuser avec un mot, retirer,
 // transformer en adaptation, decideur quand l'auteur est parti
 // [D04, D18, D140, D163, D166].
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { createTestApp, loginAs, type Client } from "./helpers/app.ts";
@@ -246,5 +247,118 @@ describe("refuser, retirer, transformer en adaptation", () => {
     expect(left.status).toBe(204);
     const row = await db.recipeSuggestion.findUniqueOrThrow({ where: { id: created.body.id } });
     expect(row.status).toBe("CANCELLED");
+  });
+});
+
+describe("tags dans une suggestion [D233]", () => {
+  async function tagged() {
+    const w = await world();
+    const [quick, winter] = await Promise.all(
+      ["quick", "winter"].map((slug) => {
+        const name = `${slug}-${randomUUID()}`;
+        return db.tag.create({ data: { scope: "GLOBAL", name, slug: name } });
+      })
+    );
+    const spaceTag = async (name: string) =>
+      (await w.asLea.post(`/spaces/${w.foyer.id}/recipes/tags`, { name })).body.id as string;
+    if (!quick || !winter) throw new Error("tags");
+    const [sunday, weekday] = [await spaceTag("Dimanche"), await spaceTag("Semaine")];
+    await edit(w, 1, { globalTagIds: [quick.id], spaceTagIds: [sunday] });
+    return { ...w, quick: quick.id, winter: winter.id, sunday, weekday };
+  }
+  const ids = (tags: { id: string }[]) => tags.map((t) => t.id).sort();
+
+  it("globaux et d'espace : visibles dans la suggestion, appliques a l'acceptation", async () => {
+    const w = await tagged();
+    const created = await suggest(w, {
+      revision: 2,
+      addTagIds: [w.winter, w.weekday],
+      removeTagIds: [w.quick, w.sunday],
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    const path = `${w.base}/suggestions/${created.body.id}`;
+    const detail = await w.asLea.get(path);
+    expect(ids(detail.body.tags.added)).toEqual([w.winter, w.weekday].sort());
+    expect(ids(detail.body.tags.removed)).toEqual([w.quick, w.sunday].sort());
+    // Rien n'a bouge avant la decision.
+    expect(ids((await w.asLea.get(w.base)).body.tags)).toEqual([w.quick, w.sunday].sort());
+
+    const accepted = await w.asLea.post(`${path}/accept`, { revision: 2 });
+    expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
+    expect(ids(accepted.body.tags)).toEqual([w.winter, w.weekday].sort());
+    const after = await w.asLea.get(path);
+    expect(after.body.tags).toEqual({ added: [], removed: [] });
+  });
+
+  it("les tags changes depuis par un autre restent", async () => {
+    const w = await tagged();
+    const created = await suggest(w, { revision: 2, addTagIds: [w.winter] });
+    await edit(w, 2, { globalTagIds: [], spaceTagIds: [w.sunday, w.weekday] });
+    const accepted = await w.asLea.post(`${w.base}/suggestions/${created.body.id}/accept`, {
+      revision: 3,
+    });
+    expect(ids(accepted.body.tags)).toEqual([w.winter, w.sunday, w.weekday].sort());
+  });
+
+  it("tag supprime ou fusionne entre-temps : ignore, ou remplace par sa cible", async () => {
+    const w = await tagged();
+    const created = await suggest(w, { revision: 2, addTagIds: [w.winter, w.weekday] });
+    await db.tag.update({ where: { id: w.winter }, data: { deletedAt: new Date() } });
+    const target = await db.tag.create({
+      data: { scope: "SPACE", spaceId: w.foyer.id, name: "Soirs", slug: "soirs" },
+    });
+    await db.tag.update({ where: { id: w.weekday }, data: { mergedIntoId: target.id } });
+    const accepted = await w.asLea.post(`${w.base}/suggestions/${created.body.id}/accept`, {
+      revision: 2,
+    });
+    expect(accepted.status, JSON.stringify(accepted.body)).toBe(200);
+    expect(ids(accepted.body.tags)).toEqual([w.quick, w.sunday, target.id].sort());
+  });
+
+  it("depuis un espace de partage : ses tags, sans toucher ceux de l'origine", async () => {
+    const w = await tagged();
+    await addMember(w.colloc.id, w.lea.id);
+    await w.asLea.put(`${w.base}/shares`, { spaceIds: [w.colloc.id] });
+    const shared = `/spaces/${w.colloc.id}/recipes/${w.recipe.id}`;
+    const lunch = (await w.asMatthias.post(`/spaces/${w.colloc.id}/recipes/tags`, { name: "Midi" }))
+      .body.id as string;
+    const created = await w.asMatthias.post(`${shared}/suggestions`, {
+      ...(await recipeBody(w.asMatthias, { title: "Saumon teriyaki" })),
+      revision: 2,
+      addTagIds: [lunch],
+    });
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    // L'autrice decide depuis l'espace d'origine.
+    const accepted = await w.asLea.post(`${w.base}/suggestions/${created.body.id}/accept`, {
+      revision: 2,
+    });
+    expect(ids(accepted.body.tags)).toEqual([w.quick, w.sunday].sort());
+    expect(ids((await w.asMatthias.get(shared)).body.tags)).toEqual([w.quick, lunch].sort());
+  });
+
+  it("refuse un tag inconnu ou d'un autre espace", async () => {
+    const w = await tagged();
+    const elsewhere = (
+      await w.asMatthias.post(`/spaces/${w.colloc.id}/recipes/tags`, { name: "Midi" })
+    ).body.id as string;
+    for (const id of [elsewhere, "00000000-0000-4000-8000-000000000000"]) {
+      const res = await suggest(w, { revision: 2, addTagIds: [id] });
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("VALIDATION_001");
+    }
+  });
+
+  it("une suggestion refusee devenue adaptation garde ses tags globaux", async () => {
+    const w = await tagged();
+    const created = await suggest(w, {
+      revision: 2,
+      addTagIds: [w.winter, w.weekday],
+      removeTagIds: [w.quick],
+    });
+    const path = `${w.base}/suggestions/${created.body.id}`;
+    await w.asLea.post(`${path}/reject`, {});
+    const converted = await w.asMatthias.post(`${path}/convert`, { targetSpaceId: w.colloc.id });
+    expect(converted.status, JSON.stringify(converted.body)).toBe(201);
+    expect(ids(converted.body.tags)).toEqual([w.winter]);
   });
 });

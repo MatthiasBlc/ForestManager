@@ -4,6 +4,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { App } from "../../app/App.tsx";
+import { axeViolations } from "../../test/axe.ts";
 import { buildMe, buildPersonalSpace, buildSpaceDetail } from "../../test/fixtures.ts";
 import { renderWithProviders } from "../../test/render.tsx";
 import { server } from "../../test/server.ts";
@@ -109,6 +110,36 @@ describe("cloche et centre de notifications (P17, F-NOT-1)", () => {
       expect(calls).toEqual([`read:${joined.id}`]);
     });
     expect(await screen.findByRole("heading", { name: "Membres de Famille" })).toBeInTheDocument();
+  });
+
+  it("marque une notification comme lue depuis la liste, sans l'ouvrir", async () => {
+    const me = buildMe();
+    const famille = buildSpaceDetail({ name: "Famille" });
+    mockSession({ me, spaces: [buildPersonalSpace(me), famille] });
+    const joined = buildNotification({
+      space: { id: famille.id, name: "Famille", tintIndex: famille.tintIndex },
+      count: 3,
+    });
+    const read = buildNotification({
+      type: "other.thing",
+      category: "other.cat",
+      readAt: new Date().toISOString(),
+    });
+    const calls = notificationServer([[joined, read]]);
+    const { user, container } = renderWithProviders(<App />, { route: "/notifications" });
+    // Une seule non lue : un seul bouton, qui dit ce qu'il marque.
+    const button = await screen.findByRole("button", { name: /^Marquer comme lue : .*Famille/ });
+    expect(screen.getAllByRole("button", { name: /^Marquer comme lue/ })).toHaveLength(1);
+    expect(await axeViolations(container)).toEqual([]);
+    await user.click(button);
+    await waitFor(() => {
+      expect(calls).toEqual([`read:${joined.id}`]);
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /^Marquer comme lue/ })).not.toBeInTheDocument();
+    });
+    // Toujours sur la liste.
+    expect(screen.getByRole("link", { name: /ont rejoint Famille/ })).toBeInTheDocument();
   });
 
   it("marque tout comme lu, puis le bouton se desactive", async () => {

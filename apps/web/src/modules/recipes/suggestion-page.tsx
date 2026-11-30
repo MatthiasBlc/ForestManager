@@ -2,7 +2,7 @@
 // signales ; accepter (revision SUGGESTION), refuser avec un mot
 // (E-SUGGESTION-Refus) ; cote suggereur : retirer, ou apres un refus
 // (E-SUGGESTION-Refusee) en faire son adaptation [D04, D140, D166].
-import { diffContents, recipeSchema, type DiffEntry, type Suggestion } from "@fm/shared";
+import { diffContents, recipeSchema, type DiffEntry, type Suggestion, type Tag } from "@fm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router";
@@ -156,6 +156,8 @@ export function SuggestionPage() {
   }
   const s = query.data;
   const changes = diffContents(s.current, s.result);
+  const tagNames = (tags: readonly Tag[]) => tags.map((tag) => tag.name).join(", ");
+  const tagged = s.tags.added.length > 0 || s.tags.removed.length > 0;
   const upToDate = s.baseRevision === s.currentRevision;
   const refused = s.status === "REJECTED" && s.can.convert;
   return (
@@ -213,11 +215,18 @@ export function SuggestionPage() {
             units={units.data}
             conflicts={inConflict(s.conflicts)}
           />
-        ) : (
+        ) : tagged ? null : (
           <p className="m-0 text-ink-muted">
             Rien ne changerait : la recette contient déjà ces changements.
           </p>
         )}
+        {tagged ? (
+          <section aria-label="Tags proposés" className="flex flex-col gap-1 text-sm">
+            <b>Tags</b>
+            {s.tags.added.length > 0 ? <span>Ajoutés : {tagNames(s.tags.added)}</span> : null}
+            {s.tags.removed.length > 0 ? <span>Retirés : {tagNames(s.tags.removed)}</span> : null}
+          </section>
+        ) : null}
         {s.conflicts.length > 0 ? (
           <small className="text-ink-muted">
             « Changé des deux côtés » : la recette a aussi changé là depuis la suggestion. Accepter

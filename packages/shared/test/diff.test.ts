@@ -160,3 +160,36 @@ describe("diffContents", () => {
     expect(diff[2]).toMatchObject({ before: null, after: { title: "Service" } });
   });
 });
+
+describe("ordre des ingredients [D233]", () => {
+  const block = (ingredients: ReturnType<typeof line>[]) => ({
+    blocks: [{ kind: "LOCAL" as const, title: "Sauce", ingredients, steps: [] }],
+  });
+  const [pates, creme, beurre] = [
+    line(PATES, "Pâtes", 500, G),
+    line(CREME, "Crème", 10, CL),
+    line(BEURRE, "Beurre", 20, G),
+  ];
+
+  it("un ingredient deplace : l'ordre avant et apres", () => {
+    expect(
+      diffContents(content(block([pates, creme, beurre])), content(block([beurre, pates, creme])))
+    ).toEqual([
+      {
+        kind: "order",
+        block: 0,
+        blockTitle: "Sauce",
+        before: ["Pâtes", "Crème", "Beurre"],
+        after: ["Beurre", "Pâtes", "Crème"],
+      },
+    ]);
+  });
+
+  it("un ajout ou un retrait au milieu n'est pas un changement d'ordre", () => {
+    const added = diffContents(
+      content(block([pates, creme])),
+      content(block([pates, beurre, creme]))
+    );
+    expect(added.map((entry) => entry.kind)).toEqual(["ingredient"]);
+  });
+});

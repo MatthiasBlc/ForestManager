@@ -1,7 +1,7 @@
 // E-RECETTE-EDITION : creer ou modifier une recette (F-REC-1, F-REC-4, D102,
 // D104, D108, D136). En-tete en mode edition, brouillon garde sur l'appareil,
 // F-CONFIRMER avant de quitter sans enregistrer. Blocs lies (D24, D107).
-// Mode suggestion (E-SUGGESTION-EDITION, D04) : sans tags, envoye a l'auteur.
+// Mode suggestion (E-SUGGESTION-EDITION, D04) : envoye a l'auteur, tags compris [D233].
 import {
   createRecipeBodySchema,
   imageResponseSchema,
@@ -14,7 +14,7 @@ import {
   type Unit,
 } from "@fm/shared";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { useLocation, useNavigate, useParams } from "react-router";
 
 import { FormAlert } from "../../core/access/auth-layout.tsx";
@@ -35,6 +35,7 @@ import { cx } from "../../ui/cx.ts";
 import { Field } from "../../ui/field.tsx";
 import { Icon } from "../../ui/icon.tsx";
 import { Sheet, SheetFooter } from "../../ui/sheet.tsx";
+import { usePointerDrag } from "../../ui/use-pointer-drag.ts";
 import { useToast } from "../../ui/use-toast.ts";
 import { AddBlockSheet, LinkRecipeSheet } from "./components/link-recipe-sheet.tsx";
 import { ImportTextSheet, ImportUrlSheet, type ImportSheet } from "./import-sheets.tsx";
@@ -52,11 +53,14 @@ import {
   emptyLine,
   hasErrors,
   mergeImport,
+  moveLine,
   newKey,
   readDraft,
+  shiftLine,
   suggestionMarks,
   writeDraft,
   type Draft,
+  type DraftBlock,
   type DraftErrors,
   type DraftLinkedBlock,
   type DraftLocalBlock,
@@ -136,6 +140,50 @@ function markOf(
   return { kind: "changed", before: scaledAmount(mark.before, units, 1) || "sans quantité" };
 }
 
+/**
+ * Deplacer les ingredients [D233] : glisser par la poignee dans un bloc ou vers un
+ * autre ; au clavier, Alt+Haut / Alt+Bas, annonce lue par le lecteur d'ecran.
+ */
+function useLineReorder(blocks: readonly DraftBlock[], onBlocks: (blocks: DraftBlock[]) => void) {
+  const [message, setMessage] = useState("");
+  const drag = usePointerDrag({
+    onDrop: (source, target) => {
+      onBlocks(moveLine(blocks, source, target));
+    },
+  });
+  // Ligne deplacee au clavier : sa poignee garde le focus, meme dans un autre bloc.
+  const moved = useRef<string | null>(null);
+  useEffect(() => {
+    const key = moved.current;
+    moved.current = null;
+    if (key) document.querySelector<HTMLElement>(`[data-drag-id="${key}"]`)?.focus();
+  });
+  const grip = (line: { key: string; name: string }) => ({
+    ...drag.source(line.key, { handle: true }),
+    onKeyDown: (event: KeyboardEvent<HTMLElement>) => {
+      if (!event.altKey || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return;
+      event.preventDefault();
+      const next = shiftLine(blocks, line.key, event.key === "ArrowUp" ? -1 : 1);
+      if (!next) return;
+      moved.current = line.key;
+      const at = next.findIndex(
+        (b) => b.kind === "LOCAL" && b.lines.some((l) => l.key === line.key)
+      );
+      const block = next[at];
+      const position =
+        block?.kind === "LOCAL" ? block.lines.findIndex((l) => l.key === line.key) + 1 : 0;
+      setMessage(
+        next.length > 1
+          ? `${line.name} : bloc ${String(at + 1)}, position ${String(position)}`
+          : `${line.name} : position ${String(position)}`
+      );
+      onBlocks(next);
+    },
+  });
+  return { message, grip, target: drag.target };
+}
+type LineReorder = Pick<ReturnType<typeof useLineReorder>, "grip" | "target">;
+
 function BlockEditor({
   block,
   index,
@@ -143,6 +191,7 @@ function BlockEditor({
   units,
   errors,
   marks,
+  reorder,
   onChange,
   onRemove,
 }: {
@@ -153,6 +202,7 @@ function BlockEditor({
   errors: DraftErrors["lines"];
   /** Mode suggestion : marques par cle de ligne ou d'etape. */
   marks: Record<string, SuggestionMark>;
+  reorder: LineReorder;
   onChange: (block: DraftLocalBlock) => void;
   onRemove?: () => void;
 }) {
@@ -180,7 +230,7 @@ function BlockEditor({
       ) : null}
       <section className="overflow-hidden rounded-md border border-line bg-surface-raised">
         <h2 className="bg-surface px-3 py-2 font-display text-base font-semibold">Ingrédients</h2>
-        <div className="flex flex-col gap-2 p-3">
+        <div className="fm-ing-drop flex flex-col gap-2 p-3" {...reorder.target(block.key)}>
           {block.lines.map((line, i) => (
             <QuantityInput
               key={line.key}
@@ -190,6 +240,8 @@ function BlockEditor({
               error={errors[line.key]}
               mark={markOf(marks[line.key], units)}
               check={line.check}
+              grip={reorder.grip(line)}
+              dropId={line.key}
               onChange={(value) => {
                 onChange({
                   ...block,
@@ -488,6 +540,9 @@ function Editor({
     setDraft((current) => ({ ...current, ...patch }));
     setDirty(true);
   };
+  const reorder = useLineReorder(draft.blocks, (blocks) => {
+    update({ blocks });
+  });
   const backToOrigin = useRecipeBack(spaceId);
   const back = () => {
     // Nouvelle recette : retour a la page d'ou on l'a lancee, la liste sinon (D219).
@@ -527,11 +582,16 @@ function Editor({
         return;
       }
       if (suggest && recipe) {
-        const { globalTagIds: _global, spaceTagIds: _space, ...content } = parsed.data;
+        const { globalTagIds, spaceTagIds, ...content } = parsed.data;
+        // Seules les differences de tags partent [D233].
+        const before = recipe.tags.map((tag) => tag.id);
+        const after = [...globalTagIds, ...spaceTagIds];
         await api.post(
           `/spaces/${spaceId}/recipes/${recipe.id}/suggestions`,
           {
             ...content,
+            addTagIds: after.filter((id) => !before.includes(id)),
+            removeTagIds: before.filter((id) => !after.includes(id)),
             revision: recipe.currentRevision,
             ...(message.trim() ? { message: message.trim() } : {}),
           },
@@ -766,11 +826,15 @@ function Editor({
               units={units}
               errors={errors.lines}
               marks={marks}
+              reorder={reorder}
               onChange={replace}
               onRemove={remove}
             />
           );
         })}
+        <span role="status" className="sr-only">
+          {reorder.message}
+        </span>
         <Button
           icon="plus"
           block
@@ -780,15 +844,13 @@ function Editor({
         >
           Ajouter un bloc
         </Button>
-        {suggest ? null : (
-          <RecipeTagsField
-            spaceId={spaceId}
-            spaceName={spaceName}
-            globalTagIds={draft.globalTagIds}
-            spaceTagIds={draft.spaceTagIds}
-            onChange={update}
-          />
-        )}
+        <RecipeTagsField
+          spaceId={spaceId}
+          spaceName={spaceName}
+          globalTagIds={draft.globalTagIds}
+          spaceTagIds={draft.spaceTagIds}
+          onChange={update}
+        />
         <Switch
           label="Recette de base (sauce, pâte…) : pas proposée seule au planning"
           checked={draft.isBase}

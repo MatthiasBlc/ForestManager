@@ -111,6 +111,8 @@ describe("F-GENERER", () => {
     await user.click(await screen.findByRole("button", { name: "Générer" }));
     const sheet = await screen.findByRole("dialog", { name: "Générer le planning" });
     await within(sheet).findByRole("radio", { name: /Standard/ });
+    // Sans remplacer, les repas deja prevus sont grises.
+    await user.click(within(sheet).getByRole("switch", { name: /Remplacer les repas/ }));
     // Facultatif : ferme par defaut, "Générer" reste a portee.
     const toggle = within(sheet).getByRole("button", { name: /Choisir les repas/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
@@ -225,7 +227,7 @@ describe("F-GENERER", () => {
 
     await waitFor(() => {
       expect(s.plan.generations).toEqual([
-        { profileId: standard.id, from: "2026-11-10", to: "2026-11-15", replace: false },
+        { profileId: standard.id, from: "2026-11-10", to: "2026-11-15", replace: true },
       ]);
     });
     const report = await screen.findByRole("dialog", { name: "Planning proposé" });
@@ -269,7 +271,7 @@ describe("F-GENERER", () => {
     expect(await screen.findByText("1 repas ajouté et 1 remplacé au planning")).toBeInTheDocument();
   });
 
-  it("autre profil, semaine suivante, remplacer les repas non verrouilles", async () => {
+  it("autre profil, semaine suivante, seulement les repas vides (remplacer est coche d'office)", async () => {
     const standard = buildProfile({ name: "Standard", isDefault: true });
     const summer = buildProfile({ name: "Été léger" });
     const s = mealPlanServer({ myRole: "OWNER", profiles: [standard, summer] });
@@ -280,11 +282,13 @@ describe("F-GENERER", () => {
     await user.click(await within(sheet).findByRole("radio", { name: /Été léger/ }));
     await user.click(within(sheet).getByRole("button", { name: "La suivante" }));
     expect(within(sheet).getByText("Du lundi 16 au dimanche 22 novembre")).toBeInTheDocument();
-    await user.click(within(sheet).getByRole("switch", { name: /Remplacer les repas/ }));
+    const replace = within(sheet).getByRole("switch", { name: /Remplacer les repas/ });
+    expect(replace).toBeChecked();
+    await user.click(replace);
     await user.click(within(sheet).getByRole("button", { name: "Générer" }));
     await waitFor(() => {
       expect(s.plan.generations).toEqual([
-        { profileId: summer.id, from: "2026-11-16", to: "2026-11-22", replace: true },
+        { profileId: summer.id, from: "2026-11-16", to: "2026-11-22", replace: false },
       ]);
     });
   });
@@ -353,39 +357,87 @@ describe("proposer un autre repas", () => {
     recipe: { id: DAHL, imageUrl: null },
   });
 
-  it("remplace le repas apres confirmation", async () => {
+  it("propose tout de suite ; rien n'est ecrit avant Garder", async () => {
     const s = mealPlanServer({ myRole: "MEMBER", meals: [dahlMeal] });
-    s.plan.suggestResult = {
-      meal: { ...dahlMeal, title: "Curry", recipe: { id: CURRY, imageUrl: null } },
-      reason: null,
-    };
-    const { user } = renderWithProviders(<App />, { route: `/s/${s.space.id}/meal-plan` });
+    s.plan.suggestResults = [
+      { pick: { kind: "RECIPE", recipe: { id: CURRY, title: "Curry" } }, reason: null },
+      {
+        pick: { kind: "IDEA", idea: { id: IDEA, name: "Raclette", comment: "Chez Léa" } },
+        reason: null,
+      },
+    ];
+    const { user, container } = renderWithProviders(<App />, {
+      route: `/s/${s.space.id}/meal-plan`,
+    });
     // Toucher un repas, recette comprise, ouvre F-REPAS [D230].
     await user.click(await screen.findByRole("button", { name: /Dahl de lentilles/ }));
     const sheet = await screen.findByRole("dialog", { name: "Mardi 10, soir" });
     await user.click(within(sheet).getByRole("button", { name: "Proposer un autre repas" }));
-    expect(s.plan.suggestions).toEqual([]);
-    await user.click(within(sheet).getByRole("button", { name: "Remplacer" }));
+    const panel = await within(sheet).findByRole("group", { name: "Proposition" });
+    expect(await within(panel).findByText("Curry")).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+    expect(s.plan.puts).toEqual([]);
+    await user.click(within(panel).getByRole("button", { name: "Une autre" }));
+    expect(await within(panel).findByText("Raclette")).toBeInTheDocument();
+    expect(s.plan.suggestions).toEqual([
+      { date: "2026-11-10", mealTime: "DINNER", seen: [] },
+      { date: "2026-11-10", mealTime: "DINNER", seen: [{ kind: "RECIPE", id: CURRY }] },
+    ]);
+    await user.click(within(panel).getByRole("button", { name: "Garder" }));
     await waitFor(() => {
-      expect(s.plan.suggestions).toEqual([{ date: "2026-11-10", mealTime: "DINNER" }]);
+      expect(s.plan.puts).toEqual([
+        {
+          date: "2026-11-10",
+          mealTime: "DINNER",
+          kind: "TEXT",
+          text: "Raclette",
+          comment: "Chez Léa",
+          locked: false,
+        },
+      ]);
     });
-    expect(await screen.findByText("Remplacé par « Curry »")).toBeInTheDocument();
+    expect(await screen.findByText("Remplacé par « Raclette »")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("case vide : garder la recette proposee", async () => {
+    const s = mealPlanServer({ myRole: "MEMBER" });
+    s.plan.suggestResults = [
+      { pick: { kind: "RECIPE", recipe: { id: CURRY, title: "Curry" } }, reason: null },
+    ];
+    const { user } = renderWithProviders(<App />, { route: `/s/${s.space.id}/meal-plan` });
+    await user.click(await screen.findByRole("button", { name: /^Mardi 10, soir/ }));
+    const sheet = await screen.findByRole("dialog", { name: "Mardi 10, soir" });
+    await user.click(within(sheet).getByRole("button", { name: "Proposer un repas" }));
+    await user.click(await within(sheet).findByRole("button", { name: "Garder" }));
+    await waitFor(() => {
+      expect(s.plan.puts).toEqual([
+        {
+          date: "2026-11-10",
+          mealTime: "DINNER",
+          kind: "RECIPE",
+          recipeId: CURRY,
+          locked: false,
+        },
+      ]);
+    });
+    expect(await screen.findByText("« Curry » ajouté au planning")).toBeInTheDocument();
   });
 
   it("rien a proposer : le repas reste et la raison s'affiche", async () => {
     const s = mealPlanServer({ myRole: "MEMBER", meals: [dahlMeal] });
-    s.plan.suggestResult = { meal: null, reason: { code: "COOLDOWN", days: 3 } };
+    s.plan.suggestResults = [{ pick: null, reason: { code: "COOLDOWN", days: 3 } }];
     const { user } = renderWithProviders(<App />, { route: `/s/${s.space.id}/meal-plan` });
     // Toucher un repas, recette comprise, ouvre F-REPAS [D230].
     await user.click(await screen.findByRole("button", { name: /Dahl de lentilles/ }));
     const sheet = await screen.findByRole("dialog", { name: "Mardi 10, soir" });
     await user.click(within(sheet).getByRole("button", { name: "Proposer un autre repas" }));
-    await user.click(within(sheet).getByRole("button", { name: "Remplacer" }));
     expect(
       await within(sheet).findByText(
         "Rien à proposer : toutes les recettes ont été prévues il y a moins de 3 jours."
       )
     ).toBeInTheDocument();
+    expect(within(sheet).queryByRole("button", { name: "Garder" })).not.toBeInTheDocument();
   });
 
   it("pas de proposition sur un repas verrouille", async () => {

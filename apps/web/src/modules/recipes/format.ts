@@ -173,6 +173,12 @@ export function describeDiff(
         before: entry.before ? lineText(entry.before, units) : NONE,
         after: entry.after ? lineText(entry.after, units) : NONE,
       };
+    case "order":
+      return {
+        label: `Ordre des ingrédients${entry.blockTitle ? ` (${entry.blockTitle})` : ""}`,
+        before: entry.before.join(", "),
+        after: entry.after.join(", "),
+      };
     case "step":
       return {
         label: `Étape ${String(entry.step + 1)}${entry.blockTitle ? ` (${entry.blockTitle})` : ""}`,
