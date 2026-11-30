@@ -69,6 +69,20 @@ Retour du proprietaire le 2026-11-25 : dans "Gerer les sections", le menu "..." 
 - [x] Prod `v2.3.1` (2026-11-25) : fusion de la PR #46, tag ; correctif present dans la feuille de style servie ; changelog "Liste de courses" (1 correction) publie, visible sans connexion, notification a tous. `registry-prune` en echec (registry injoignable depuis le runner, `curl` 28 apres 134 s), non bloquant, a relancer
 - [x] `Developement` fusionne dans `lot/v2.4.0`, `hotfix/menu-sections` supprimee
 
+### `v2.3.2` - Retours d'usage [D233]
+
+Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retours-usage`, ouverte depuis `lot/v2.4.0` (code de `master`, seulement des docs en plus). Sans migration.
+
+- [x] Planning : "Remplacer les repas non verrouilles" coche d'office ; proposition d'un repas directe ("Une autre", "Garder") ; semaine gardee 24 h sur l'appareil
+- [x] Notifications : marquer comme lue depuis la liste
+- [x] Recettes : tags dans les suggestions ; ingredients a glisser par leur poignee ; changement d'ordre visible dans les differences
+- [x] Tag global "Long" cree en prod (famille Pratique, 2026-11-30)
+- [x] Verification complete (2034 tests, E2E 26 passes et 1 saute, lint, typecheck) et revue dans Chrome sur la dev
+- [ ] Le proprietaire pousse `hotfix/retours-usage`, PR -> `Developement`, fusion
+- [ ] Preprod : PR `Developement` -> `master`, verification pas a pas
+- [ ] Prod `v2.3.2` : fusion, tag, changelog
+- [ ] `Developement` fusionne dans `lot/v2.4.0`, `hotfix/retours-usage` supprimee
+
 ## `v2.4.0` (branche `lot/v2.4.0`, contenu a choisir)
 
 - [x] Ouvrir la branche `lot/v2.4.0` depuis `Developement`, y reprendre les docs de `lot/v2.3.0` (2026-11-25, poussee)

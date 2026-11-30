@@ -127,13 +127,13 @@ Un meme utilisateur est MEM, MOD ou OWN selon l'espace. "Auteur" se cumule avec 
 
 ## Tags
 
-| Action                                                                 | VIS | CON |  MEM   | MOD | OWN | ANC | ADM | Source       | Note                                                                               |
-| ---------------------------------------------------------------------- | :-: | :-: | :----: | :-: | :-: | :-: | :-: | ------------ | ---------------------------------------------------------------------------------- |
-| Creer, renommer, fusionner, traduire un tag global                     |  -  |  -  |   -    |  -  |  -  |  -  | Oui | F-REF-1, D34 |                                                                                    |
-| Poser ou retirer un tag global sur une recette                         |  -  |  -  | Auteur | Oui | Oui |  -  |  -  | D19          | Les tags globaux suivent la recette : memes droits que modifier.                   |
-| Creer un tag d'espace (en taguant une recette)                         |  -  |  -  |  Oui   | Oui | Oui |  -  |  -  | D08, D19     |                                                                                    |
-| Poser ou retirer un tag d'espace sur une recette visible dans l'espace |  -  |  -  |  Oui   | Oui | Oui |  -  |  -  | D19, D27     | Propre a cet espace : n'affecte pas les autres espaces ou la recette est partagee. |
-| Renommer, fusionner, supprimer un tag d'espace                         |  -  |  -  |   -    | Oui | Oui |  -  |  -  | D08          |                                                                                    |
+| Action                                                                 | VIS | CON |  MEM   | MOD | OWN | ANC | ADM | Source       | Note                                                                                               |
+| ---------------------------------------------------------------------- | :-: | :-: | :----: | :-: | :-: | :-: | :-: | ------------ | -------------------------------------------------------------------------------------------------- |
+| Creer, renommer, fusionner, traduire un tag global                     |  -  |  -  |   -    |  -  |  -  |  -  | Oui | F-REF-1, D34 |                                                                                                    |
+| Poser ou retirer un tag global sur une recette                         |  -  |  -  | Auteur | Oui | Oui |  -  |  -  | D19          | Les tags globaux suivent la recette : memes droits que modifier ; sinon par une suggestion (D233). |
+| Creer un tag d'espace (en taguant une recette)                         |  -  |  -  |  Oui   | Oui | Oui |  -  |  -  | D08, D19     |                                                                                                    |
+| Poser ou retirer un tag d'espace sur une recette visible dans l'espace |  -  |  -  |  Oui   | Oui | Oui |  -  |  -  | D19, D27     | Propre a cet espace : n'affecte pas les autres espaces ou la recette est partagee.                 |
+| Renommer, fusionner, supprimer un tag d'espace                         |  -  |  -  |   -    | Oui | Oui |  -  |  -  | D08          |                                                                                                    |
 
 ## Ingredients et unites
 
