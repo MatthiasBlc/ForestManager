@@ -64,7 +64,7 @@ Regles :
 
 - Un espace GROUP a toujours **exactement un OWNER**. Il ne peut pas partir sans transferer la propriete (ou supprimer l'espace).
 - Le dernier membre qui part supprime l'espace (soft delete) apres confirmation explicite.
-- Modifier la recette d'un autre : MOD et OWNER de l'espace d'origine ; dans un espace ou elle est seulement partagee, ils peuvent seulement la retirer [D57].
+- Modifier la recette d'un autre : MOD et OWNER de l'espace d'origine ; dans un espace ou elle est seulement partagee, ils peuvent seulement la retirer [D57]. A venir (`v2.4.0`) : un membre peut laisser une personne modifier ses recettes visibles dans un espace commun, photo comprise ; supprimer, partager et trancher restent a l'auteur, prevenu des modifications [D235].
 - Un moderateur n'exclut jamais un autre moderateur [D53].
 - Les droits des modules (ex : qui peut editer le planning) se reglent par module, sur la base de ces 3 roles.
 

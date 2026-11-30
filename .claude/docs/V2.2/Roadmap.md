@@ -95,8 +95,9 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [x] Glisser d'un ingredient [D233] : la ligne soulevee montre "-" a la place de l'unite (le clone ne reprend pas la valeur du `select`, `makeGhost` de `use-pointer-drag.ts`) ; visuel seulement : corrige en TDD le 2026-11-30
 - [x] Etude de l'accueil par espace : choix au selecteur le 2026-11-30 [D236], `6-Etude-Accueil.md`
 - [x] Accueil par espace : maquette `7-Maquette-Accueil.html` et details valides apres revue (2026-11-30)
+- [x] Etude du droit d'edition donne a une personne : details au selecteur le 2026-11-30 [D235], `8-Etude-Droit-Edition.md`
+- [ ] Droit d'edition : realisation en TDD (5 etapes, fin de `8-Etude-Droit-Edition.md`), avant l'accueil par espace
 - [ ] Accueil par espace : realisation en TDD (6 etapes, fin de `6-Etude-Accueil.md`)
-- [ ] Droit d'edition sur ses recettes, donne a une personne dans un espace commun [D235] : details au selecteur, puis TDD (petite migration)
 - [ ] Autre contenu du lot : a choisir parmi les idees ci-dessous (etude et decision pour chacune)
 
 ## Releases suivantes (version a fixer a l'ouverture du lot)

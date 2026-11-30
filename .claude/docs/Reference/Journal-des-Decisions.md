@@ -1064,12 +1064,18 @@ Revue du module avant le plan (CDC S4.6, P10, matrice B2, schema cible, maquette
 - **Ecarte** : 30 jours (duree precedente) ; supprimer la case (90 jours imposes sur un appareil partage) ; session admin (30 min non glissantes, inchangee).
 - **Version** : hotfix `v2.3.2`, sans migration.
 
-### D235 - Droit d'edition sur ses recettes, donne a une personne dans un espace - PRINCIPE VALIDE (2026-11-30, proprietaire), details a trancher a l'etude `v2.4.0` - AMENDERA D57
+### D235 - Droit d'edition sur ses recettes, donne a une personne dans un espace - VALIDEE (2026-11-30, proprietaire ; details au selecteur, etude `V2.2/8-Etude-Droit-Edition.md`) - AMENDE D57, D122
 
 - **Constat** : une recette nee dans un espace perso puis partagee n'est modifiable que par son auteur ; les autres passent par une suggestion. La moderation donne le droit sur les recettes nees dans l'espace, mais aussi celui de moderer l'espace.
 - **Choix** : dans un espace commun, un membre autorise une personne a modifier ses recettes visibles dans cet espace ("peut modifier mes recettes", depuis la fiche du membre). Retirable a tout moment ; tombe si l'un des deux quitte l'espace. Supprimer, partager et accorder le droit restent a l'auteur. Chaque modification cree une revision au nom de son editeur.
 - **Ecarte** : co-editeurs recette par recette (a refaire a chaque nouvelle recette) ; un interrupteur pour tous les membres d'un espace (trop large dans un grand groupe).
-- **A trancher a l'etude** : une recette est unique, la modifier depuis un espace la change dans tous (a annoncer quand on accorde le droit) ; notification de l'auteur a chaque modification ; tags d'espace et globaux ; photo, restauration, import dans une recette existante ; notification de la personne autorisee.
+- **Details** (selecteur) :
+  - **Etendue** : tout ce que couvre "Modifier" (contenu, tags, base, restauration, import, photo). La photo n'est pas dans l'historique : dit quand on donne le droit. L'auteur tranche seul suggestions et partages.
+  - **Auteur prevenu** : notification regroupee par recette pour toute modification par quelqu'un d'autre, moderateurs compris. La personne autorisee est prevenue, pas au retrait.
+  - **Ou** : menu "..." de E-MEMBRES (la fiche du membre n'existe pas), et case non cochee quand l'auteur accepte une suggestion.
+  - **Limites** : seulement depuis cet espace, tant que l'auteur a ses propres droits sur la recette (D18) ; jamais reciproque ni transmis.
+- **Ecarte aussi** : sans la photo, ou contenu et tags seulement (second controle, bouton absent sans raison visible) ; fil d'activite (tout l'espace) ou aucun avis ; suggestions tranchees par la personne ; page "Mes autorisations" du profil.
+- **Version** : `v2.4.0`, une migration.
 
 ### D236 - Accueil par espace : onglet activable, reglage par personne, depart propose par l'OWNER - VALIDEE (2026-11-30, proprietaire au selecteur ; details et maquette valides apres revue) - AMENDE D193, D206
 
