@@ -94,7 +94,7 @@ describe("connexion (P01)", () => {
     });
     await user.type(await screen.findByLabelText("E-mail ou nom d'utilisateur"), "matthias");
     await user.type(screen.getByLabelText("Mot de passe"), "bon-mot-de-passe");
-    await user.click(screen.getByRole("switch", { name: "Rester connecté" }));
+    expect(screen.getByRole("switch", { name: "Rester connecté" })).toBeChecked();
     await user.click(screen.getByRole("button", { name: "Se connecter" }));
     expect(await screen.findByRole("heading", { name: "Mes recettes" })).toBeInTheDocument();
     expect(bodies.login).toEqual({

@@ -1,5 +1,5 @@
-// Sessions serveur en base [D13] : cookie httpOnly, 1 jour glissant, 30 jours
-// avec "rester connecte". Store maison sur la table UserSession (la V1 utilisait
+// Sessions serveur en base [D13, D234] : cookie httpOnly, 1 jour glissant, 90 jours
+// glissants avec "rester connecte". Store maison sur la table UserSession (la V1 utilisait
 // @quixo3/prisma-session-store) : la colonne userId permet de fermer toutes les
 // sessions d'un compte (changement de mot de passe, suppression).
 
@@ -43,7 +43,7 @@ declare module "express-session" {
 export const SESSION_COOKIE = "fm.sid";
 export const DAY_MS = 24 * 60 * 60 * 1000;
 export const SESSION_TTL_MS = DAY_MS;
-export const REMEMBER_ME_TTL_MS = 30 * DAY_MS;
+export const REMEMBER_ME_TTL_MS = 90 * DAY_MS;
 
 type Callback = (error?: unknown) => void;
 

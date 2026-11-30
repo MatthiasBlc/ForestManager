@@ -43,7 +43,7 @@ export const loginBodySchema = z.strictObject({
   /** Email ou username. */
   identifier: z.string().trim().min(1).max(EMAIL_MAX),
   password: currentPasswordSchema,
-  /** "Rester connecte" : 30 jours au lieu d'un jour glissant [D13]. */
+  /** "Rester connecte" : 90 jours glissants au lieu d'un [D13, D234]. */
   rememberMe: z.boolean().default(false),
 });
 export type LoginBody = z.infer<typeof loginBodySchema>;
