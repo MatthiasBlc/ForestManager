@@ -14,6 +14,7 @@ import {
 import type { Context } from "../../core/context.ts";
 import { Prisma } from "../../core/db/client.ts";
 import { AppError } from "../../core/http/errors.ts";
+import { clearEditGrants } from "./editors.ts";
 import { recipeShared, recipesAdded, shareDecided, shareRequested } from "./events.ts";
 import type { MemberLeftReason, PendingCounts } from "../../core/modules/hooks.ts";
 import { canModerate } from "./permissions.ts";
@@ -597,6 +598,7 @@ export async function onMemberLeft(
     where: { spaceId, userId },
     data: { allowMembersToShare: false },
   });
+  await clearEditGrants(tx, spaceId, userId);
   const suggestions = await tx.recipeSuggestion.count({
     where: { spaceId, status: "PENDING", recipe: { authorId: userId, deletedAt: null } },
   });

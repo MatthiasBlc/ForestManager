@@ -1,5 +1,6 @@
 // Droit d'edition donne a une personne [D235] : dans un espace commun, l'auteur
 // laisse un membre modifier ses recettes visibles ici. Verifie a chaque acces.
+import { NOT_FOUND_UUID } from "@fm/test-utils";
 import { describe, expect, it } from "vitest";
 
 import { createTestApp, loginAs, type Client } from "./helpers/app.ts";
@@ -226,5 +227,179 @@ describe("droit d'edition (D235)", () => {
     await grant(w);
     expect((await w.asPaul.get(path)).body.canMarkSeen).toBe(true);
     expect((await w.asPaul.post(`${path}/seen`, {})).status).toBe(204);
+  });
+});
+
+const editorsOf = (w: World, userId = w.paul.id) => `${recipesOf(w.famille.id)}/editors/${userId}`;
+
+const grants = (w: World) => db.recipeEditGrant.count({ where: { spaceId: w.famille.id } });
+
+describe("donner et retirer le droit (E-MEMBRES)", () => {
+  it("l'auteur le donne puis le retire ; chacun ne voit que ce qui le concerne", async () => {
+    const w = await world();
+    expect((await w.asLea.put(editorsOf(w), {})).status).toBe(204);
+    expect((await edit(w.asPaul, w.path)).status).toBe(200);
+
+    const path = `${recipesOf(w.famille.id)}/editors`;
+    expect((await w.asLea.get(path)).body).toEqual({ granted: [w.paul.id], grantedBy: [] });
+    expect((await w.asPaul.get(path)).body).toEqual({ granted: [], grantedBy: [w.lea.id] });
+    expect((await w.asNora.get(path)).body).toEqual({ granted: [], grantedBy: [] });
+    const elsewhere = await w.asLea.get(`${recipesOf(w.colloc.id)}/editors`);
+    expect(elsewhere.body).toEqual({ granted: [], grantedBy: [] });
+
+    expect((await w.asLea.delete(editorsOf(w))).status).toBe(204);
+    expect((await w.asLea.get(path)).body.granted).toEqual([]);
+    expect((await edit(w.asPaul, w.path, "Encore", 2)).body.error.code).toBe("SPACE_002");
+  });
+
+  it("donner et retirer deux fois ne change rien de plus", async () => {
+    const w = await world();
+    await w.asLea.put(editorsOf(w), {});
+    expect((await w.asLea.put(editorsOf(w), {})).status).toBe(204);
+    expect(await grants(w)).toBe(1);
+    await w.asLea.delete(editorsOf(w));
+    expect((await w.asLea.delete(editorsOf(w))).status).toBe(204);
+    expect(await grants(w)).toBe(0);
+  });
+
+  it("refuse soi-meme, un non-membre et l'espace perso", async () => {
+    const w = await world();
+    const personal = `${recipesOf(w.lea.personalSpaceId)}/editors/${w.paul.id}`;
+    const outsider = await createUser();
+    const cases: [string, string][] = [
+      [editorsOf(w, w.lea.id), "SPACE_019"],
+      [editorsOf(w, outsider.id), "SPACE_007"],
+      [editorsOf(w, NOT_FOUND_UUID), "SPACE_007"],
+      [personal, "SPACE_003"],
+    ];
+    for (const [path, code] of cases) {
+      expect((await w.asLea.put(path, {})).body.error.code).toBe(code);
+      expect((await w.asLea.delete(path)).body.error.code).toBe(code);
+    }
+    expect(await grants(w)).toBe(0);
+  });
+
+  it("retirer le droit que je donne laisse celui que je recois", async () => {
+    const w = await world();
+    await w.asLea.put(editorsOf(w), {});
+    await w.asPaul.put(editorsOf(w, w.lea.id), {});
+    await w.asLea.delete(editorsOf(w));
+    expect((await w.asLea.get(`${recipesOf(w.famille.id)}/editors`)).body).toEqual({
+      granted: [],
+      grantedBy: [w.paul.id],
+    });
+  });
+});
+
+describe("fin du droit", () => {
+  it("le depart de la personne l'efface ; revenir ne le rend pas", async () => {
+    const w = await world();
+    await w.asLea.put(editorsOf(w), {});
+    expect((await w.asPaul.post(`/spaces/${w.famille.id}/leave`, {})).status).toBeLessThan(300);
+    expect(await grants(w)).toBe(0);
+    await db.membership.updateMany({
+      where: { spaceId: w.famille.id, userId: w.paul.id },
+      data: { leftAt: null },
+    });
+    expect((await edit(w.asPaul, w.path)).body.error.code).toBe("SPACE_002");
+  });
+
+  it("l'exclusion de l'auteur l'efface, sans toucher au droit donne dans un autre espace", async () => {
+    const w = await world();
+    await w.asLea.put(editorsOf(w), {});
+    await w.asLea.put(`${recipesOf(w.colloc.id)}/editors/${w.paul.id}`, {});
+    const excluded = await w.asOlga.delete(`/spaces/${w.famille.id}/members/${w.lea.id}`);
+    expect(excluded.status).toBeLessThan(300);
+    expect(await grants(w)).toBe(0);
+    expect((await edit(w.asPaul, w.collocPath)).status).toBe(200);
+  });
+
+  it("la suppression du compte de la personne l'efface", async () => {
+    const w = await world();
+    await w.asLea.put(editorsOf(w), {});
+    const res = await w.asPaul.delete("/me", { password: w.paul.password });
+    expect(res.status).toBeLessThan(300);
+    expect(await grants(w)).toBe(0);
+  });
+});
+
+describe("donner le droit en acceptant une suggestion (E-SUGGESTION)", () => {
+  async function suggest(w: World, client = w.asPaul) {
+    const res = await client.post(
+      `${w.path}/suggestions`,
+      await recipeBody(client, { title: "Gratin de Paul", revision: 1 })
+    );
+    if (res.status !== 201) throw new Error(JSON.stringify(res.body));
+    return `${w.path}/suggestions/${res.body.id as string}`;
+  }
+
+  it("propose la case a l'auteur, et donne le droit si elle est cochee", async () => {
+    const w = await world();
+    const path = await suggest(w);
+    expect((await w.asLea.get(path)).body.trustSpace).toEqual({
+      id: w.famille.id,
+      name: "Famille",
+    });
+    const accepted = await w.asLea.post(`${path}/accept`, { revision: 1, trustProposer: true });
+    expect(accepted.status).toBe(200);
+    expect((await edit(w.asPaul, w.path, "Encore", 2)).status).toBe(200);
+  });
+
+  it("depuis l'espace perso, le droit est donne dans l'espace de la suggestion", async () => {
+    const w = await world();
+    const path = (await suggest(w)).replace(w.famille.id, w.lea.personalSpaceId);
+    expect((await w.asLea.get(path)).body.trustSpace.id).toBe(w.famille.id);
+    await w.asLea.post(`${path}/accept`, { revision: 1, trustProposer: true });
+    expect(await grants(w)).toBe(1);
+  });
+
+  it("sans la case, accepter ne donne rien", async () => {
+    const w = await world();
+    const path = await suggest(w);
+    expect((await w.asLea.post(`${path}/accept`, { revision: 1 })).status).toBe(200);
+    expect(await grants(w)).toBe(0);
+  });
+
+  it("une acceptation refusee (version depassee) ne donne pas le droit", async () => {
+    const w = await world();
+    const path = await suggest(w);
+    await edit(w.asLea, `${recipesOf(w.lea.personalSpaceId)}/${w.recipe.id}`);
+    const res = await w.asLea.post(`${path}/accept`, { revision: 1, trustProposer: true });
+    expect(res.body.error.code).toBe("RECIPE_004");
+    expect(await grants(w)).toBe(0);
+  });
+
+  it("pas de case pour le suggereur, ni s'il a deja le droit, ni s'il est parti", async () => {
+    const w = await world();
+    const path = await suggest(w);
+    expect((await w.asPaul.get(path)).body.trustSpace).toBeNull();
+    await grant(w);
+    expect((await w.asLea.get(path)).body.trustSpace).toBeNull();
+    await db.recipeEditGrant.deleteMany({ where: { spaceId: w.famille.id } });
+    await db.membership.updateMany({
+      where: { spaceId: w.famille.id, userId: w.paul.id },
+      data: { leftAt: new Date() },
+    });
+    expect((await w.asLea.get(path)).body.trustSpace).toBeNull();
+    const accepted = await w.asLea.post(`${path}/accept`, { revision: 1, trustProposer: true });
+    expect(accepted.status).toBe(200);
+    expect(await grants(w)).toBe(0);
+  });
+
+  it("un moderateur qui tranche pour un auteur parti ne donne rien", async () => {
+    const w = await world();
+    const recipe = await createRecipe(w.asLea, w.famille.id);
+    const path = await suggest({ ...w, path: `${recipesOf(w.famille.id)}/${recipe.id}` });
+    await db.membership.updateMany({
+      where: { spaceId: w.famille.id, userId: w.lea.id },
+      data: { leftAt: new Date() },
+    });
+    expect((await w.asOlga.get(path)).body).toMatchObject({
+      can: { decide: true },
+      trustSpace: null,
+    });
+    const accepted = await w.asOlga.post(`${path}/accept`, { revision: 1, trustProposer: true });
+    expect(accepted.status).toBe(200);
+    expect(await grants(w)).toBe(0);
   });
 });

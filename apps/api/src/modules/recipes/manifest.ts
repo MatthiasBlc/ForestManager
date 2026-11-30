@@ -13,6 +13,7 @@ import {
   suggestionSummarySchema,
   approveShareRequestBodySchema,
   recipeComparisonSchema,
+  recipeEditorsSchema,
   createRecipeBodySchema,
   recipeLeavePreviewSchema,
   recipeSharesBodySchema,
@@ -22,6 +23,7 @@ import {
   shareRequestResultSchema,
   shareRequestSchema,
   listSchema,
+  memberParamsSchema,
   mergeTagBodySchema,
   mineRecipeListQuerySchema,
   recipeListQuerySchema,
@@ -70,6 +72,7 @@ import { AppError } from "../../core/http/errors.ts";
 import { addableSql, authoredBySql, listRecipes } from "./list.ts";
 import { createRateLimiter } from "../../core/http/security.ts";
 import { importFromUrl, importImage } from "./import.ts";
+import * as editors from "./editors.ts";
 import * as photos from "./photos.ts";
 import { RECIPE_PERMISSIONS } from "./permissions.ts";
 import * as revisions from "./revisions.ts";
@@ -83,6 +86,7 @@ import * as tags from "./tags.ts";
 import { RECIPE_WIDGETS } from "./widgets.ts";
 
 const tagParamsSchema = spaceTagParamsSchema.pick({ tagId: true });
+const editorParamsSchema = memberParamsSchema.pick({ userId: true });
 const recipeIdSchema = recipeParamsSchema.pick({ recipeId: true });
 const requestIdSchema = shareRequestParamsSchema.pick({ requestId: true });
 const suggestionIdSchema = suggestionParamsSchema.pick({ recipeId: true, suggestionId: true });
@@ -96,7 +100,7 @@ function actorOf(req: Request): recipes.RecipeActor {
   };
 }
 
-/** Ajouter ses recettes n'a pas de sens dans l'espace perso : elles y sont deja. */
+/** Espace perso : ses recettes y sont deja, et personne a qui donner un droit. */
 function refusePersonal(req: Request): void {
   if (moduleRequest(req).access.space.kind === "PERSONAL") throw new AppError("SPACE_003");
 }
@@ -245,6 +249,39 @@ function recipesRouter(ctx: Context): Router {
   router.get("/leave-preview", requirePermission("recipes.view"), async (req, res) => {
     reply(res, recipeLeavePreviewSchema, await sharing.leavePreview(ctx, actorOf(req)));
   });
+
+  // --- Droit d'edition donne a une personne [D235] ---
+
+  const grantOf = (req: Request, editorId: string) => ({
+    spaceId: spaceOf(req),
+    authorId: currentUserId(req),
+    editorId,
+  });
+
+  router.get("/editors", requirePermission("recipes.view"), async (req, res) => {
+    const data = await editors.listEditors(ctx, spaceOf(req), currentUserId(req));
+    reply(res, recipeEditorsSchema, data);
+  });
+
+  router.put(
+    "/editors/:userId",
+    requirePermission("recipes.view"),
+    handle({ params: editorParamsSchema }, async ({ params }, req, res) => {
+      refusePersonal(req);
+      await editors.addEditor(ctx, grantOf(req, params.userId));
+      res.status(204).end();
+    })
+  );
+
+  router.delete(
+    "/editors/:userId",
+    requirePermission("recipes.view"),
+    handle({ params: editorParamsSchema }, async ({ params }, req, res) => {
+      refusePersonal(req);
+      await editors.removeEditor(ctx, grantOf(req, params.userId));
+      res.status(204).end();
+    })
+  );
 
   // --- Tags d'espace [D08, D19] et familles [D216] ---
 
@@ -558,7 +595,7 @@ function recipesRouter(ctx: Context): Router {
           actorOf(req),
           params.recipeId,
           params.suggestionId,
-          body.revision
+          body
         );
         reply(res, recipeSchema, recipe);
       }

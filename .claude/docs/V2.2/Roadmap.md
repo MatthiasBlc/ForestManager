@@ -98,7 +98,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [x] Etude du droit d'edition donne a une personne : details au selecteur le 2026-11-30 [D235], `8-Etude-Droit-Edition.md`
 - [ ] Droit d'edition : realisation en TDD (5 etapes, fin de `8-Etude-Droit-Edition.md`), avant l'accueil par espace
   - [x] Etape 1 : table `RecipeEditGrant`, droit (`rightsOf`), tests du droit (2026-11-30)
-  - [ ] Etape 2 : routes `editors`, nettoyage (`onMemberLeft`), `trustProposer`
+  - [x] Etape 2 : routes `editors`, nettoyage (`onMemberLeft`), `trustProposer` et `trustSpace` (2026-11-30)
   - [ ] Etape 3 : notifications
   - [ ] Etape 4 : web (E-MEMBRES, E-SUGGESTION, rappel de l'editeur)
   - [ ] Etape 5 : E2E a deux comptes, docs

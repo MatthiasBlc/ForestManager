@@ -347,6 +347,7 @@ export function buildSuggestion(recipe: Recipe, over: Partial<Suggestion> = {}):
     result: proposed,
     conflicts: [],
     tags: { added: [], removed: [] },
+    trustSpace: null,
     can: { decide: true, withdraw: false, convert: false },
     ...over,
   });
