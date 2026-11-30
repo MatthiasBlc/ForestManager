@@ -1063,3 +1063,10 @@ Revue du module avant le plan (CDC S4.6, P10, matrice B2, schema cible, maquette
 - **Choix** : "Rester connecte" coche d'office sur E-CONNEXION, 90 jours repousses a chaque passage ; le decocher (appareil partage) garde 1 jour glissant. L'inscription, Discord compris, ouvre une session longue. Mot de passe temporaire : session courte, inchange [D134]. Une session deja ouverte garde sa duree jusqu'a la prochaine connexion.
 - **Ecarte** : 30 jours (duree precedente) ; supprimer la case (90 jours imposes sur un appareil partage) ; session admin (30 min non glissantes, inchangee).
 - **Version** : hotfix `v2.3.2`, sans migration.
+
+### D235 - Droit d'edition sur ses recettes, donne a une personne dans un espace - PRINCIPE VALIDE (2026-11-30, proprietaire), details a trancher a l'etude `v2.4.0` - AMENDERA D57
+
+- **Constat** : une recette nee dans un espace perso puis partagee n'est modifiable que par son auteur ; les autres passent par une suggestion. La moderation donne le droit sur les recettes nees dans l'espace, mais aussi celui de moderer l'espace.
+- **Choix** : dans un espace commun, un membre autorise une personne a modifier ses recettes visibles dans cet espace ("peut modifier mes recettes", depuis la fiche du membre). Retirable a tout moment ; tombe si l'un des deux quitte l'espace. Supprimer, partager et accorder le droit restent a l'auteur. Chaque modification cree une revision au nom de son editeur.
+- **Ecarte** : co-editeurs recette par recette (a refaire a chaque nouvelle recette) ; un interrupteur pour tous les membres d'un espace (trop large dans un grand groupe).
+- **A trancher a l'etude** : une recette est unique, la modifier depuis un espace la change dans tous (a annoncer quand on accorde le droit) ; notification de l'auteur a chaque modification ; tags d'espace et globaux ; photo, restauration, import dans une recette existante ; notification de la personne autorisee.

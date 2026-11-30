@@ -90,6 +90,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [x] Ouvrir la branche `lot/v2.4.0` depuis `Developement`, y reprendre les docs de `lot/v2.3.0` (2026-11-25, poussee)
 - [ ] `docker/registry-prune.sh` : delai de connexion court et nouvelles tentatives sur les appels au registry (`--connect-timeout`, `--retry`), pour qu'un registry momentanement injoignable ne bloque pas le job plus de 2 minutes (echec du 2026-11-25)
 - [ ] Etude, prochaine etape apres `v2.3.2` (choix du proprietaire, 2026-11-30) : accueil par espace : chacun y regle ses widgets et raccourcis, par espace (aujourd'hui l'espace widgets est personnel et commun a tous les espaces) ; D206 (pas d'accueil par espace) a amender ; idee du proprietaire a la maquette C9 (2026-11-18)
+- [ ] Droit d'edition sur ses recettes, donne a une personne dans un espace commun [D235] : details au selecteur, puis TDD (petite migration)
 - [ ] Autre contenu du lot : a choisir parmi les idees ci-dessous (etude et decision pour chacune)
 
 ## Releases suivantes (version a fixer a l'ouverture du lot)
@@ -109,6 +110,5 @@ Chacune passe par une etude et une decision avant d'entrer dans un lot.
 
 - [ ] Module "On joue a quoi ?" : liste de jeux d'un espace, a partir d'une API publique (nouveau module par le registre [D40], acces sur demande [D33])
 - [ ] Module "On regarde quoi et ou ?" : films et series, API publique, interface inspiree de Netflix (memes bases)
-- [ ] Droit d'edition sur ses recettes donne a un autre membre d'un espace commun (question du proprietaire, 2026-11-30) : a etudier (amende D57, proche de la confiance de partage D81)
 - [ ] Visite guidee pour les nouveaux utilisateurs (rail, modules, ajout de recette), si l'ecran de bienvenue [D61] ne suffit pas
 - [ ] Bot Discord pour les notifications [D202]
