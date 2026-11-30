@@ -205,11 +205,25 @@ describe("poignee [D233]", () => {
             <button type="button" {...drag.source(id, { handle: true })}>
               {`poignee ${id}`}
             </button>
+            <select aria-label={`unite ${id}`}>
+              <option value="">-</option>
+              <option value="g">g</option>
+            </select>
           </div>
         ))}
       </div>
     );
   }
+
+  it("la ligne soulevee garde les valeurs choisies dans ses listes", () => {
+    render(<Handles />);
+    fireEvent.change(screen.getByRole("combobox", { name: "unite a" }), { target: { value: "g" } });
+    const handle = screen.getByRole("button", { name: "poignee a" });
+    fireEvent.pointerDown(handle, { ...touch, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(screen.getByTestId("b"), { ...touch, clientX: 10, clientY: 60 });
+    expect(ghost()?.querySelector("select")).toHaveValue("g");
+    fireEvent.keyDown(window, { key: "Escape" });
+  });
 
   it("souleve toute la ligne, au doigt sans appui long", () => {
     render(<Handles />);
