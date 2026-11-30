@@ -9,6 +9,7 @@ import { copyImage } from "../../core/storage/images.ts";
 import { optionalService } from "../services.ts";
 import { assertComposition, countUsedBy, loadLinks } from "./composition.ts";
 import { recipeCreated } from "./events.ts";
+import { hasEditGrant } from "./editors.ts";
 import {
   blocksCreate,
   checkTags,
@@ -67,7 +68,8 @@ export function authorIsActiveMember(db: Db, recipe: RightsRow): Promise<boolean
 
 /**
  * Modifier : auteur, MOD et OWNER de l'espace d'origine (D57, D122) ; l'auteur
- * le fait aussi depuis un espace de partage.
+ * le fait aussi depuis un espace de partage. Une personne a qui l'auteur a donne
+ * le droit dans cet espace modifie aussi, jamais au-dela du droit de l'auteur [D235].
  * Supprimer et partager directement : auteur ; MOD et OWNER de l'espace d'origine
  * si l'auteur en est parti (D18, D81).
  * Retirer d'un espace de partage : auteur, MOD et OWNER de cet espace (F-REC-9).
@@ -87,7 +89,14 @@ export async function rightsOf(
     return { edit: true, delete: !authorActive, share: !authorActive, removeFromSpace: false };
   }
   return {
-    edit: false,
+    edit:
+      authorActive &&
+      !isAuthor &&
+      (await hasEditGrant(ctx.db, {
+        spaceId: actor.spaceId,
+        authorId: recipe.authorId,
+        editorId: actor.userId,
+      })),
     delete: false,
     share: false,
     removeFromSpace: !atHome && (actor.moderate || isAuthor),

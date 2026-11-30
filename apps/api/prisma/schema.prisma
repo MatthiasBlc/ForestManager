@@ -85,6 +85,8 @@ model User {
   shareRequestsDecided RecipeShareRequest[]     @relation("ShareRequestDecider")
   suggestions          RecipeSuggestion[]       @relation("SuggestionProposer")
   suggestionsDecided   RecipeSuggestion[]       @relation("SuggestionDecider")
+  editGrantsGiven      RecipeEditGrant[]        @relation("EditGrantAuthor")
+  editGrantsReceived   RecipeEditGrant[]        @relation("EditGrantEditor")
   mealSlotsUpdated     MealSlot[]
   mealIdeas            MealIdea[]
   notifications        Notification[]           @relation("NotificationRecipient")
@@ -178,6 +180,7 @@ model Space {
   shareRequestsIn    RecipeShareRequest[]     @relation("ShareRequestTarget")
   shareRequestsFrom  RecipeShareRequest[]     @relation("ShareRequestSource")
   suggestions        RecipeSuggestion[]
+  editGrants         RecipeEditGrant[]
   moderationAccesses ModerationAccess[]
   mealSettings       MealPlanSettings?
   mealSlots          MealSlot[]
@@ -805,6 +808,23 @@ model RecipeShareRequest {
 
   @@index([recipeId, status])
   @@index([targetSpaceId, status])
+}
+
+/// Droit d'edition donne a une personne [D235] : dans cet espace commun, `editor`
+/// modifie les recettes de `author` visibles ici. Retirer = supprimer la ligne.
+model RecipeEditGrant {
+  id        String   @id @default(uuid())
+  spaceId   String
+  authorId  String
+  editorId  String
+  createdAt DateTime @default(now())
+
+  space  Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  author User  @relation("EditGrantAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  editor User  @relation("EditGrantEditor", fields: [editorId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, authorId, editorId])
+  @@index([spaceId, editorId])
 }
 
 // =============================================================================
