@@ -194,3 +194,35 @@ describe("doigt", () => {
     expect(onDrop).not.toHaveBeenCalled();
   });
 });
+
+describe("poignee [D233]", () => {
+  function Handles() {
+    const drag = usePointerDrag({ onDrop });
+    return (
+      <div>
+        {["a", "b"].map((id) => (
+          <div key={id} data-testid={id} {...drag.target(id)}>
+            <button type="button" {...drag.source(id, { handle: true })}>
+              {`poignee ${id}`}
+            </button>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
+  it("souleve toute la ligne, au doigt sans appui long", () => {
+    render(<Handles />);
+    const handle = screen.getByRole("button", { name: "poignee a" });
+    // Lue avant le glisser : le fantome est un clone de la ligne.
+    const source = screen.getByTestId("a");
+    const row = screen.getByTestId("b");
+    fireEvent.pointerDown(handle, { ...touch, clientX: 10, clientY: 10 });
+    fireEvent.pointerMove(row, { ...touch, clientX: 10, clientY: 60 });
+    expect(source).toHaveAttribute("data-drag-source");
+    expect(ghost()).toHaveTextContent("poignee a");
+    expect(row).toHaveAttribute("data-drop-over");
+    fireEvent.pointerUp(row, { ...touch, clientX: 10, clientY: 60 });
+    expect(onDrop).toHaveBeenCalledWith("a", "b");
+  });
+});

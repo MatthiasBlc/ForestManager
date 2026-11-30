@@ -62,6 +62,56 @@ export function emptyBlock(): DraftLocalBlock {
   };
 }
 
+/**
+ * Deplace l'ingredient `key` [D233] : a la place de la ligne visee (meme bloc ou
+ * autre), ou a la fin du bloc vise, avant sa derniere ligne vide.
+ */
+export function moveLine(blocks: readonly DraftBlock[], key: string, target: string): DraftBlock[] {
+  const find = (id: string) =>
+    blocks.findIndex((b) => b.kind === "LOCAL" && b.lines.some((line) => line.key === id));
+  const from = blocks[find(key)];
+  const onLine = blocks[find(target)];
+  const to = onLine ?? blocks.find((b) => b.key === target);
+  if (from?.kind !== "LOCAL" || to?.kind !== "LOCAL" || key === target) return [...blocks];
+  const line = from.lines.find((l) => l.key === key);
+  if (!line) return [...blocks];
+  // Index lu avant le retrait : vers le bas dans son bloc, la ligne passe apres la cible.
+  const at = onLine ? to.lines.findIndex((l) => l.key === target) : -1;
+  const placed = (block: DraftLocalBlock): DraftLocalBlock => {
+    const lines = block.lines.filter((l) => l.key !== key);
+    if (block === to) {
+      const end = lines.findLastIndex((l) => l.name.trim() !== "") + 1;
+      lines.splice(at < 0 ? end : at, 0, line);
+    }
+    return { ...block, lines: lines.length > 0 ? lines : [emptyLine()] };
+  };
+  return blocks.map((block) => {
+    if (block === from) return placed(from);
+    return block === to ? placed(to) : block;
+  });
+}
+
+/** Au clavier : d'un cran, puis dans le bloc local voisin ; null en bout de recette. */
+export function shiftLine(
+  blocks: readonly DraftBlock[],
+  key: string,
+  by: -1 | 1
+): DraftBlock[] | null {
+  const locals = blocks.filter((b): b is DraftLocalBlock => b.kind === "LOCAL");
+  const index = locals.findIndex((b) => b.lines.some((line) => line.key === key));
+  const block = locals[index];
+  if (!block) return null;
+  // Les lignes vides en fin de bloc ne comptent pas.
+  const last = block.lines.findLastIndex((line) => line.name.trim() !== "");
+  const next = block.lines.findIndex((line) => line.key === key) + by;
+  const neighbour = next <= last ? block.lines[next] : undefined;
+  if (neighbour) return moveLine(blocks, key, neighbour.key);
+  const other = locals[index + by];
+  if (!other) return null;
+  const first = by === 1 ? other.lines[0] : undefined;
+  return moveLine(blocks, key, first?.key ?? other.key);
+}
+
 export const LINK_STATUS_TITLES = {
   HIDDEN: "Recette non disponible",
   DELETED: "Recette supprimée",
