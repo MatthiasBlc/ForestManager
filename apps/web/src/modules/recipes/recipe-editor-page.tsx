@@ -228,8 +228,11 @@ function BlockEditor({
           ) : null}
         </div>
       ) : null}
-      <section className="overflow-hidden rounded-md border border-line bg-surface-raised">
-        <h2 className="bg-surface px-3 py-2 font-display text-base font-semibold">Ingrédients</h2>
+      {/* Sans `overflow-hidden` : la liste des propositions depasse du bloc. */}
+      <section className="rounded-md border border-line bg-surface-raised">
+        <h2 className="rounded-t-[inherit] bg-surface px-3 py-2 font-display text-base font-semibold">
+          Ingrédients
+        </h2>
         <div className="fm-ing-drop flex flex-col gap-2 p-3" {...reorder.target(block.key)}>
           {block.lines.map((line, i) => (
             <QuantityInput
