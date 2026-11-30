@@ -488,9 +488,31 @@ export const applyGenerationResultSchema = z.object({
 });
 export type ApplyGenerationResult = z.infer<typeof applyGenerationResultSchema>;
 
-/** "Proposer un autre repas" : le repas ecrit, ou la raison s'il n'y a rien a proposer. */
+/** "Proposer un autre repas" : les propositions deja vues, la derniere a la fin [D233]. */
+export const suggestMealBodySchema = z
+  .strictObject({
+    seen: z
+      .array(z.strictObject({ kind: z.enum(["RECIPE", "IDEA"]), id: z.uuid() }))
+      .max(200)
+      .default([]),
+  })
+  .prefault({});
+export type SuggestMealBody = z.output<typeof suggestMealBodySchema>;
+
+/** Rien n'est ecrit : la proposition, ou la raison s'il n'y a rien a proposer. */
 export const suggestMealResultSchema = z.object({
-  meal: mealSchema.nullable(),
+  pick: z
+    .discriminatedUnion("kind", [
+      z.object({
+        kind: z.literal("RECIPE"),
+        recipe: z.object({ id: z.uuid(), title: z.string() }),
+      }),
+      z.object({
+        kind: z.literal("IDEA"),
+        idea: z.object({ id: z.uuid(), name: z.string(), comment: z.string().nullable() }),
+      }),
+    ])
+    .nullable(),
   reason: emptyReasonSchema.nullable(),
 });
 export type SuggestMealResult = z.infer<typeof suggestMealResultSchema>;

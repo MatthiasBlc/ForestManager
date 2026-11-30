@@ -25,6 +25,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.useRealTimers();
   desktop(false);
+  localStorage.clear();
 });
 
 /** Ecran large : grille semaine (sinon vues Jour / Semaine du mobile). */
@@ -110,6 +111,63 @@ describe("E-PLANNING en bureau : grille semaine", () => {
     await screen.findByRole("heading", { name: "Semaine du 2 au 8 novembre" });
     await user.click(screen.getByRole("button", { name: "Aujourd'hui" }));
     await screen.findByRole("heading", { name: "Semaine du 9 au 15 novembre" });
+  });
+
+  describe("semaine gardee sur l'appareil", () => {
+    const NEXT = "Semaine du 16 au 22 novembre";
+    const THIS = "Semaine du 9 au 15 novembre";
+
+    async function toNextWeek() {
+      desktop();
+      const s = mealPlanServer();
+      const first = renderWithProviders(<App />, { route: route(s.space.id) });
+      await screen.findByRole("heading", { name: THIS });
+      await first.user.click(screen.getByRole("button", { name: "Semaine suivante" }));
+      await screen.findByRole("heading", { name: NEXT });
+      return { s, first };
+    }
+
+    it("retrouvee en revenant au planning", async () => {
+      const { s, first } = await toNextWeek();
+      first.unmount();
+      renderWithProviders(<App />, { route: route(s.space.id) });
+      expect(await screen.findByRole("heading", { name: NEXT })).toBeInTheDocument();
+    });
+
+    it("propre a chaque espace", async () => {
+      const { first } = await toNextWeek();
+      first.unmount();
+      const other = mealPlanServer();
+      renderWithProviders(<App />, { route: route(other.space.id) });
+      expect(await screen.findByRole("heading", { name: THIS })).toBeInTheDocument();
+    });
+
+    it("un lien vers un jour precis passe devant", async () => {
+      const { s, first } = await toNextWeek();
+      first.unmount();
+      renderWithProviders(<App />, { route: `${route(s.space.id)}?day=2026-11-12` });
+      expect(await screen.findByRole("heading", { name: THIS })).toBeInTheDocument();
+    });
+
+    it("oubliee par « Aujourd'hui »", async () => {
+      const { s, first } = await toNextWeek();
+      first.unmount();
+      const again = renderWithProviders(<App />, { route: route(s.space.id) });
+      await screen.findByRole("heading", { name: NEXT });
+      await again.user.click(screen.getByRole("button", { name: "Aujourd'hui" }));
+      await screen.findByRole("heading", { name: THIS });
+      again.unmount();
+      renderWithProviders(<App />, { route: route(s.space.id) });
+      expect(await screen.findByRole("heading", { name: THIS })).toBeInTheDocument();
+    });
+
+    it("oubliee apres 24 h sans changer de semaine", async () => {
+      const { s, first } = await toNextWeek();
+      first.unmount();
+      vi.setSystemTime(new Date(2026, 10, 11, 10, 1));
+      renderWithProviders(<App />, { route: route(s.space.id) });
+      expect(await screen.findByRole("heading", { name: THIS })).toBeInTheDocument();
+    });
   });
 
   it("la semaine commence le jour choisi dans les reglages, sans le midi si l'espace ne le planifie pas", async () => {
@@ -343,6 +401,17 @@ describe("E-PLANNING en mobile : Jour et Semaine (D111)", () => {
     // Aujourd'hui garde un repere visuel quand un autre jour est choisi (fond accent clair)
     expect(screen.getByRole("button", { name: /MAR 10/ })).toHaveClass("bg-accent-soft");
     expect(screen.getByRole("button", { name: /JEU 12/ })).not.toHaveClass("bg-accent-soft");
+  });
+
+  it("vue Jour : un autre jour de la semaine en cours n'est pas garde", async () => {
+    const s = mealPlanServer();
+    const first = renderWithProviders(<App />, { route: route(s.space.id) });
+    await screen.findByRole("heading", { name: "Mardi 10 novembre" });
+    await first.user.click(screen.getByRole("button", { name: /JEU 12/ }));
+    await screen.findByRole("heading", { name: "Jeudi 12 novembre" });
+    first.unmount();
+    renderWithProviders(<App />, { route: route(s.space.id) });
+    expect(await screen.findByRole("heading", { name: "Mardi 10 novembre" })).toBeInTheDocument();
   });
 
   it("vue Semaine : une ligne par jour, toucher un repas l'ouvre", async () => {

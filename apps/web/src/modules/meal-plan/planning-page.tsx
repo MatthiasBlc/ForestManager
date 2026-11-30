@@ -41,6 +41,7 @@ import { GenerateSheet } from "./generate-sheet.tsx";
 import { EmptyCell, MealSlot, type SlotKind } from "./meal-slot.tsx";
 import { MealSheet } from "./meal-sheet.tsx";
 import { mealsKey, mealsQuery, settingsQuery } from "./queries.ts";
+import { readWeekDay, writeWeekDay } from "./week-memory.ts";
 import { SettingsSheet } from "./settings-sheet.tsx";
 import { FromPlanSheet } from "../shopping/from-plan-sheet.tsx";
 import { planPeriod } from "../shopping/period.ts";
@@ -285,7 +286,16 @@ export function PlanningPage() {
   const [shopOpen, setShopOpen] = useState(false);
   const today = todayIso();
   const startsOn = settings.data?.weekStartsOn ?? "MON";
-  const day = params.get("day") ?? today;
+  // Sans jour dans l'adresse : la semaine ou l'on etait, si ce n'est pas celle d'aujourd'hui [D233].
+  const [remembered, setRemembered] = useState(() => ({ spaceId, day: readWeekDay(spaceId) }));
+  if (remembered.spaceId !== spaceId) setRemembered({ spaceId, day: readWeekDay(spaceId) });
+  const kept =
+    remembered.spaceId === spaceId &&
+    remembered.day &&
+    weekStart(remembered.day, startsOn) !== weekStart(today, startsOn)
+      ? remembered.day
+      : null;
+  const day = params.get("day") ?? kept ?? today;
   const start = weekStart(day, startsOn);
   const days = weekDays(start);
   const meals = useQuery({
@@ -311,6 +321,9 @@ export function PlanningPage() {
   const [swapFrom, setSwapFrom] = useState<MealCell | null>(null);
 
   const goTo = (iso: string) => {
+    const keep = iso === today ? null : iso;
+    writeWeekDay(spaceId, keep);
+    setRemembered({ spaceId, day: keep });
     setParams(
       (current) => {
         const next = new URLSearchParams(current);

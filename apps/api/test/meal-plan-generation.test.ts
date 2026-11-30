@@ -414,24 +414,74 @@ describe("garder ce planning (D110, D184)", () => {
 });
 
 describe("proposer un autre repas", () => {
-  const suggest = (client: Client, spaceId: string, date = "2026-11-10", mealTime = "DINNER") =>
-    client.post(`${planOf(spaceId)}/meals/${date}/${mealTime}/suggest`);
+  type Seen = { kind: "RECIPE" | "IDEA"; id: string }[];
+  const suggest = (
+    client: Client,
+    spaceId: string,
+    date = "2026-11-10",
+    mealTime = "DINNER",
+    seen?: Seen
+  ) =>
+    client.post(
+      `${planOf(spaceId)}/meals/${date}/${mealTime}/suggest`,
+      ...(seen ? [{ seen }] : [])
+    );
 
-  it("remplace la recette par une autre", async () => {
+  it("propose une autre recette sans rien ecrire", async () => {
     const f = await plannedGroup();
     const member = await loginAs(f.member, app);
     const dahl = await createRecipe(member, f.spaceId, { title: "Dahl" });
-    await createRecipe(member, f.spaceId, { title: "Curry" });
+    const curry = await createRecipe(member, f.spaceId, { title: "Curry" });
     await member.put(`${planOf(f.spaceId)}/meals/2026-11-10/DINNER`, {
       kind: "RECIPE",
       recipeId: dahl.id,
     });
     const res = await suggest(member, f.spaceId);
     expect(res.status, JSON.stringify(res.body)).toBe(200);
-    expect(res.body).toMatchObject({ meal: { kind: "RECIPE", title: "Curry" }, reason: null });
+    expect(res.body).toEqual({
+      pick: { kind: "RECIPE", recipe: { id: curry.id, title: "Curry" } },
+      reason: null,
+    });
+    const row = await db.mealSlot.findFirstOrThrow({ where: { spaceId: f.spaceId } });
+    expect(row.recipeId).toBe(dahl.id);
   });
 
-  it("rien a proposer : le repas reste, avec la raison", async () => {
+  it("une autre : les propositions deja vues sont ecartees, puis reprises quand il n'y a plus qu'elles", async () => {
+    const f = await plannedGroup();
+    const member = await loginAs(f.member, app);
+    const dahl = await createRecipe(member, f.spaceId, { title: "Dahl" });
+    const curry = await createRecipe(member, f.spaceId, { title: "Curry" });
+    const first = await suggest(member, f.spaceId, undefined, undefined, [
+      { kind: "RECIPE", id: dahl.id },
+    ]);
+    expect(first.body.pick.recipe.id).toBe(curry.id);
+    // Tout a ete vu : on recommence, sans reproposer la derniere.
+    const again = await suggest(member, f.spaceId, undefined, undefined, [
+      { kind: "RECIPE", id: dahl.id },
+      { kind: "RECIPE", id: curry.id },
+    ]);
+    expect(again.body.pick.recipe.id).toBe(dahl.id);
+  });
+
+  it("une idee de repas est proposee avec son commentaire", async () => {
+    const f = await plannedGroup();
+    const member = await loginAs(f.member, app);
+    const idea = await db.mealIdea.create({
+      data: {
+        spaceId: f.spaceId,
+        name: "Raclette",
+        comment: "Chez Lea",
+        createdById: f.member.id,
+      },
+    });
+    const res = await suggest(member, f.spaceId);
+    expect(res.body.pick).toEqual({
+      kind: "IDEA",
+      idea: { id: idea.id, name: "Raclette", comment: "Chez Lea" },
+    });
+  });
+
+  it("rien a proposer : la raison", async () => {
     const f = await plannedGroup();
     const member = await loginAs(f.member, app);
     const dahl = await createRecipe(member, f.spaceId, { title: "Dahl" });
@@ -440,16 +490,15 @@ describe("proposer un autre repas", () => {
       recipeId: dahl.id,
     });
     const res = await suggest(member, f.spaceId);
-    expect(res.body).toEqual({ meal: null, reason: { code: "NO_RECIPE" } });
-    const row = await db.mealSlot.findFirstOrThrow({ where: { spaceId: f.spaceId } });
-    expect(row.recipeId).toBe(dahl.id);
+    expect(res.body).toEqual({ pick: null, reason: { code: "NO_RECIPE" } });
   });
 
   it("une case vide recoit une proposition ; un repas verrouille est refuse", async () => {
     const f = await plannedGroup();
     const member = await loginAs(f.member, app);
     await createRecipe(member, f.spaceId, { title: "Dahl" });
-    expect((await suggest(member, f.spaceId)).body.meal.title).toBe("Dahl");
+    expect((await suggest(member, f.spaceId)).body.pick.recipe.title).toBe("Dahl");
+    expect(await db.mealSlot.count({ where: { spaceId: f.spaceId } })).toBe(0);
     await member.put(`${planOf(f.spaceId)}/meals/2026-11-11/DINNER`, {
       kind: "TEXT",
       text: "Resto",

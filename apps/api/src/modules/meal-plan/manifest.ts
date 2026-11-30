@@ -5,6 +5,7 @@ import {
   applyGenerationResultSchema,
   generateBodySchema,
   generationPreviewSchema,
+  suggestMealBodySchema,
   suggestMealResultSchema,
   convertMealIdeaBodySchema,
   createGenerationProfileBodySchema,
@@ -143,10 +144,13 @@ function mealPlanRouter(ctx: Context): Router {
   router.post(
     "/meals/:date/:mealTime/suggest",
     requirePermission("meal-plan.edit"),
-    handle({ params: cellParamsSchema }, async ({ params }, req, res) => {
-      const result = await suggestMeal(ctx, spaceOf(req), currentUserId(req), params);
-      reply(res, suggestMealResultSchema, result);
-    })
+    handle(
+      { params: cellParamsSchema, body: suggestMealBodySchema },
+      async ({ params, body }, req, res) => {
+        const result = await suggestMeal(ctx, spaceOf(req), params, body.seen);
+        reply(res, suggestMealResultSchema, result);
+      }
+    )
   );
 
   router.delete(
