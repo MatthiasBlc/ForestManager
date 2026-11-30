@@ -1056,3 +1056,10 @@ Revue du module avant le plan (CDC S4.6, P10, matrice B2, schema cible, maquette
   - **Editeur de recette** : poignee a gauche de chaque ingredient, a glisser dans son bloc ou vers un autre (au doigt sans appui long) ; Alt+Haut / Alt+Bas au clavier, avec annonce. Un changement d'ordre apparait dans les differences (suggestion, comparaison).
 - **Ecarte** : tags poses directement par tout membre, ou tags d'espace directs et globaux suggeres (l'auteur garde la main) ; ecrire le repas propose au premier toucher ; semaine gardee pour la session seulement, ou sans limite (on rouvrirait sur une semaine passee) ; Accepter / Refuser dans la notification ; glisser les etapes.
 - **Version** : hotfix `v2.3.2` depuis `master` [D229], sans migration. Le tag global "Long" (famille Pratique, apres "Rapide") est une donnee, creee en prod par l'admin le 2026-11-30.
+
+### D234 - Rester connecte : coche d'office, 90 jours glissants - VALIDEE (2026-11-30, proprietaire au selecteur) - AMENDE D13
+
+- **Constat** : on doit se reconnecter souvent. L'expiration etait bien repoussee a chaque passage, mais de 1 jour seulement sans "Rester connecte", decoche par defaut : 24 h sans ouvrir l'app et la session tombe.
+- **Choix** : "Rester connecte" coche d'office sur E-CONNEXION, 90 jours repousses a chaque passage ; le decocher (appareil partage) garde 1 jour glissant. L'inscription, Discord compris, ouvre une session longue. Mot de passe temporaire : session courte, inchange [D134]. Une session deja ouverte garde sa duree jusqu'a la prochaine connexion.
+- **Ecarte** : 30 jours (duree precedente) ; supprimer la case (90 jours imposes sur un appareil partage) ; session admin (30 min non glissantes, inchangee).
+- **Version** : hotfix `v2.3.2`, sans migration.

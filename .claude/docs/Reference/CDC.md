@@ -83,7 +83,7 @@ Identifiants `F-<module>-<n>` pour que roadmap et tests s'y referent.
 ### 4.1 Comptes
 
 - F-ACC-1 Inscription email + username + mot de passe. Verification de l'email si un SMTP est configure [D21] ; elle ne bloque rien (on peut rejoindre un espace sans email verifie), un rappel arrive par notification [D90].
-- F-ACC-2 Connexion avec option "rester connecte" (30 jours). Sans l'option : session 1 jour glissante [D13].
+- F-ACC-2 Connexion avec option "rester connecte", cochee d'office : 90 jours, repousses a chaque passage ; inscription comprise. Sans l'option : session 1 jour glissante [D13, D234].
 - F-ACC-7 Connexion avec Discord, si configuree [D202, D210] : inscription par un ecran de confirmation (nom propose, email Discord verifie repris, photo copiee une fois), connexion, liaison et deliaison depuis le profil ; jamais de liaison automatique par email. Un compte cree par Discord n'a pas de mot de passe : il est invite a en definir un de secours (encart du profil, notification), change d'email apres en avoir defini un, ne delie Discord qu'avec un mot de passe et se supprime en tapant son nom. Le super admin n'est pas concerne.
 - F-ACC-3 Mot de passe oublie par email si un SMTP est configure ; sinon reinitialisation par un admin [D21] : mot de passe temporaire de 24 h a usage unique, transmis par l'admin lui-meme, a changer a la connexion ; l'ancien reste valable tant que le temporaire n'a pas servi, puis les autres sessions sont fermees [D134]. L'app demarre et fonctionne sans SMTP.
 - F-ACC-4 Profil : username, email, mot de passe, avatar, theme d'interface (S5.3). Avatars de compte et d'espace recadres par l'utilisateur a l'envoi (deplacer, zoomer ; carre de 512 px) ; les photos de recette gardent leurs proportions [D211].
@@ -319,3 +319,4 @@ Sans objet [D23] : la V1 n'a pas d'utilisateurs reels, la base et la stack seron
 - 1.11 : liste de courses revue avant le code (une liste par espace, sections de l'espace, apercu depuis le planning, coches hors ligne), D228
 - 1.12 : flux git par lot et hotfix, D229
 - 1.13 : retours d'usage (tags dans les suggestions, proposition directe d'un repas, semaine gardee, notification lue depuis la liste, ingredients a glisser), D233
+- 1.14 : connexion gardee 90 jours, D234
