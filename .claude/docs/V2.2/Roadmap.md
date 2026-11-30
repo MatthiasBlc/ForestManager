@@ -99,7 +99,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [ ] Droit d'edition : realisation en TDD (5 etapes, fin de `8-Etude-Droit-Edition.md`), avant l'accueil par espace
   - [x] Etape 1 : table `RecipeEditGrant`, droit (`rightsOf`), tests du droit (2026-11-30)
   - [x] Etape 2 : routes `editors`, nettoyage (`onMemberLeft`), `trustProposer` et `trustSpace` (2026-11-30)
-  - [ ] Etape 3 : notifications
+  - [x] Etape 3 : notifications (API et messages web) (2026-11-30)
   - [ ] Etape 4 : web (E-MEMBRES, E-SUGGESTION, rappel de l'editeur)
   - [ ] Etape 5 : E2E a deux comptes, docs
 - [ ] Accueil par espace : realisation en TDD (6 etapes, fin de `6-Etude-Accueil.md`)

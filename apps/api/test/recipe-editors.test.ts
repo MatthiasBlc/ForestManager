@@ -403,3 +403,119 @@ describe("donner le droit en acceptant une suggestion (E-SUGGESTION)", () => {
     expect(await grants(w)).toBe(0);
   });
 });
+
+describe("prevenir (D235)", () => {
+  const sent = (userId: string, type: string) =>
+    db.notification.findMany({ where: { userId, type }, orderBy: { createdAt: "asc" } });
+  const EDITED = "recipes.recipe.edited";
+
+  it("l'auteur est prevenu d'une modification, une fois par recette tant que non lue", async () => {
+    const w = await world();
+    await grant(w);
+    await edit(w.asPaul, w.path);
+    expect(await sent(w.lea.id, EDITED)).toMatchObject([
+      {
+        category: "recipes.sharing",
+        spaceId: w.famille.id,
+        moduleCode: "recipes",
+        actorId: w.paul.id,
+        targetType: "recipe",
+        targetId: w.recipe.id,
+        data: { recipeId: w.recipe.id, title: "Gratin de Paul", photo: false },
+        count: 1,
+      },
+    ]);
+    await edit(w.asPaul, w.path, "Gratin v3", 2);
+    const again = await sent(w.lea.id, EDITED);
+    expect(again).toHaveLength(1);
+    expect(again[0]).toMatchObject({ count: 2, data: { title: "Gratin v3" } });
+
+    const other = await createRecipe(w.asLea, w.famille.id);
+    await edit(w.asPaul, `${recipesOf(w.famille.id)}/${other.id}`);
+    expect(await sent(w.lea.id, EDITED)).toHaveLength(2);
+  });
+
+  it("tags d'espace, restauration et import previennent aussi", async () => {
+    const w = await world();
+    await grant(w);
+    const tag = await w.asPaul.post(`${recipesOf(w.famille.id)}/tags`, { name: "Rapide" });
+    await w.asPaul.put(`${w.path}/space-tags`, { tagIds: [tag.body.id] });
+    expect(await sent(w.lea.id, EDITED)).toMatchObject([{ count: 1 }]);
+    await w.asPaul.put(
+      w.path,
+      await recipeBody(w.asPaul, { title: "Importee", revision: 1, imported: true })
+    );
+    expect(await sent(w.lea.id, EDITED)).toMatchObject([{ count: 2 }]);
+    await w.asPaul.post(`${w.path}/revisions/1/restore`, { revision: 2 });
+    expect(await sent(w.lea.id, EDITED)).toMatchObject([
+      { count: 3, data: { title: "Gratin de pates" } },
+    ]);
+  });
+
+  it("une photo changee ou retiree le dit", async () => {
+    const w = await world();
+    await grant(w);
+    await w.asPaul.put(`${w.path}/photo`, { uploadId: await upload(w.asPaul) });
+    expect(await sent(w.lea.id, EDITED)).toMatchObject([{ count: 1, data: { photo: true } }]);
+    await w.asPaul.delete(`${w.path}/photo`);
+    expect(await sent(w.lea.id, EDITED)).toMatchObject([{ count: 2, data: { photo: true } }]);
+  });
+
+  it("un moderateur qui modifie previent aussi ; l'auteur ne se previent pas", async () => {
+    const w = await world();
+    const recipe = await createRecipe(w.asLea, w.famille.id);
+    const path = `${recipesOf(w.famille.id)}/${recipe.id}`;
+    await edit(w.asLea, path);
+    expect(await sent(w.lea.id, EDITED)).toEqual([]);
+    await edit(w.asOlga, path, "Vu par Olga", 2);
+    expect(await sent(w.lea.id, EDITED)).toMatchObject([{ actorId: w.olga.id }]);
+  });
+
+  it("pas d'avis pour une suggestion acceptee, ni a un auteur parti de l'espace", async () => {
+    const w = await world();
+    const recipe = await createRecipe(w.asLea, w.famille.id);
+    const path = `${recipesOf(w.famille.id)}/${recipe.id}`;
+    const suggestion = await w.asPaul.post(
+      `${path}/suggestions`,
+      await recipeBody(w.asPaul, { title: "Gratin de Paul", revision: 1 })
+    );
+    await w.asLea.post(`${path}/suggestions/${suggestion.body.id as string}/accept`, {
+      revision: 1,
+    });
+    await db.membership.updateMany({
+      where: { spaceId: w.famille.id, userId: w.lea.id },
+      data: { leftAt: new Date() },
+    });
+    expect((await edit(w.asOlga, path, "Reprise", 2)).status).toBe(200);
+    expect(await sent(w.lea.id, EDITED)).toEqual([]);
+  });
+
+  it("la personne apprend qu'elle peut modifier, pas le retrait", async () => {
+    const w = await world();
+    await w.asLea.put(editorsOf(w), {});
+    await w.asLea.put(editorsOf(w), {});
+    const granted = await sent(w.paul.id, "recipes.editors.granted");
+    expect(granted).toMatchObject([
+      { category: "recipes.sharing", spaceId: w.famille.id, actorId: w.lea.id, count: 1 },
+    ]);
+    await w.asLea.delete(editorsOf(w));
+    expect(await db.notification.count({ where: { userId: w.paul.id } })).toBe(1);
+    // Redonne avant lecture : la meme notification.
+    await w.asLea.put(editorsOf(w), {});
+    expect(await sent(w.paul.id, "recipes.editors.granted")).toHaveLength(1);
+  });
+
+  it("en acceptant une suggestion avec la case, la personne l'apprend aussi", async () => {
+    const w = await world();
+    const suggestion = await w.asPaul.post(
+      `${w.path}/suggestions`,
+      await recipeBody(w.asPaul, { title: "Gratin de Paul", revision: 1 })
+    );
+    await w.asLea.post(`${w.path}/suggestions/${suggestion.body.id as string}/accept`, {
+      revision: 1,
+      trustProposer: true,
+    });
+    expect(await sent(w.paul.id, "recipes.suggestion.accepted")).toHaveLength(1);
+    expect(await sent(w.paul.id, "recipes.editors.granted")).toHaveLength(1);
+  });
+});

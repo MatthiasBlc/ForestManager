@@ -24,7 +24,7 @@ import { targetActor, viewsOf } from "./adaptation.ts";
 import { invalid, linksOf, resolveContent, snapshotOf } from "./content.ts";
 import { giveEditGrant, grantableSpace } from "./editors.ts";
 import { contentOf, snapshotAt, snapshotSchema, type Snapshot } from "./revisions.ts";
-import { suggestionClosed, suggestionCreated, suggestionDecided } from "./events.ts";
+import { editorGranted, suggestionClosed, suggestionCreated, suggestionDecided } from "./events.ts";
 import { decision } from "./sharing.ts";
 import {
   createRecipe,
@@ -412,6 +412,12 @@ export async function acceptSuggestion(
     spaceTagIds: recipe.spaceTags.map((link) => link.tag.id),
   });
   const trustSpace = trustProposer ? await trustSpaceOf(ctx, found, actor) : null;
+  const grant = trustSpace && {
+    spaceId: trustSpace.id,
+    authorId: actor.userId,
+    editorId: row.proposerId,
+  };
+  const outcome = { granted: false };
   // Liens deja valables (version actuelle ou suggestion verifiee a sa creation).
   const keepLinks = new Set([...linksOf(current.blocks), ...linksOf(proposed.blocks)]);
   await writeRevision(ctx, actor, recipeId, content, revision, "SUGGESTION", keepLinks, {
@@ -432,16 +438,11 @@ export async function acceptSuggestion(
         decidedById: actor.userId,
         decidedAt: new Date(),
       });
-      if (trustSpace) {
-        await giveEditGrant(tx, {
-          spaceId: trustSpace.id,
-          authorId: actor.userId,
-          editorId: row.proposerId,
-        });
-      }
+      if (grant) outcome.granted = await giveEditGrant(tx, grant);
     },
   });
   await suggestionDecided(ctx, row, recipe, true, actor.userId);
+  if (grant && outcome.granted) await editorGranted(ctx, grant);
   return getRecipe(ctx, actor, recipeId);
 }
 

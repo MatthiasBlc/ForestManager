@@ -3,6 +3,7 @@
 import type { Context } from "../../core/context.ts";
 import type { Db } from "../../core/db/client.ts";
 import { claimUpload, discardImage, imageUrl } from "../../core/storage/images.ts";
+import { recipeEdited } from "./events.ts";
 import { findEditable, type RecipeActor } from "./service.ts";
 
 /** Une recette supprimee garde sa photo ce temps-la (comme un espace, D22). */
@@ -18,6 +19,7 @@ export async function setPhoto(
   const key = await claimUpload(ctx, actor.userId, uploadId, `recipes/${recipeId}`, "photo");
   await ctx.db.recipe.update({ where: { id: recipeId }, data: { imageKey: key } });
   await discardImage(ctx, recipe.imageKey);
+  await recipeEdited(ctx, actor, recipe, true);
   return imageUrl(ctx, key);
 }
 
@@ -29,6 +31,7 @@ export async function removePhoto(
   const recipe = await findEditable(ctx, actor, recipeId);
   await ctx.db.recipe.update({ where: { id: recipeId }, data: { imageKey: null } });
   await discardImage(ctx, recipe.imageKey);
+  await recipeEdited(ctx, actor, recipe, true);
 }
 
 /** Menage du stockage : libere les photos des recettes supprimees depuis 30 jours. */

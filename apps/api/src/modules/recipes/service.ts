@@ -8,7 +8,7 @@ import { AppError } from "../../core/http/errors.ts";
 import { copyImage } from "../../core/storage/images.ts";
 import { optionalService } from "../services.ts";
 import { assertComposition, countUsedBy, loadLinks } from "./composition.ts";
-import { recipeCreated } from "./events.ts";
+import { recipeCreated, recipeEdited } from "./events.ts";
 import { hasEditGrant } from "./editors.ts";
 import {
   blocksCreate,
@@ -269,6 +269,7 @@ export async function updateRecipe(
   const current = await findEditable(ctx, actor, recipeId);
   const keepLinks = new Set(current.blocks.flatMap((b) => (b.subRecipeId ? [b.subRecipeId] : [])));
   await writeRevision(ctx, actor, recipeId, input, input.revision, source, keepLinks);
+  await recipeEdited(ctx, actor, { ...current, title: input.title });
   return getRecipe(ctx, actor, recipeId);
 }
 
@@ -358,7 +359,7 @@ export async function setSpaceTags(
   recipeId: string,
   tagIds: string[]
 ): Promise<Recipe> {
-  await findEditable(ctx, actor, recipeId);
+  const current = await findEditable(ctx, actor, recipeId);
   await checkTags(ctx.db, tagIds, actor.spaceId, "tagIds");
   await ctx.db.$transaction([
     ctx.db.recipeSpaceTag.deleteMany({ where: { recipeId, spaceId: actor.spaceId } }),
@@ -366,5 +367,6 @@ export async function setSpaceTags(
       data: tagIds.map((tagId) => ({ recipeId, spaceId: actor.spaceId, tagId })),
     }),
   ]);
+  await recipeEdited(ctx, actor, current);
   return getRecipe(ctx, actor, recipeId);
 }

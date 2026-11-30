@@ -23,7 +23,7 @@ export const recipesModule: WebModule = {
   notificationCategories: {
     "recipes.sharing": {
       label: "Suggestions et partages",
-      hint: "Sur tes recettes : suggestions, demandes de partage",
+      hint: "Sur tes recettes : suggestions, demandes de partage, modifications",
     },
     "recipes.new": { label: "Nouvelles recettes", hint: "Ajoutées dans tes espaces" },
   },

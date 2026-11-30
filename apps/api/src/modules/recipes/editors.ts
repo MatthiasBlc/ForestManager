@@ -5,6 +5,7 @@ import type { RecipeEditors } from "@fm/shared";
 import type { Context } from "../../core/context.ts";
 import type { Prisma } from "../../core/db/client.ts";
 import { AppError } from "../../core/http/errors.ts";
+import { editorGranted } from "./events.ts";
 
 type Db = Context["db"] | Prisma.TransactionClient;
 
@@ -32,9 +33,10 @@ export async function hasEditGrant(db: Db, grant: EditGrant): Promise<boolean> {
   return row !== null;
 }
 
-/** Donne le droit ; sans effet s'il existe deja. */
-export async function giveEditGrant(db: Db, grant: EditGrant): Promise<void> {
-  await db.recipeEditGrant.createMany({ data: [grant], skipDuplicates: true });
+/** Donne le droit ; faux s'il existait deja. */
+export async function giveEditGrant(db: Db, grant: EditGrant): Promise<boolean> {
+  const created = await db.recipeEditGrant.createMany({ data: [grant], skipDuplicates: true });
+  return created.count > 0;
 }
 
 /**
@@ -87,7 +89,7 @@ async function assertOtherMember(ctx: Context, grant: EditGrant): Promise<void> 
 
 export async function addEditor(ctx: Context, grant: EditGrant): Promise<void> {
   await assertOtherMember(ctx, grant);
-  await giveEditGrant(ctx.db, grant);
+  if (await giveEditGrant(ctx.db, grant)) await editorGranted(ctx, grant);
 }
 
 export async function removeEditor(ctx: Context, grant: EditGrant): Promise<void> {

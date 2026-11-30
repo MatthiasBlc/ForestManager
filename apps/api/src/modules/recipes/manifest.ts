@@ -702,6 +702,8 @@ export const recipesModule: ApiModule = {
     "recipes.share-request.approved": { category: "recipes.sharing" },
     "recipes.share-request.rejected": { category: "recipes.sharing" },
     "recipes.recipe.adapted": { category: "recipes.sharing" },
+    "recipes.recipe.edited": { category: "recipes.sharing" },
+    "recipes.editors.granted": { category: "recipes.sharing" },
     "recipes.recipe.created": { category: "recipes.new" },
   },
   activityTypes: ["recipes.recipe.created", "recipes.recipe.shared", "recipes.recipes.added"],
