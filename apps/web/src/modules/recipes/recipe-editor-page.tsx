@@ -1,7 +1,7 @@
 // E-RECETTE-EDITION : creer ou modifier une recette (F-REC-1, F-REC-4, D102,
 // D104, D108, D136). En-tete en mode edition, brouillon garde sur l'appareil,
 // F-CONFIRMER avant de quitter sans enregistrer. Blocs lies (D24, D107).
-// Mode suggestion (E-SUGGESTION-EDITION, D04) : sans tags, envoye a l'auteur.
+// Mode suggestion (E-SUGGESTION-EDITION, D04) : envoye a l'auteur, tags compris [D233].
 import {
   createRecipeBodySchema,
   imageResponseSchema,
@@ -582,11 +582,16 @@ function Editor({
         return;
       }
       if (suggest && recipe) {
-        const { globalTagIds: _global, spaceTagIds: _space, ...content } = parsed.data;
+        const { globalTagIds, spaceTagIds, ...content } = parsed.data;
+        // Seules les differences de tags partent [D233].
+        const before = recipe.tags.map((tag) => tag.id);
+        const after = [...globalTagIds, ...spaceTagIds];
         await api.post(
           `/spaces/${spaceId}/recipes/${recipe.id}/suggestions`,
           {
             ...content,
+            addTagIds: after.filter((id) => !before.includes(id)),
+            removeTagIds: before.filter((id) => !after.includes(id)),
             revision: recipe.currentRevision,
             ...(message.trim() ? { message: message.trim() } : {}),
           },
@@ -839,15 +844,13 @@ function Editor({
         >
           Ajouter un bloc
         </Button>
-        {suggest ? null : (
-          <RecipeTagsField
-            spaceId={spaceId}
-            spaceName={spaceName}
-            globalTagIds={draft.globalTagIds}
-            spaceTagIds={draft.spaceTagIds}
-            onChange={update}
-          />
-        )}
+        <RecipeTagsField
+          spaceId={spaceId}
+          spaceName={spaceName}
+          globalTagIds={draft.globalTagIds}
+          spaceTagIds={draft.spaceTagIds}
+          onChange={update}
+        />
         <Switch
           label="Recette de base (sauce, pâte…) : pas proposée seule au planning"
           checked={draft.isBase}

@@ -556,9 +556,14 @@ const {
 } = recipeContentShape;
 const suggestionMessageSchema = z.string().trim().max(SUGGESTION_MESSAGE_MAX).optional();
 
-/** Contenu complet propose (sans tags, non versionnes) et revision de depart. */
+/**
+ * Contenu complet propose et revision de depart. Les tags, non versionnes, se
+ * proposent en differences : globaux et de l'espace de la suggestion [D233].
+ */
 export const createSuggestionBodySchema = z.strictObject({
   ...suggestedShape,
+  addTagIds: tagIdsSchema,
+  removeTagIds: tagIdsSchema,
   revision: z.number().int().min(1),
   message: suggestionMessageSchema,
 });
@@ -603,6 +608,8 @@ export const suggestionSchema = suggestionSummarySchema.extend({
   /** Version actuelle avec les changements de la suggestion (ce qu'accepter enregistre). */
   result: recipeContentViewSchema,
   conflicts: z.array(suggestionConflictSchema),
+  /** Tags qu'accepter poserait ou retirerait, compte tenu des tags actuels [D233]. */
+  tags: z.object({ added: z.array(tagSchema), removed: z.array(tagSchema) }),
   can: z.object({ decide: z.boolean(), withdraw: z.boolean(), convert: z.boolean() }),
 });
 export type Suggestion = z.infer<typeof suggestionSchema>;

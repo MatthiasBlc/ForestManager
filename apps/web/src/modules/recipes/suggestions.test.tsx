@@ -16,7 +16,7 @@ beforeEach(() => {
 const lea = { id: uuid(), username: "lea", avatarUrl: null };
 
 describe("rediger une suggestion (E-SUGGESTION-EDITION)", () => {
-  it("un membre propose ses changements avec un mot ; pas de tags", async () => {
+  it("un membre propose ses changements avec un mot", async () => {
     const s = recipeServer();
     const recipe = s.add({
       title: "Gratin de pâtes",
@@ -31,7 +31,6 @@ describe("rediger une suggestion (E-SUGGESTION-EDITION)", () => {
     expect(
       await screen.findByText("Mode suggestion : lea verra tes changements et décidera.")
     ).toBeInTheDocument();
-    expect(screen.queryByRole("group", { name: "Tags" })).not.toBeInTheDocument();
     await user.type(screen.getByLabelText("Titre"), " maison");
     await user.type(screen.getByLabelText("Un mot pour lea (facultatif)"), "Pour Noël");
     await user.click(screen.getByRole("button", { name: "Envoyer la suggestion" }));
@@ -40,13 +39,48 @@ describe("rediger une suggestion (E-SUGGESTION-EDITION)", () => {
         title: "Gratin de pâtes maison",
         revision: 1,
         message: "Pour Noël",
+        addTagIds: [],
+        removeTagIds: [],
       });
     });
-    expect(s.recipes.bodies.suggest).not.toHaveProperty("globalTagIds");
     expect(await screen.findByText("Suggestion envoyée à lea")).toBeInTheDocument();
     expect(
       await screen.findByRole("link", { name: /Ta suggestion est en attente/ })
     ).toBeInTheDocument();
+  });
+
+  it("propose aussi des tags, globaux et de l'espace : seules les differences partent [D233]", async () => {
+    const s = recipeServer();
+    const quick = { id: uuid(), scope: "GLOBAL" as const, name: "Rapide" };
+    const winter = { id: uuid(), scope: "GLOBAL" as const, name: "Hiver" };
+    const sunday = { id: uuid(), scope: "SPACE" as const, name: "Dimanche" };
+    s.recipes.globalTags = [quick, winter];
+    s.recipes.spaceTags = [sunday];
+    const recipe = s.add({
+      title: "Gratin de pâtes",
+      author: lea,
+      tags: [quick],
+      can: { edit: false, delete: false, share: false },
+    });
+    const { user } = renderWithProviders(<App />, {
+      route: `/s/${s.space.id}/recipes/${recipe.id}/suggest`,
+    });
+    const tags = await screen.findByRole("group", { name: "Tags" });
+    await user.click(await within(tags).findByRole("button", { name: "Rapide, retirer le tag" }));
+    await user.click(within(tags).getByRole("button", { name: "Ajouter des tags" }));
+    const sheet = await screen.findByRole("dialog", { name: "Tags de la recette" });
+    await user.click(within(sheet).getByRole("button", { name: "Hiver" }));
+    await user.click(within(sheet).getByRole("button", { name: "Dimanche" }));
+    await user.click(within(sheet).getByRole("button", { name: "OK" }));
+    await user.click(screen.getByRole("button", { name: "Envoyer la suggestion" }));
+    await waitFor(() => {
+      expect(s.recipes.bodies.suggest).toMatchObject({
+        addTagIds: [winter.id, sunday.id],
+        removeTagIds: [quick.id],
+      });
+    });
+    expect(s.recipes.bodies.suggest).not.toHaveProperty("globalTagIds");
+    expect(s.recipes.bodies.suggest).not.toHaveProperty("spaceTagIds");
   });
 
   it("marque les lignes modifiees et ajoutees par rapport a la recette", async () => {
@@ -135,6 +169,50 @@ describe("examiner une suggestion (E-SUGGESTION)", () => {
     await waitFor(() => {
       expect(screen.getByRole("heading", { name: "Saumon teriyaki", level: 1 })).toBeVisible();
     });
+  });
+
+  it("tags proposes : ajoutes et retires, meme sans autre changement [D233]", async () => {
+    const s = recipeServer();
+    const recipe = s.add({ title: "Saumon teriyaki" });
+    const suggestion = buildSuggestion(recipe, {
+      result: contentView(recipe),
+      tags: {
+        added: [
+          { id: uuid(), scope: "GLOBAL", name: "Hiver" },
+          { id: uuid(), scope: "SPACE", name: "Dimanche" },
+        ],
+        removed: [{ id: uuid(), scope: "GLOBAL", name: "Rapide" }],
+      },
+    });
+    s.recipes.suggestions.push(suggestion);
+    const { container } = renderWithProviders(<App />, {
+      route: `/s/${s.space.id}/recipes/${recipe.id}/suggestions/${suggestion.id}`,
+    });
+    const tags = await screen.findByRole("region", { name: "Tags proposés" });
+    expect(within(tags).getByText("Ajoutés : Hiver, Dimanche")).toBeInTheDocument();
+    expect(within(tags).getByText("Retirés : Rapide")).toBeInTheDocument();
+    expect(screen.queryByText(/Rien ne changerait/)).not.toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("ordre des ingredients change : montre comme un changement [D233]", async () => {
+    const s = recipeServer();
+    const recipe = s.add({ title: "Saumon teriyaki" });
+    const [block] = contentView(recipe).blocks;
+    if (block?.kind !== "LOCAL") throw new Error("block");
+    const suggestion = buildSuggestion(recipe, {
+      result: contentView(recipe, {
+        blocks: [{ ...block, ingredients: [...block.ingredients].reverse() }],
+      }),
+    });
+    s.recipes.suggestions.push(suggestion);
+    renderWithProviders(<App />, {
+      route: `/s/${s.space.id}/recipes/${recipe.id}/suggestions/${suggestion.id}`,
+    });
+    const row = await screen.findByRole("row", { name: /Ordre des ingrédients/ });
+    const names = block.ingredients.map((line) => line.name);
+    expect(within(row).getByText(names.join(", "))).toBeInTheDocument();
+    expect(within(row).getByText([...names].reverse().join(", "))).toBeInTheDocument();
   });
 
   it("recette changee depuis : revision de base et conflit signales", async () => {
