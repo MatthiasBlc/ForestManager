@@ -79,7 +79,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [x] Connexion : "Rester connecte" coche d'office, 90 jours glissants, inscription comprise [D234]
 - [x] Tag global "Long" cree en prod (famille Pratique, 2026-11-30)
 - [x] Verification complete (2034 tests, E2E 26 passes et 1 saute, lint, typecheck) et revue dans Chrome sur la dev
-- [ ] Prod, admin : fusionner l'ingredient "lard" dans "poitrine fumee" (session admin expiree le 2026-11-30 ; les deux autres nouveaux sont verifies)
+- [x] Prod, admin : les 3 nouveaux ingredients revus (2026-11-30 ; detail : `5-Revue-Ingredients.md`)
 - [ ] Le proprietaire pousse `hotfix/retours-usage`, PR -> `Developement`, fusion
 - [ ] Preprod : PR `Developement` -> `master`, verification pas a pas
 - [ ] Prod `v2.3.2` : fusion, tag, changelog
