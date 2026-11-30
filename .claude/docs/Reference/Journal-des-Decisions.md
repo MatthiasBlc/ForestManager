@@ -1070,3 +1070,15 @@ Revue du module avant le plan (CDC S4.6, P10, matrice B2, schema cible, maquette
 - **Choix** : dans un espace commun, un membre autorise une personne a modifier ses recettes visibles dans cet espace ("peut modifier mes recettes", depuis la fiche du membre). Retirable a tout moment ; tombe si l'un des deux quitte l'espace. Supprimer, partager et accorder le droit restent a l'auteur. Chaque modification cree une revision au nom de son editeur.
 - **Ecarte** : co-editeurs recette par recette (a refaire a chaque nouvelle recette) ; un interrupteur pour tous les membres d'un espace (trop large dans un grand groupe).
 - **A trancher a l'etude** : une recette est unique, la modifier depuis un espace la change dans tous (a annoncer quand on accorde le droit) ; notification de l'auteur a chaque modification ; tags d'espace et globaux ; photo, restauration, import dans une recette existante ; notification de la personne autorisee.
+
+### D236 - Accueil par espace : onglet activable, reglage par personne, depart propose par l'OWNER - VALIDEE (2026-11-30, proprietaire au selecteur ; details et maquette valides apres revue) - AMENDE D193, D206
+
+- **Constat** : l'accueil (D193) est personnel et commun a tous les espaces ; D206 avait ecarte un accueil par espace (doublon, un onglet). Avec trois modules et l'envie de raccourcis propres a un espace, le proprietaire le redemande.
+- **Choix** :
+  - **Onglet "Accueil"** dans un espace de groupe, range et active dans E-MODULES comme un module, en premier par defaut ; actif partout, espaces existants compris. Choisir un espace ouvre donc son accueil ; l'ouverture de l'app reprend toujours le dernier ecran (D60).
+  - **Reglage** de chacun, par espace, garde dans le compte. L'OWNER propose un accueil de depart depuis le sien ("Proposer a tout l'espace") ; un membre qui n'a rien change le suit, "Retablir par defaut" y revient.
+  - **Accueil perso** inchange (tous les espaces).
+  - **Raccourcis** : actions des modules, tags de recettes, pages de l'espace.
+  - **Widgets** : les quatre existants limites a l'espace, plus Liste de courses, Idees de repas, Que cuisiner ? ; En attente pour moi fixe en tete quand il y a quelque chose (suggestions et demandes de partage que je tranche, nees dans l'espace ou venues de lui).
+- **Ecarte** : sections par espace dans l'accueil perso (page longue, il faut quitter l'espace) ; onglet impose ; arrivee sur le dernier ecran de l'espace ou sur son premier module ; accueil commun regle par l'OWNER ; page de depart dans les reglages, ou deux onglets dans la feuille ; recette epinglee en raccourci.
+- **Detail** : `V2.2/6-Etude-Accueil.md`. Une migration.

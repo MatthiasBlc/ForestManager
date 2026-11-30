@@ -84,7 +84,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [x] Preprod : PR #48 `Developement` -> `master`, CI verte, preprod en `2.3.2` (2026-11-30) ; verifiee dans Chrome (Testperso) et a deux comptes de test (navigateur separe, ecran tactile emule) ; pas vu sur un vrai telephone
 - [x] Prod `v2.3.2` (2026-11-30) : fusion de la PR #48, CI et `registry-prune` verts, tag ; changelog "Retours d'usage" (2 nouveautes, 4 ameliorations) publie, visible sans connexion, notification a tous
 - [x] `Developement` fusionne dans `lot/v2.4.0` (2026-11-30)
-- [ ] `hotfix/retours-usage` supprimee (local et GitHub)
+- [x] `hotfix/retours-usage` supprimee (local et GitHub, 2026-11-30)
 
 ## `v2.4.0` (branche `lot/v2.4.0`, contenu a choisir)
 
@@ -93,7 +93,9 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [x] Editeur de recette : la liste de suggestions d'ingredients est coupee par le bas du bloc sur la derniere ligne (`overflow-hidden` de la carte dans `recipe-editor-page.tsx`, depuis C3.2 ; vu en preprod le 2026-11-30, la troisieme proposition etait invisible). En TDD, carte Etapes a verifier aussi : corrige en TDD le 2026-11-30
 - [x] Editeur de recette, tags : un tag cree dans la feuille puis "OK" et "Enregistrer" aussitot est cree mais pas pose sur la recette (`create` de `recipe-tags-field.tsx` ne l'ajoute qu'apres plusieurs allers-retours ; vu en preprod par un script, anterieur a `v2.3.2`) : attendre la fin avant de fermer ou d'enregistrer : corrige en TDD le 2026-11-30
 - [x] Glisser d'un ingredient [D233] : la ligne soulevee montre "-" a la place de l'unite (le clone ne reprend pas la valeur du `select`, `makeGhost` de `use-pointer-drag.ts`) ; visuel seulement : corrige en TDD le 2026-11-30
-- [ ] Etude, prochaine etape apres `v2.3.2` (choix du proprietaire, 2026-11-30) : accueil par espace : chacun y regle ses widgets et raccourcis, par espace (aujourd'hui l'espace widgets est personnel et commun a tous les espaces) ; D206 (pas d'accueil par espace) a amender ; idee du proprietaire a la maquette C9 (2026-11-18)
+- [x] Etude de l'accueil par espace : choix au selecteur le 2026-11-30 [D236], `6-Etude-Accueil.md`
+- [x] Accueil par espace : maquette `7-Maquette-Accueil.html` et details valides apres revue (2026-11-30)
+- [ ] Accueil par espace : realisation en TDD (6 etapes, fin de `6-Etude-Accueil.md`)
 - [ ] Droit d'edition sur ses recettes, donne a une personne dans un espace commun [D235] : details au selecteur, puis TDD (petite migration)
 - [ ] Autre contenu du lot : a choisir parmi les idees ci-dessous (etude et decision pour chacune)
 
