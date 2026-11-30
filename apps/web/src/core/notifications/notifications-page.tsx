@@ -1,5 +1,6 @@
 // E-NOTIFICATIONS (P17, F-NOT-1) : groupees par jour, toucher = ouvrir la cible et
-// marquer lu, "Tout marquer comme lu", tirer pour rafraichir, "Voir plus".
+// marquer lu, marquer lue une notification sans l'ouvrir [D233], "Tout marquer comme
+// lu", tirer pour rafraichir, "Voir plus".
 // Ecart a la maquette : pas de boutons Accepter / Refuser dans la notification,
 // elle ouvre l'ecran qui porte ces actions (un seul endroit pour decider).
 import type { Notification } from "@fm/shared";
@@ -32,10 +33,12 @@ function Item({
   notification,
   personalSpaceId,
   onOpen,
+  onRead,
 }: {
   notification: Notification;
   personalSpaceId: string;
   onOpen: (notification: Notification, to: string | null) => void;
+  onRead: (notification: Notification) => void;
 }) {
   const view = renderNotification(notification, { personalSpaceId });
   const name = view.actor && notification.actor ? notification.actor.username : "Forest Manager";
@@ -62,32 +65,48 @@ function Item({
       )}
     </>
   );
-  const className = cx(
-    "flex gap-3 border-b border-line px-4 py-3 text-ink no-underline",
-    !notification.readAt && "bg-accent-soft"
-  );
+  const className = "flex min-w-0 grow gap-3 px-4 py-3 text-ink no-underline";
   const to = view.to;
-  return to ? (
-    <Link
-      to={to}
-      className={className}
-      onClick={(event) => {
-        event.preventDefault();
-        onOpen(notification, to);
-      }}
+  return (
+    <div
+      className={cx(
+        "flex items-center border-b border-line",
+        !notification.readAt && "bg-accent-soft"
+      )}
     >
-      {content}
-    </Link>
-  ) : (
-    <button
-      type="button"
-      className={cx(className, "w-full text-left")}
-      onClick={() => {
-        onOpen(notification, null);
-      }}
-    >
-      {content}
-    </button>
+      {to ? (
+        <Link
+          to={to}
+          className={className}
+          onClick={(event) => {
+            event.preventDefault();
+            onOpen(notification, to);
+          }}
+        >
+          {content}
+        </Link>
+      ) : (
+        <button
+          type="button"
+          className={cx(className, "text-left")}
+          onClick={() => {
+            onOpen(notification, null);
+          }}
+        >
+          {content}
+        </button>
+      )}
+      {notification.readAt ? null : (
+        <IconButton
+          icon="check"
+          label={`Marquer comme lue : ${view.actor ? `${name} ` : ""}${view.text}`}
+          className="mr-2 shrink-0"
+          onClick={() => {
+            onRead(notification);
+          }}
+        />
+      )}
+    </div>
   );
 }
 
@@ -158,6 +177,9 @@ export function NotificationsPage() {
                     notification={notification}
                     personalSpaceId={personalSpaceId}
                     onOpen={open}
+                    onRead={(read) => {
+                      readOne.mutate(read.id);
+                    }}
                   />
                 ))}
               </section>

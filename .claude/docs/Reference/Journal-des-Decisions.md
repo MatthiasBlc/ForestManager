@@ -1043,3 +1043,30 @@ Revue du module avant le plan (CDC S4.6, P10, matrice B2, schema cible, maquette
   - **Import** : "(facultatif)" / "(optionnel)" regle le flag au lieu d'aller dans la precision.
   - **Existant** : une migration SQL convertit les precisions qui valent "facultatif" ou "optionnel" (le flag passe a vrai, la precision a null) ou qui finissent par ", facultatif" / ", optionnel" (le suffixe est retire). Idempotente, elle passe une fois en preprod puis en prod.
 - **Ecarte** : un champ de precision toujours visible (editeur deux fois plus haut sur mobile) ; "facultatif" ecrit dans la precision seulement (la liste de courses ne le reconnait pas) ; un badge "Facultatif" en bout de ligne (ligne chargee sur mobile) ; garder les anciennes precisions telles quelles.
+
+### D233 - Retours d'usage : tags dans les suggestions, proposition directe d'un repas, semaine du planning gardee, notification lue depuis la liste, ingredients a glisser - VALIDEE (2026-11-30, proprietaire au selecteur) - AMENDE D216, D230
+
+- **Constat** : qui ne peut pas modifier une recette ne peut pas la taguer (D216 : tags dans l'editeur seulement, suggestion sans tags) ; a la generation, "Remplacer les repas non verrouilles" se recoche a chaque fois ; proposer un repas demande une confirmation avant de montrer quoi que ce soit ; le planning revient a aujourd'hui des qu'on le quitte ; une notification ne se marque lue qu'en l'ouvrant, ou toutes a la fois ; l'ordre des ingredients ne se change qu'en les ressaisissant.
+- **Choix** :
+  - **Tags d'une recette d'un autre** : dans "Suggerer une modification", tags globaux et tags de l'espace ou la suggestion est faite ; seules les differences partent (ajouts, retraits), gardees avec la suggestion (sans migration). L'ecran de la suggestion les montre, l'auteur accepte ou refuse le tout. A l'acceptation : sur les tags actuels, un tag supprime est ignore, un tag fusionne remplace par sa cible ; les tags d'espace sont poses dans l'espace de la suggestion, meme si l'auteur decide d'ailleurs.
+  - **F-GENERER** : "Remplacer les repas non verrouilles" coche d'office.
+  - **F-REPAS, "Proposer un repas"** : la proposition s'affiche au premier toucher, avec "Une autre" (celles deja vues sont ecartees, puis on recommence) et "Garder" ; rien n'est ecrit avant "Garder".
+  - **Semaine du planning** : gardee sur l'appareil, par espace, 24 h apres le dernier changement de jour ; "Aujourd'hui" l'oublie, un lien vers un jour precis passe devant, un autre jour de la semaine en cours n'est pas garde.
+  - **Notifications** : bouton "Marquer comme lue" sur chaque non lue.
+  - **Editeur de recette** : poignee a gauche de chaque ingredient, a glisser dans son bloc ou vers un autre (au doigt sans appui long) ; Alt+Haut / Alt+Bas au clavier, avec annonce. Un changement d'ordre apparait dans les differences (suggestion, comparaison).
+- **Ecarte** : tags poses directement par tout membre, ou tags d'espace directs et globaux suggeres (l'auteur garde la main) ; ecrire le repas propose au premier toucher ; semaine gardee pour la session seulement, ou sans limite (on rouvrirait sur une semaine passee) ; Accepter / Refuser dans la notification ; glisser les etapes.
+- **Version** : hotfix `v2.3.2` depuis `master` [D229], sans migration. Le tag global "Long" (famille Pratique, apres "Rapide") est une donnee, creee en prod par l'admin le 2026-11-30.
+
+### D234 - Rester connecte : coche d'office, 90 jours glissants - VALIDEE (2026-11-30, proprietaire au selecteur) - AMENDE D13
+
+- **Constat** : on doit se reconnecter souvent. L'expiration etait bien repoussee a chaque passage, mais de 1 jour seulement sans "Rester connecte", decoche par defaut : 24 h sans ouvrir l'app et la session tombe.
+- **Choix** : "Rester connecte" coche d'office sur E-CONNEXION, 90 jours repousses a chaque passage ; le decocher (appareil partage) garde 1 jour glissant. L'inscription, Discord compris, ouvre une session longue. Mot de passe temporaire : session courte, inchange [D134]. Une session deja ouverte garde sa duree jusqu'a la prochaine connexion.
+- **Ecarte** : 30 jours (duree precedente) ; supprimer la case (90 jours imposes sur un appareil partage) ; session admin (30 min non glissantes, inchangee).
+- **Version** : hotfix `v2.3.2`, sans migration.
+
+### D235 - Droit d'edition sur ses recettes, donne a une personne dans un espace - PRINCIPE VALIDE (2026-11-30, proprietaire), details a trancher a l'etude `v2.4.0` - AMENDERA D57
+
+- **Constat** : une recette nee dans un espace perso puis partagee n'est modifiable que par son auteur ; les autres passent par une suggestion. La moderation donne le droit sur les recettes nees dans l'espace, mais aussi celui de moderer l'espace.
+- **Choix** : dans un espace commun, un membre autorise une personne a modifier ses recettes visibles dans cet espace ("peut modifier mes recettes", depuis la fiche du membre). Retirable a tout moment ; tombe si l'un des deux quitte l'espace. Supprimer, partager et accorder le droit restent a l'auteur. Chaque modification cree une revision au nom de son editeur.
+- **Ecarte** : co-editeurs recette par recette (a refaire a chaque nouvelle recette) ; un interrupteur pour tous les membres d'un espace (trop large dans un grand groupe).
+- **A trancher a l'etude** : une recette est unique, la modifier depuis un espace la change dans tous (a annoncer quand on accorde le droit) ; notification de l'auteur a chaque modification ; tags d'espace et globaux ; photo, restauration, import dans une recette existante ; notification de la personne autorisee.

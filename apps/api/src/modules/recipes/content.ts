@@ -29,7 +29,7 @@ export interface RecipeContent {
   spaceTagIds: string[];
 }
 
-function invalid(path: string, message: string): AppError {
+export function invalid(path: string, message: string): AppError {
   return new AppError("VALIDATION_001", [{ location: "body", path, code: "custom", message }]);
 }
 

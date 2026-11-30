@@ -13,6 +13,8 @@ import {
   type MealKind,
   type PutMealBody,
   type RecipeSummary,
+  type SuggestMealBody,
+  type SuggestMealResult,
 } from "@fm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -245,22 +247,51 @@ function MealForm({ spaceId, spaceName, cell, meal, defaultServings, onDone, onS
     },
   });
 
-  // "Proposer un autre repas" : profil par defaut, apres confirmation (D58, droit de modifier).
-  const [confirming, setConfirming] = useState(false);
+  // "Proposer un autre repas" : tout de suite, rien n'est ecrit avant "Garder" [D58, D233].
+  const [seen, setSeen] = useState<SuggestMealBody["seen"]>([]);
+  // Gardee pendant qu'on en cherche une autre.
+  const [proposed, setProposed] = useState<SuggestMealResult["pick"]>(null);
   const suggest = useMutation({
-    mutationFn: () => api.post(`${base}/suggest`, undefined, suggestMealResultSchema),
-    onSuccess: async (result) => {
-      setConfirming(false);
-      if (!result.meal) return;
+    mutationFn: () => api.post(`${base}/suggest`, { seen }, suggestMealResultSchema),
+    onSuccess: ({ pick }) => {
+      setProposed(pick);
+      if (!pick) return;
+      const shown = { kind: pick.kind, id: pick.kind === "RECIPE" ? pick.recipe.id : pick.idea.id };
+      // La derniere proposition a la fin, une fois chacune.
+      setSeen((list) => [...list.filter((p) => p.id !== shown.id), shown]);
+    },
+  });
+  const proposedTitle = proposed
+    ? proposed.kind === "RECIPE"
+      ? proposed.recipe.title
+      : proposed.idea.name
+    : "";
+  const nothing = suggest.data && !suggest.data.pick ? suggest.data.reason : null;
+  const keep = useMutation({
+    mutationFn: (pick: NonNullable<typeof proposed>) => {
+      const body: PutMealBody =
+        pick.kind === "RECIPE"
+          ? { kind: "RECIPE", recipeId: pick.recipe.id, locked: false }
+          : {
+              kind: "TEXT",
+              text: pick.idea.name,
+              ...(pick.idea.comment ? { comment: pick.idea.comment } : {}),
+              locked: false,
+            };
+      return api.put(base, body, mealSchema);
+    },
+    onSuccess: async () => {
       await refresh();
-      toast(`Remplacé par « ${result.meal.title ?? ""} »`, { tone: "success" });
+      toast(
+        meal ? `Remplacé par « ${proposedTitle} »` : `« ${proposedTitle} » ajouté au planning`,
+        { tone: "success" }
+      );
       onDone();
     },
   });
-  const nothing = suggest.data && !suggest.data.meal ? suggest.data.reason : null;
 
   const valid = kind === "SKIPPED" || (kind === "TEXT" ? text.trim() !== "" : choice !== null);
-  const error = save.error ?? clear.error ?? suggest.error;
+  const error = save.error ?? clear.error ?? suggest.error ?? keep.error;
 
   return (
     <div className="fm-stack">
@@ -348,46 +379,49 @@ function MealForm({ spaceId, spaceName, cell, meal, defaultServings, onDone, onS
           Échanger avec un autre repas
         </Button>
       ) : null}
-      {meal?.locked ? null : confirming ? (
+      {meal?.locked ? null : proposed ? (
         <div
           role="group"
-          aria-label="Proposer un autre repas"
+          aria-label="Proposition"
+          aria-busy={suggest.isPending}
           className="flex flex-wrap items-center gap-2 rounded-md bg-accent-soft px-3 py-2 text-accent-text"
         >
-          <span className="flex-1 text-sm">
-            {meal && meal.kind !== "SKIPPED"
-              ? `Remplacer « ${meal.title ?? ""} » par une proposition du profil par défaut ?`
-              : "Remplir ce repas avec une proposition du profil par défaut ?"}
+          <span role="status" className="flex min-w-40 flex-1 flex-col">
+            <small>{meal ? "À la place de ce repas" : "Pour ce repas"}</small>
+            <b>{proposedTitle}</b>
           </span>
           <Button
             variant="ghost"
             size="sm"
-            onClick={() => {
-              setConfirming(false);
-            }}
-          >
-            Annuler
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            disabled={suggest.isPending || guard.disabled}
+            icon="sparkles"
+            disabled={suggest.isPending || keep.isPending || guard.disabled}
             aria-describedby={guard["aria-describedby"]}
             onClick={() => {
               suggest.mutate();
             }}
           >
-            Remplacer
+            Une autre
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={suggest.isPending || keep.isPending || guard.disabled}
+            aria-describedby={guard["aria-describedby"]}
+            onClick={() => {
+              keep.mutate(proposed);
+            }}
+          >
+            Garder
           </Button>
         </div>
       ) : (
         <Button
           variant="ghost"
           icon="sparkles"
-          {...guard}
+          disabled={suggest.isPending || guard.disabled}
+          aria-describedby={guard["aria-describedby"]}
           onClick={() => {
-            suggest.reset();
-            setConfirming(true);
+            suggest.mutate();
           }}
         >
           {meal ? "Proposer un autre repas" : "Proposer un repas"}

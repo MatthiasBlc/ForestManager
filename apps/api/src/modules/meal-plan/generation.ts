@@ -1,7 +1,7 @@
 // Generation du planning [D110, D113, D184] : charge la situation (reglages,
 // profil resolu, pool, idees, repas de la periode et autour), appelle le domaine
 // pur, puis met en forme. L'apercu n'ecrit rien ; "Garder" n'ecrase pas une case
-// modifiee depuis le tirage ; "Proposer un autre repas" ecrit une seule case.
+// modifiee depuis le tirage ; "Proposer un autre repas" n'ecrit rien non plus.
 import type {
   ApplyGenerationBody,
   ApplyGenerationResult,
@@ -353,12 +353,17 @@ export async function applyGeneration(
   return { data: await present(ctx, spaceId, userId, written), conflicts };
 }
 
-/** "Proposer un autre repas" : profil par defaut, repas actuel ecarte, exclusions ignorees. */
+/**
+ * "Proposer un autre repas" : profil par defaut, repas actuel ecarte, exclusions
+ * ignorees. N'ecrit rien : "Garder" enregistre le repas comme une saisie [D233].
+ * `seen` : propositions deja vues, ecartees ; s'il ne reste qu'elles, on recommence
+ * sans reproposer la derniere.
+ */
 export async function suggestMeal(
   ctx: Context,
   spaceId: string,
-  userId: string,
-  cell: MealCell
+  cell: MealCell,
+  seen: readonly MealPick[]
 ): Promise<SuggestMealResult> {
   await assertPlanned(ctx, spaceId, [cell]);
   const current = await ctx.db.mealSlot.findUnique({
@@ -383,47 +388,51 @@ export async function suggestMeal(
     current?.kind === "RECIPE" && current.recipeId
       ? { kind: "RECIPE", id: current.recipeId }
       : undefined;
-  const result = generate({
-    from: cell.date,
-    to: cell.date,
-    mealTimes: [cell.mealTime],
-    weekStartsOn: situation.weekStartsOn,
-    meals: [],
-    context: situation.context,
-    profile: { ...situation.profile.input, exclusions: [] },
-    recipes: [...situation.pool.values()],
-    ideas: [...situation.ideas.values()].filter(
-      // Une idee deja ecrite dans cette case n'est pas reproposee.
-      (idea) => !(current?.kind === "TEXT" && current.text === idea.name)
-    ),
-    replace: true,
-    random: Math.random,
-    ...(avoid ? { avoid } : {}),
-  });
+  const draw = (skipped: readonly MealPick[]) => {
+    const fresh = (kind: MealPick["kind"], id: string) =>
+      !skipped.some((pick) => pick.kind === kind && pick.id === id);
+    return generate({
+      from: cell.date,
+      to: cell.date,
+      mealTimes: [cell.mealTime],
+      weekStartsOn: situation.weekStartsOn,
+      meals: [],
+      context: situation.context,
+      profile: { ...situation.profile.input, exclusions: [] },
+      recipes: [...situation.pool.values()].filter((recipe) => fresh("RECIPE", recipe.id)),
+      ideas: [...situation.ideas.values()].filter(
+        // Une idee deja ecrite dans cette case n'est pas reproposee.
+        (idea) =>
+          fresh("IDEA", idea.id) && !(current?.kind === "TEXT" && current.text === idea.name)
+      ),
+      replace: true,
+      random: Math.random,
+      ...(avoid ? { avoid } : {}),
+    });
+  };
+  let result = draw(seen);
+  if (!result.proposals[0]?.pick && seen.length > 1) result = draw(seen.slice(-1));
+  // Une seule proposition possible : la meme, plutot que rien.
+  if (!result.proposals[0]?.pick && seen.length > 0) result = draw([]);
   const proposal = result.proposals[0];
-  if (!proposal?.pick) {
-    const tag = await namesFor(ctx, result);
+  const pick = proposal?.pick;
+  const recipe = pick?.kind === "RECIPE" ? situation.pool.get(pick.id) : undefined;
+  if (recipe) {
     return {
-      meal: null,
-      reason: proposal?.reason ? reasonView(proposal.reason, tag) : { code: "NO_RECIPE" },
+      pick: { kind: "RECIPE", recipe: { id: recipe.id, title: recipe.title } },
+      reason: null,
     };
   }
-  const content = await contentOf(
-    ctx,
-    spaceId,
-    userId,
-    proposal.pick.kind === "RECIPE"
-      ? { kind: "RECIPE", recipeId: proposal.pick.id }
-      : { kind: "IDEA", ideaId: proposal.pick.id }
-  );
-  if (!content) return { meal: null, reason: { code: "NO_RECIPE" } };
-  const data = { ...content, servings: null, locked: false, updatedById: userId };
-  const row = await ctx.db.mealSlot.upsert({
-    where: cellWhere(spaceId, cell),
-    create: { spaceId, date: toDbDate(cell.date), mealTime: cell.mealTime, ...data },
-    update: data,
-    select: mealSelect,
-  });
-  const [meal] = await present(ctx, spaceId, userId, [row]);
-  return { meal: meal ?? null, reason: null };
+  const idea = pick?.kind === "IDEA" ? situation.ideas.get(pick.id) : undefined;
+  if (idea) {
+    return {
+      pick: { kind: "IDEA", idea: { id: idea.id, name: idea.name, comment: idea.comment } },
+      reason: null,
+    };
+  }
+  const tag = await namesFor(ctx, result);
+  return {
+    pick: null,
+    reason: proposal?.reason ? reasonView(proposal.reason, tag) : { code: "NO_RECIPE" },
+  };
 }

@@ -50,7 +50,7 @@ export function authRouter(ctx: Context, rateLimit: boolean): Router {
     handle({ body: registerBodySchema }, async ({ body }, req, res) => {
       if (req.session.userId) throw new AppError("AUTH_010");
       const userId = await accounts.register(ctx, body);
-      await openSession(req, userId, false);
+      await openSession(req, userId, true);
       reply(res, meSchema, await accounts.getMe(ctx, userId), 201);
     })
   );

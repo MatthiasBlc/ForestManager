@@ -57,6 +57,14 @@ export type DiffEntry =
       before: RecipeIngredient | null;
       after: RecipeIngredient | null;
     }
+  /** Ingredients deplaces dans le bloc : les noms communs, avant et apres [D233]. */
+  | {
+      kind: "order";
+      block: number;
+      blockTitle: string | null;
+      before: string[];
+      after: string[];
+    }
   | {
       kind: "step";
       block: number;
@@ -94,6 +102,8 @@ function diffIngredients(
 ): DiffEntry[] {
   const entries: DiffEntry[] = [];
   const remaining = [...after];
+  // Lignes gardees, dans l'ordre d'avant : leur ordre d'apres dit si elles ont bouge.
+  const kept: RecipeIngredient[] = [];
   for (const line of before) {
     const index = remaining.findIndex((other) => other.ingredientId === line.ingredientId);
     if (index === -1) {
@@ -101,6 +111,7 @@ function diffIngredients(
       continue;
     }
     const [match] = remaining.splice(index, 1);
+    if (match) kept.push(match);
     if (match && !same(lineKey(line), lineKey(match))) {
       entries.push({ kind: "ingredient", block, blockTitle, before: line, after: match });
     }
@@ -108,6 +119,11 @@ function diffIngredients(
   // Modifiees et retirees dans l'ordre d'origine, puis ajoutees.
   for (const line of remaining) {
     entries.push({ kind: "ingredient", block, blockTitle, before: null, after: line });
+  }
+  const moved = after.filter((line) => kept.includes(line));
+  if (moved.some((line, i) => line !== kept[i])) {
+    const names = (lines: readonly RecipeIngredient[]) => lines.map((line) => line.name);
+    entries.push({ kind: "order", block, blockTitle, before: names(kept), after: names(moved) });
   }
   return entries;
 }

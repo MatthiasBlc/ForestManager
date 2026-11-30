@@ -11,15 +11,16 @@ import type {
   Recipe,
   Suggestion,
   SuggestionSummary,
+  Tag,
 } from "@fm/shared";
 import { isDeepStrictEqual } from "node:util";
-import type { z } from "zod";
+import { z } from "zod";
 
 import type { Context } from "../../core/context.ts";
 import { Prisma } from "../../core/db/client.ts";
 import { AppError } from "../../core/http/errors.ts";
 import { targetActor, viewsOf } from "./adaptation.ts";
-import { linksOf, resolveContent, snapshotOf } from "./content.ts";
+import { invalid, linksOf, resolveContent, snapshotOf } from "./content.ts";
 import { contentOf, snapshotAt, snapshotSchema, type Snapshot } from "./revisions.ts";
 import { suggestionClosed, suggestionCreated, suggestionDecided } from "./events.ts";
 import { decision } from "./sharing.ts";
@@ -84,6 +85,78 @@ export function mergeSuggestion(
     });
   }
   return { result, conflicts };
+}
+
+// --- Tags [D233] : differences gardees a cote de l'instantane, dans `proposed` ---
+
+const tagChangesSchema = z.object({
+  tags: z
+    .object({ add: z.array(z.string()), remove: z.array(z.string()) })
+    .default({ add: [], remove: [] }),
+});
+
+/** Tags proposes encore vivants (fusionnes : leur cible), globaux ou de cet espace. */
+async function usableTags(db: Context["db"], ids: readonly string[], spaceId: string | null) {
+  const select = { id: true, scope: true, name: true, spaceId: true, deletedAt: true } as const;
+  const rows = await db.tag.findMany({
+    where: { id: { in: [...ids] } },
+    select: { ...select, mergedInto: { select } },
+  });
+  const byId = new Map(
+    rows
+      .map((row) => row.mergedInto ?? row)
+      .filter((tag) => !tag.deletedAt && (tag.scope === "GLOBAL" || tag.spaceId === spaceId))
+      .map((tag) => [tag.id, { id: tag.id, scope: tag.scope, name: tag.name } satisfies Tag])
+  );
+  return [...byId.values()].sort((a, b) => a.name.localeCompare(b.name, "fr"));
+}
+
+/**
+ * Ce que la suggestion change aux tags actuels. Les tags d'espace sont ceux de
+ * l'espace ou elle a ete faite, tant que la recette y est visible.
+ */
+async function tagChanges(
+  db: Context["db"],
+  recipe: { id: string; homeSpaceId: string; globalTags: { tag: { id: string } }[] },
+  row: { spaceId: string; proposed: unknown }
+): Promise<Suggestion["tags"]> {
+  const { tags } = tagChangesSchema.parse(row.proposed);
+  if (tags.add.length === 0 && tags.remove.length === 0) return { added: [], removed: [] };
+  const shared = await db.recipeShare.count({
+    where: { recipeId: recipe.id, spaceId: row.spaceId, removedAt: null },
+  });
+  const spaceId = recipe.homeSpaceId === row.spaceId || shared > 0 ? row.spaceId : null;
+  const [add, remove, spaceTags] = await Promise.all([
+    usableTags(db, tags.add, spaceId),
+    usableTags(db, tags.remove, spaceId),
+    db.recipeSpaceTag.findMany({
+      where: { recipeId: recipe.id, spaceId: row.spaceId },
+      select: { tagId: true },
+    }),
+  ]);
+  const present = new Set([
+    ...recipe.globalTags.map((link) => link.tag.id),
+    ...spaceTags.map((link) => link.tagId),
+  ]);
+  return {
+    added: add.filter((tag) => !present.has(tag.id)),
+    removed: remove.filter((tag) => present.has(tag.id)),
+  };
+}
+
+const idsOf = (tags: readonly Tag[], scope: Tag["scope"]) =>
+  tags.filter((tag) => tag.scope === scope).map((tag) => tag.id);
+
+/** Tags globaux de la recette, une fois la suggestion appliquee. */
+function globalTagsWith(
+  recipe: { globalTags: { tag: { id: string } }[] },
+  changes: Suggestion["tags"]
+): string[] {
+  const removed = new Set(idsOf(changes.removed, "GLOBAL"));
+  return [
+    ...recipe.globalTags.map((link) => link.tag.id).filter((id) => !removed.has(id)),
+    ...idsOf(changes.added, "GLOBAL"),
+  ];
 }
 
 // --- Lecture ---
@@ -210,6 +283,7 @@ export async function getSuggestion(
     result,
   ]);
   if (!proposedView || !currentView || !resultView) throw new Error("missing views");
+  const tags = await tagChanges(ctx.db, recipe, row);
   const pending = row.status === "PENDING";
   return {
     ...toSummary(row),
@@ -218,6 +292,7 @@ export async function getSuggestion(
     current: currentView,
     result: resultView,
     conflicts,
+    tags,
     can: {
       decide: pending && decides,
       withdraw: pending && mine,
@@ -237,7 +312,7 @@ export async function createSuggestion(
   const recipe = await findVisible(ctx, actor, recipeId);
   if (recipe.authorId === actor.userId) throw new AppError("RECIPE_012");
   if (body.revision > recipe.currentRevision) throw new AppError("RECIPE_006");
-  const { revision, message, ...input } = body;
+  const { revision, message, addTagIds, removeTagIds, ...input } = body;
   const keepLinks = new Set(recipe.blocks.flatMap((b) => (b.subRecipeId ? [b.subRecipeId] : [])));
   const content = await resolveContent(
     ctx.db,
@@ -245,6 +320,8 @@ export async function createSuggestion(
     actor.spaceId,
     keepLinks
   );
+  const usable = new Set((await usableTags(ctx.db, addTagIds, actor.spaceId)).map((t) => t.id));
+  if (addTagIds.some((id) => !usable.has(id))) throw invalid("addTagIds", "Tag inconnu");
   try {
     const row = await ctx.db.recipeSuggestion.create({
       data: {
@@ -252,7 +329,10 @@ export async function createSuggestion(
         spaceId: actor.spaceId,
         proposerId: actor.userId,
         baseRevision: revision,
-        proposed: snapshotOf(content),
+        proposed: {
+          ...snapshotOf(content),
+          tags: { add: addTagIds, remove: removeTagIds },
+        },
         message: message || null,
       },
       select: { id: true },
@@ -303,8 +383,9 @@ export async function acceptSuggestion(
   ]);
   const proposed = snapshotSchema.parse(row.proposed);
   const { result } = mergeSuggestion(base, proposed, current);
+  const changes = await tagChanges(ctx.db, recipe, row);
   const content = contentOf(result, {
-    globalTagIds: recipe.globalTags.map((link) => link.tag.id),
+    globalTagIds: globalTagsWith(recipe, changes),
     spaceTagIds: recipe.spaceTags.map((link) => link.tag.id),
   });
   // Liens deja valables (version actuelle ou suggestion verifiee a sa creation).
@@ -312,12 +393,22 @@ export async function acceptSuggestion(
   await writeRevision(ctx, actor, recipeId, content, revision, "SUGGESTION", keepLinks, {
     authorId: row.proposerId,
     suggestionId: row.id,
-    inTransaction: (tx) =>
-      close(tx, row.id, "PENDING", {
+    inTransaction: async (tx) => {
+      // Tags de l'espace de la suggestion, qui n'est pas toujours celui du decideur.
+      const { spaceId } = row;
+      await tx.recipeSpaceTag.deleteMany({
+        where: { recipeId, spaceId, tagId: { in: idsOf(changes.removed, "SPACE") } },
+      });
+      await tx.recipeSpaceTag.createMany({
+        data: idsOf(changes.added, "SPACE").map((tagId) => ({ recipeId, spaceId, tagId })),
+        skipDuplicates: true,
+      });
+      await close(tx, row.id, "PENDING", {
         status: "ACCEPTED",
         decidedById: actor.userId,
         decidedAt: new Date(),
-      }),
+      });
+    },
   });
   await suggestionDecided(ctx, row, recipe, true, actor.userId);
   return getRecipe(ctx, actor, recipeId);
@@ -366,9 +457,11 @@ export async function convertSuggestion(
   if (row.status !== "REJECTED") throw new AppError("RECIPE_014");
   const target = await targetActor(ctx, actor.userId, targetSpaceId);
   const proposed = snapshotSchema.parse(row.proposed);
+  const changes = await tagChanges(ctx.db, recipe, row);
   const content = contentOf(proposed, {
-    globalTagIds: recipe.globalTags.map((link) => link.tag.id),
-    spaceTagIds: [],
+    globalTagIds: globalTagsWith(recipe, changes),
+    // Les tags d'espace ne suivent que dans leur espace.
+    spaceTagIds: targetSpaceId === row.spaceId ? idsOf(changes.added, "SPACE") : [],
   });
   const adaptation = await createRecipe(ctx, target, content, {
     adaptedFromId: recipe.id,

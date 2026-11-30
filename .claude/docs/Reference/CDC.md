@@ -83,7 +83,7 @@ Identifiants `F-<module>-<n>` pour que roadmap et tests s'y referent.
 ### 4.1 Comptes
 
 - F-ACC-1 Inscription email + username + mot de passe. Verification de l'email si un SMTP est configure [D21] ; elle ne bloque rien (on peut rejoindre un espace sans email verifie), un rappel arrive par notification [D90].
-- F-ACC-2 Connexion avec option "rester connecte" (30 jours). Sans l'option : session 1 jour glissante [D13].
+- F-ACC-2 Connexion avec option "rester connecte", cochee d'office : 90 jours, repousses a chaque passage ; inscription comprise. Sans l'option : session 1 jour glissante [D13, D234].
 - F-ACC-7 Connexion avec Discord, si configuree [D202, D210] : inscription par un ecran de confirmation (nom propose, email Discord verifie repris, photo copiee une fois), connexion, liaison et deliaison depuis le profil ; jamais de liaison automatique par email. Un compte cree par Discord n'a pas de mot de passe : il est invite a en definir un de secours (encart du profil, notification), change d'email apres en avoir defini un, ne delie Discord qu'avec un mot de passe et se supprime en tapant son nom. Le super admin n'est pas concerne.
 - F-ACC-3 Mot de passe oublie par email si un SMTP est configure ; sinon reinitialisation par un admin [D21] : mot de passe temporaire de 24 h a usage unique, transmis par l'admin lui-meme, a changer a la connexion ; l'ancien reste valable tant que le temporaire n'a pas servi, puis les autres sessions sont fermees [D134]. L'app demarre et fonctionne sans SMTP.
 - F-ACC-4 Profil : username, email, mot de passe, avatar, theme d'interface (S5.3). Avatars de compte et d'espace recadres par l'utilisateur a l'envoi (deplacer, zoomer ; carre de 512 px) ; les photos de recette gardent leurs proportions [D211].
@@ -107,7 +107,7 @@ Identifiants `F-<module>-<n>` pour que roadmap et tests s'y referent.
 
 Contenu :
 
-- F-REC-1 Titre, photo, portions (avec mise a l'echelle des quantites), temps (preparation, cuisson, repos, total calcule), ingredients (quantite, unite, ingredient, precision facultative, case "Facultatif" [D232]), etapes ordonnees, notes, source (URL).
+- F-REC-1 Titre, photo, portions (avec mise a l'echelle des quantites), temps (preparation, cuisson, repos, total calcule), ingredients (quantite, unite, ingredient, precision facultative, case "Facultatif" [D232], deplacable par sa poignee dans un bloc ou vers un autre [D233]), etapes ordonnees, notes, source (URL).
 - F-REC-2 **Blocs** : une recette est une suite de blocs, soit locaux (titre optionnel, ingredients, etapes : "Sauce", "Assemblage"), soit **liens vers une autre recette** avec la quantite utilisee ("Sauce teriyaki : 150 ml"). Chaque recette a un **rendement** (portions par defaut, ou ml, pieces...). Une recette simple = 1 bloc local implicite ; lien **vivant** : un plat montre toujours la version actuelle de sa sous-recette ; pas de boucle, 3 niveaux maximum [D24]. Pour lier une recette, les bases sont proposees d'abord et la quantite se saisit dans l'unite de rendement de la sous-recette [D107].
 - F-REC-3 Tags.
 
@@ -116,7 +116,7 @@ Cycle de vie [D03][D04][D05] :
 - F-REC-4 Creer une recette **dans un espace** (perso ou groupe). Elle a **un** espace d'origine et **un** auteur. Plus de double creation perso + communaute.
 - F-REC-5 **Partager** une recette dans d'autres espaces dont on est membre : la recette apparait dans ces espaces, c'est la meme recette (une seule source de verite, pas de synchronisation). Partager une recette composee partage ses sous-recettes, listees avant de valider [D26]. L'auteur partage directement ; un autre membre envoie une demande que l'auteur accepte, sauf si l'auteur a autorise les membres de cet espace a partager ses recettes [D81]. La demande s'ouvre en feuille depuis la notification, avec le reglage de confiance sur place [D101]. Depuis un espace de groupe, "Ajouter une recette" propose "Depuis mes recettes" (partage d'un coup, tout ou rien, jusqu'a 50 recettes dont on est l'auteur, sous-recettes annoncees, une ligne d'activite par lot) puis "Creer" (saisir, un lien, un texte colle, un export) [D203, D208, D225].
 - F-REC-6 **Adapter** une recette pour un espace ("chez nous on la fait au beurre") : nouvelle recette de cet espace, liee a l'original et a sa revision de depart (`adaptedFromId`). L'original n'est jamais modifie. L'adaptation signale quand l'original a change et offre un ecran "Comparer avec l'original" en lecture seule [D17] : "Original modifie", "Ce que ton espace a change" et l'action "Proposer a l'original" [D105].
-- F-REC-7 **Suggerer une modification** (membre non auteur) : diff lisible champ par champ. L'auteur (ou un moderateur si l'auteur n'est plus membre) accepte ou refuse. Accepter cree une revision. Refuser ne cree rien ; le suggereur peut, s'il le veut, transformer sa suggestion en adaptation [D140].
+- F-REC-7 **Suggerer une modification** (membre non auteur) : diff lisible champ par champ, tags (globaux et de l'espace) compris [D233]. L'auteur (ou un moderateur si l'auteur n'est plus membre) accepte ou refuse. Accepter cree une revision. Refuser ne cree rien ; le suggereur peut, s'il le veut, transformer sa suggestion en adaptation [D140].
 - F-REC-8 **Historique des revisions** consultable, avec restauration (meme droit que modifier [D55]). Le bouton d'enregistrement annonce la revision creee ("Enregistrer la revision 5") [D102]. Quitter l'editeur sans enregistrer garde un brouillon sur l'appareil [D104].
 - F-REC-9 Retirer une recette d'un espace de partage (auteur ou moderateur de cet espace) sans la supprimer.
 - F-REC-10 Supprimer une recette (auteur ; MOD et OWNER de l'espace d'origine si l'auteur n'en est plus membre [D57]) : elle disparait de tous les espaces ou elle est partagee, apres confirmation listant ces espaces.
@@ -129,7 +129,7 @@ Ce que l'on supprime de la V1 : la recette perso jumelle creee automatiquement, 
 ### 4.4 Referentiels (tags, ingredients, unites) [D08][D09]
 
 - F-REF-1 Tags globaux : liste courte et curee par l'admin (ex : vegetarien, dessert, rapide).
-- F-REF-2 Tags d'espace : propres a chaque espace, y compris sur une recette partagee [D19]. Qui peut modifier la recette la tague dans l'editeur avec les tags de l'espace ou il l'ouvre, et cree un tag d'espace a la volee ; ils sont immediatement utilisables. Les moderateurs les renomment, fusionnent, suppriment dans Reglages de l'espace > Tags [D216].
+- F-REF-2 Tags d'espace : propres a chaque espace, y compris sur une recette partagee [D19]. Qui peut modifier la recette la tague dans l'editeur avec les tags de l'espace ou il l'ouvre, et cree un tag d'espace a la volee ; les autres membres proposent des tags par une suggestion [D233] ; ils sont immediatement utilisables. Les moderateurs les renomment, fusionnent, suppriment dans Reglages de l'espace > Tags [D216].
 - F-REF-6 Familles de tags (Saison, Categorie...) : globales (admin) ou d'espace (moderateurs), ordonnees ; un tag a au plus une famille. Un seul composant de choix de tags partout (feuille avec recherche et familles) ; filtre OU dans une famille, ET entre familles ; deux premiers tags en texte sur les cartes ; au partage, les tags d'espace d'origine de la recette sont proposes (coches) pour l'espace cible, crees s'ils n'y existent pas [D216]. Dans une famille, les tags sont ordonnes a la main comme les familles (un nouveau venu arrive en fin) ; "Autres" reste alphabetique [D223].
 - F-REF-3 Ingredients : catalogue global. Un ingredient inconnu est cree a la volee et utilisable tout de suite ; l'admin fusionne les doublons a posteriori (le statut sert au tri de la file admin, pas a bloquer). Un ingredient fusionne devient un synonyme de la cible : propose a la saisie, remplace par la cible [D120].
 - F-REF-4 Unites : catalogue global gere par l'admin, par dimension (poids, volume, piece, qualitatif ; les cuilleres sont des volumes) avec un facteur vers l'unite de base, et un poids par ingredient et par unite pour passer des pieces aux grammes [D46]. Sert aux recettes composees et a la liste de courses [D36].
@@ -149,7 +149,7 @@ Ce que l'on supprime de la V1 : la recette perso jumelle creee automatiquement, 
 
 Reprend la V1 (grille jours x repas, repas recette / texte libre / vide, verrouillage, echange par glisser-deposer, idees de repas, generation par jeux de parametres) avec ces changements :
 
-- F-MPL-0 Calendrier continu par espace : pas de planning a creer ni d'archives, on navigue de semaine en semaine, le passe reste consultable ; la generation porte sur une periode choisie (31 jours au plus) [D180]. Un repas est vide, recette, texte libre ou "Pas de repas" [D181]. Le texte libre propose des raccourcis fixes (Restes, Resto, A emporter, Chez des amis, Pique-nique) [D230].
+- F-MPL-0 Calendrier continu par espace : pas de planning a creer ni d'archives, on navigue de semaine en semaine (la semaine ou l'on etait est retrouvee pendant 24 h sur l'appareil [D233]), le passe reste consultable ; la generation porte sur une periode choisie (31 jours au plus) [D180]. Un repas est vide, recette, texte libre ou "Pas de repas" [D181]. Le texte libre propose des raccourcis fixes (Restes, Resto, A emporter, Chez des amis, Pique-nique) [D230].
 
 - F-MPL-1 Disponible dans l'espace PERSONAL aussi.
 - F-MPL-2 Deux repas par jour, midi et soir ; chaque espace choisit de planifier l'un, l'autre ou les deux (les deux par defaut). Ni petit-dejeuner ni gouter [D11].
@@ -161,7 +161,8 @@ Reprend la V1 (grille jours x repas, repas recette / texte libre / vide, verroui
   - le rapport explique chaque repas laisse vide au lieu de le remplir de force [D113] ;
   - exclusions et epinglages se reglent dans une seule grille jours x repas [D114].
   - un profil "Standard" sans regle existe d'office dans chaque espace [D183] ; poids en cinq paliers, avec un mode avance a jauge 0 a 200 % [D184] ; une regle de tag peut remplacer le delai de recette du profil pour ses recettes (0 a 30 jours, le plus court l'emporte) [D214] ; un repas choisi a la main est verrouille d'office, decochable [D215].
-  - avant de generer, un accordeon facultatif "Choisir les repas" : la grille des repas de la periode (pre-remplie par celle du profil), un repas a exclure ou a epingler a un tag, pour cette generation seulement ; telephone : un jour par ligne, grand ecran : la disposition du planning [D230].
+  - avant de generer, un accordeon facultatif "Choisir les repas" : la grille des repas de la periode (pre-remplie par celle du profil), un repas a exclure ou a epingler a un tag, pour cette generation seulement ; telephone : un jour par ligne, grand ecran : la disposition du planning [D230] ; "Remplacer les repas non verrouilles" est coche d'office [D233].
+  - pour un seul repas (F-REPAS), la proposition s'affiche au premier toucher, avec "Une autre" et "Garder" ; rien n'est ecrit avant "Garder" [D233].
 - F-MPL-6 Sur mobile, selecteur "Jour | Semaine" : Jour = vue detaillee, Semaine = liste compacte des 7 jours (une ligne par jour, repas en pastilles, toucher un repas l'ouvre) ; grille semaine complete en bureau [D111].
 - F-MPL-7 Echange de repas sur mobile en mode "echange" : bandeau, cibles en pointilles, Annuler [D112].
 - F-MPL-8 Barre du planning : Idees de repas, Profils de generation et Reglages du planning sont des boutons a icone et mot court ("Idees", "Profils", "Reglages"), sur une ligne des 360 px [D209].
@@ -179,7 +180,7 @@ Plan : `V2.2/2-Plan-C9.md`. Mobile first : remplir a la maison, cocher en magasi
 
 ### 4.8 Notifications et activite
 
-- F-NOT-1 Centre de notifications persistant (comme V1), temps reel par SSE [D188], groupement.
+- F-NOT-1 Centre de notifications persistant (comme V1), temps reel par SSE [D188], groupement ; chaque notification se marque lue depuis la liste, sans l'ouvrir [D233].
 - F-NOT-2 Preferences globales par categorie, avec un reglage personnalise par espace [D118].
 - F-NOT-3 Types de notification et d'activite : cles texte declarees par chaque module dans le registre, pas d'enum en base (un nouveau module n'impose pas de migration du socle) [D41].
 - F-NOT-4 Notification "nouvelle version" liee au changelog, envoyee a tous les utilisateurs si l'admin l'active a la publication (interrupteur) [D127].
@@ -317,3 +318,5 @@ Sans objet [D23] : la V1 n'a pas d'utilisateurs reels, la base et la stack seron
 - 1.10 : changelog public et Markdown dans les notes de version, D226 ; E2E WebKit informatif, D227
 - 1.11 : liste de courses revue avant le code (une liste par espace, sections de l'espace, apercu depuis le planning, coches hors ligne), D228
 - 1.12 : flux git par lot et hotfix, D229
+- 1.13 : retours d'usage (tags dans les suggestions, proposition directe d'un repas, semaine gardee, notification lue depuis la liste, ingredients a glisser), D233
+- 1.14 : connexion gardee 90 jours, D234

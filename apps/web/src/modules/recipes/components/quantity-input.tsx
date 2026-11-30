@@ -4,7 +4,7 @@
 // l'enregistrement (D09).
 import type { Unit } from "@fm/shared";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes } from "react";
 
 import { cx } from "../../../ui/cx.ts";
 import { Button, IconButton } from "../../../ui/button.tsx";
@@ -51,6 +51,8 @@ export function QuantityInput({
   error,
   mark,
   check = false,
+  grip,
+  dropId,
   onChange,
   onRemove,
 }: {
@@ -62,6 +64,10 @@ export function QuantityInput({
   mark?: { kind: "changed" | "added"; before?: string };
   /** Import : ligne douteuse a relire (D103). */
   check?: boolean;
+  /** Poignee pour deplacer la ligne [D233] ; une ligne vide n'en a pas. */
+  grip?: ButtonHTMLAttributes<HTMLButtonElement>;
+  /** Identifiant de la ligne comme cible du glisser. */
+  dropId?: string;
   onChange: (value: IngredientLine) => void;
   onRemove?: () => void;
 }) {
@@ -108,8 +114,20 @@ export function QuantityInput({
       className={cx("fm-qty", error && "fm-field-error", mark && `fm-mark-${mark.kind}`)}
       role="group"
       aria-label={label}
+      data-drop-id={dropId}
     >
-      <div className="fm-qty-row">
+      <div className={cx("fm-qty-row", grip && "fm-qty-row-grip")}>
+        {grip && typed ? (
+          <button
+            type="button"
+            className="fm-qty-grip"
+            aria-label={`Déplacer ${typed}`}
+            title="Glisser, ou Alt + flèches"
+            {...grip}
+          >
+            <Icon name="grip" size={18} />
+          </button>
+        ) : null}
         <input
           className="fm-input fm-qty-num"
           inputMode="decimal"
