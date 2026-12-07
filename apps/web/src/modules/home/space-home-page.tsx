@@ -1,7 +1,12 @@
 // Accueil d'un groupe [D236] : widgets de l'espace, reglage a chacun ("Personnaliser
 // l'accueil"), accueil de depart propose par l'OWNER. Hors ligne, la derniere version
 // se lit et les reglages sont desactives avec la raison [D106].
-import { spaceHomeResponseSchema, type SpaceHomeResponse } from "@fm/shared";
+import {
+  MAX_HOME_SHORTCUTS,
+  spaceHomeResponseSchema,
+  type SpaceHomeLayout,
+  type SpaceHomeResponse,
+} from "@fm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useParams } from "react-router";
@@ -18,6 +23,7 @@ import { Button } from "../../ui/button.tsx";
 import { Skeleton } from "../../ui/display.tsx";
 import { Sheet, SheetFooter } from "../../ui/sheet.tsx";
 import { useToast } from "../../ui/use-toast.ts";
+import { ShortcutsEditor } from "./shortcuts-editor.tsx";
 
 /**
  * Confirmation de "Proposer a tout l'espace" : dit qui verra le changement. Quand un
@@ -99,6 +105,11 @@ export function SpaceHomePage() {
   const [sheet, setSheet] = useState<"customize" | "propose" | null>(null);
 
   const data = home.data;
+  // Chaque changement enregistre le reglage entier et met l'accueil a jour.
+  const saveLayout = async (layout: SpaceHomeLayout | null) => {
+    const next = await api.put(`/spaces/${spaceId}/home`, { layout }, spaceHomeResponseSchema);
+    queryClient.setQueryData(spaceHomeQuery(spaceId).queryKey, next);
+  };
   // L'OWNER propose son accueil s'il differe du depart, ou retire un depart existant.
   const canPropose =
     space.data?.myRole === "OWNER" && data !== undefined && (!data.matchesStart || data.proposed);
@@ -120,14 +131,24 @@ export function SpaceHomePage() {
             home={data}
             chosen={data.layout.widgets}
             scope="space"
-            onSave={async (widgets) => {
-              const layout = widgets ? { widgets, shortcuts: data.layout.shortcuts } : null;
-              const next = await api.put(
-                `/spaces/${spaceId}/home`,
-                { layout },
-                spaceHomeResponseSchema
-              );
-              queryClient.setQueryData(spaceHomeQuery(spaceId).queryKey, next);
+            onSave={(widgets) =>
+              saveLayout(widgets ? { widgets, shortcuts: data.layout.shortcuts } : null)
+            }
+            editors={{
+              "home.shortcuts": {
+                hint: `${String(data.shortcuts.length)} sur ${String(MAX_HOME_SHORTCUTS)}`,
+                editLabel: "Choisir les raccourcis",
+                title: "Raccourcis",
+                content: (
+                  <ShortcutsEditor
+                    spaceId={spaceId}
+                    layout={data.layout}
+                    shown={data.shortcuts}
+                    choices={data.shortcutChoices}
+                    onSave={(shortcuts) => saveLayout({ ...data.layout, shortcuts })}
+                  />
+                ),
+              },
             }}
             actions={
               canPropose ? (

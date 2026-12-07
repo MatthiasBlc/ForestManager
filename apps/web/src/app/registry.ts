@@ -91,12 +91,25 @@ export type HomeScope = "all" | "space";
 
 export interface WebWidget {
   title: string;
+  /** Sans en-tete ni carte, sur toute la largeur (raccourcis) ; rien quand vide [D236]. */
+  bare?: boolean;
   /** Titre dans l'accueil d'un groupe, sans "dans tes espaces" ; `title` sinon. */
   spaceTitle?: string;
   /** Page du module ouverte par l'en-tete dans un groupe, relative a /s/:spaceId [D236]. */
   path?: string;
   /** `scope` "space" : un seul espace, son nom n'est pas repete. */
   Component: ComponentType<{ data: Record<string, unknown>; scope: HomeScope }>;
+}
+
+/**
+ * Raccourci d'un accueil de groupe [D236] : action ou page declaree par l'API (cle
+ * `<code>.<nom>`, `core.*` pour le socle), qui dit qui la voit ; le web n'a que ceci.
+ */
+export interface WebShortcut {
+  label: string;
+  icon: IconName;
+  /** Ecran ouvert, relatif a /s/:spaceId (lien d'ouverture compris : `recipes?add=1`). */
+  path: string;
 }
 
 /**
@@ -134,6 +147,8 @@ export interface WebModule {
   actions?: (space: SpaceDetail) => readonly PaletteAction[];
   /** Widgets d'accueil du module, par cle `<code>.<nom>` de l'API. */
   widgets?: Readonly<Record<string, WebWidget>>;
+  /** Raccourcis d'accueil du module (actions et pages), par cle de l'API [D236]. */
+  shortcuts?: Readonly<Record<string, WebShortcut>>;
   /**
    * Hook appele a chaque rendu d'E-MEMBRES, que le module soit actif ou non (ordre
    * des hooks stable) : null quand le module n'a rien a apporter [D235].

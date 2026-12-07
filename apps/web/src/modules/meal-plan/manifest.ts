@@ -29,4 +29,13 @@ export const mealPlanModule: WebModule = {
       Component: MostCooked,
     },
   },
+  shortcuts: {
+    "meal-plan.generate": {
+      label: "Générer le planning",
+      icon: "sparkles",
+      path: "meal-plan?generate=1",
+    },
+    "meal-plan.ideas": { label: "Idées de repas", icon: "lightbulb", path: "meal-plan/ideas" },
+    "meal-plan.profiles": { label: "Profils", icon: "puzzle", path: "meal-plan/profiles" },
+  },
 };

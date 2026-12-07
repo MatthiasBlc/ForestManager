@@ -14,6 +14,8 @@ export interface SheetProps {
   description?: string;
   /** Grand ecran : fenetre plus large (grille de 7 jours, F-GENERER). */
   wide?: boolean;
+  /** Vue secondaire de la meme feuille : bouton "Retour" avant le titre [D236]. */
+  onBack?: () => void;
   children: ReactNode;
 }
 
@@ -36,7 +38,7 @@ function returnFocus(opener: HTMLElement | null): void {
 /** Distance de glissement (px) au-dela de laquelle la feuille se ferme. */
 const CLOSE_DISTANCE = 110;
 
-export function Sheet({ open, onClose, title, description, wide, children }: SheetProps) {
+export function Sheet({ open, onClose, title, description, wide, onBack, children }: SheetProps) {
   const [dy, setDy] = useState(0);
   const start = useRef<number | null>(null);
   // Element actif a l'ouverture : il reprend le focus a la fermeture (feuille pilotee, sans Dialog.Trigger).
@@ -94,7 +96,12 @@ export function Sheet({ open, onClose, title, description, wide, children }: She
               {...drag}
               onPointerCancel={drag.onPointerUp}
             />
-            <div className="fm-sheet-head" {...drag} onPointerCancel={drag.onPointerUp}>
+            <div
+              className={onBack ? "fm-sheet-head fm-sheet-head-back" : "fm-sheet-head"}
+              {...drag}
+              onPointerCancel={drag.onPointerUp}
+            >
+              {onBack ? <IconButton icon="arrow-left" label="Retour" onClick={onBack} /> : null}
               <Dialog.Title asChild>
                 <h2>{title}</h2>
               </Dialog.Title>

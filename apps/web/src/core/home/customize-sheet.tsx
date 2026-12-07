@@ -1,9 +1,10 @@
 // Feuille "Personnaliser l'accueil" [D193] : un interrupteur par widget, monter /
 // descendre, "Retablir par defaut". Chaque changement est enregistre (D115). Sert
-// l'accueil perso et celui d'un groupe [D236], qui y ajoute "Proposer a tout l'espace".
+// l'accueil perso et celui d'un groupe [D236], qui y ajoute "Proposer a tout l'espace"
+// et le choix des raccourcis : un crayon sur leur ligne, une vue de la meme feuille.
 import type { HomeResponse } from "@fm/shared";
 import { useMutation } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import type { HomeScope } from "../../app/registry.ts";
 import { errorMessage } from "../../i18n/index.ts";
@@ -13,6 +14,17 @@ import { Sheet, SheetFooter } from "../../ui/sheet.tsx";
 import { useToast } from "../../ui/use-toast.ts";
 import { HOME_WIDGETS, widgetTitle } from "./widgets.ts";
 
+/** Reglage d'un widget dans une vue de la feuille, ouverte par un crayon sur sa ligne. */
+export interface RowEditor {
+  /** Sous le nom de la ligne ("3 sur 8"). */
+  hint: string;
+  /** Nom du crayon ("Choisir les raccourcis"). */
+  editLabel: string;
+  /** Titre de la vue. */
+  title: string;
+  content: ReactNode;
+}
+
 export function CustomizeSheet({
   open,
   onClose,
@@ -21,6 +33,7 @@ export function CustomizeSheet({
   scope,
   onSave,
   actions,
+  editors = {},
 }: {
   open: boolean;
   onClose: () => void;
@@ -32,7 +45,15 @@ export function CustomizeSheet({
   onSave: (widgets: string[] | null) => Promise<unknown>;
   /** Boutons de pied en plus, avant "Retablir par defaut". */
   actions?: ReactNode;
+  /** Widgets reglables dans une vue de la feuille, par cle. */
+  editors?: Readonly<Record<string, RowEditor>>;
 }) {
+  const [view, setView] = useState<string | null>(null);
+  const editor = view ? editors[view] : undefined;
+  const close = () => {
+    setView(null);
+    onClose();
+  };
   const toast = useToast();
   const save = useMutation({
     mutationFn: onSave,
@@ -57,13 +78,29 @@ export function CustomizeSheet({
     save.mutate(next);
   };
 
+  if (editor) {
+    return (
+      <Sheet
+        open={open}
+        onClose={close}
+        title={editor.title}
+        onBack={() => {
+          setView(null);
+        }}
+      >
+        {editor.content}
+      </Sheet>
+    );
+  }
+
   return (
-    <Sheet open={open} onClose={onClose} title="Personnaliser l'accueil">
+    <Sheet open={open} onClose={close} title="Personnaliser l'accueil">
       <ul className="fm-stack" aria-label="Widgets">
         {rows.map((key) => {
           const widget = HOME_WIDGETS[key];
           const title = widget ? widgetTitle(widget, scope) : key;
           const at = shown.indexOf(key);
+          const rowEditor = editors[key];
           return (
             <li key={key} className="flex items-center gap-2">
               <div className="grow">
@@ -73,7 +110,17 @@ export function CustomizeSheet({
                   disabled={save.isPending}
                   onChange={(on) => toggle(key, on)}
                 />
+                {rowEditor ? <small className="fm-switch-hint">{rowEditor.hint}</small> : null}
               </div>
+              {rowEditor ? (
+                <IconButton
+                  icon="pencil"
+                  label={rowEditor.editLabel}
+                  onClick={() => {
+                    setView(key);
+                  }}
+                />
+              ) : null}
               <IconButton
                 icon="arrow-up"
                 label={`Monter ${title}`}

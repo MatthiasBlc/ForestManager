@@ -46,6 +46,15 @@ export const recipesModule: WebModule = {
     },
   },
   // Tags de l'espace : moderateurs (recipes.tags.moderate) [D216].
+  // "Nouvelle recette" ouvre le choix d'ajout (F-AJOUT-RECETTE, D203), pas l'editeur vide.
+  shortcuts: {
+    "recipes.add": { label: "Nouvelle recette", icon: "plus", path: "recipes?add=1" },
+    "recipes.add-mine": {
+      label: "Ajouter mes recettes",
+      icon: "book-open",
+      path: "recipes?addMine=1",
+    },
+  },
   settingsLinks: (space) =>
     hasMinRole(space.myRole, "MODERATOR")
       ? [

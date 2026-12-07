@@ -9,4 +9,11 @@ export const shoppingModule: WebModule = {
   nav: () => [{ id: "shopping", label: "Courses", icon: "shopping-basket", path: "shopping" }],
   Routes: lazy(() => import("./routes.tsx")),
   activity: SHOPPING_ACTIVITY,
+  shortcuts: {
+    "shopping.from-plan": {
+      label: "Remplir la liste",
+      icon: "shopping-basket",
+      path: "shopping?fromPlan=1",
+    },
+  },
 };
