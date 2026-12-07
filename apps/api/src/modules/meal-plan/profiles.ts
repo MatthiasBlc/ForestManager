@@ -1,8 +1,9 @@
 // Profils de generation [D183, D184, D114] : toujours au moins un profil et
 // exactement un par defaut ("Standard" cree au premier acces) ; regles sur un tag
-// (global ou de l'espace) ou une recette visible ; grille jours x repas des
-// exclusions et epinglages. Un tag fusionne suit sa cible, un tag supprime est
-// signale ; une recette devenue invisible laisse une regle sans titre.
+// (global ou de l'espace), une recette visible ou les idees de repas [D237] ;
+// grille jours x repas des exclusions et epinglages. Un tag fusionne suit sa
+// cible, un tag supprime est signale ; une recette devenue invisible laisse une
+// regle sans titre.
 import {
   MAX_PROFILES,
   MAX_RULES,
@@ -25,7 +26,7 @@ import type { Context } from "../../core/context.ts";
 import { Prisma, type Db } from "../../core/db/client.ts";
 import { AppError } from "../../core/http/errors.ts";
 import { requiredService } from "../services.ts";
-import type { ProfileInput, ProfileRule } from "./domain/generate.ts";
+import { IDEAS_TAG, type ProfileInput, type ProfileRule } from "./domain/generate.ts";
 
 type Tx = Parameters<Parameters<Db["$transaction"]>[0]>[0];
 type CreateInput = z.output<typeof createGenerationProfileBodySchema>;
@@ -177,7 +178,9 @@ export async function readProfile(
             kind: "RECIPE",
             recipe: { id: rule.recipeId, title: recipes.get(rule.recipeId)?.title ?? null },
           }
-        : null;
+        : rule.ideas
+          ? { kind: "IDEAS" }
+          : null;
     if (!target) return [];
     return [
       {
@@ -347,6 +350,7 @@ async function assertTarget(
   viewerId: string,
   target: RuleInput["target"]
 ): Promise<void> {
+  if (target.kind === "IDEAS") return;
   if (target.kind === "TAG") {
     await assertUsableTag(ctx.db, spaceId, target.tagId);
     return;
@@ -361,6 +365,7 @@ function ruleData(body: RuleInput) {
   return {
     tagId: body.target.kind === "TAG" ? body.target.tagId : null,
     recipeId: body.target.kind === "RECIPE" ? body.target.recipeId : null,
+    ideas: body.target.kind === "IDEAS",
     weight: body.weight,
     mealTime: body.mealTime,
     frequencyMin: body.frequencyMin,
@@ -493,7 +498,8 @@ export async function defaultProfileId(db: Db, spaceId: string): Promise<string>
 /**
  * Regles actives seulement : un tag fusionne suit sa cible, un tag supprime
  * endort sa regle ou son epinglage ; une regle de recette dort si la recette
- * n'est plus dans le pool.
+ * n'est plus dans le pool ; la regle "Idees de repas" dort si le profil ne
+ * propose pas les idees, sinon elle porte le pseudo-tag des idees [D237].
  */
 export async function resolveProfile(
   db: Db,
@@ -519,7 +525,8 @@ export async function resolveProfile(
     return tag.status === "ACTIVE" ? tag.id : null;
   };
   const active: ProfileRule[] = rules.flatMap((rule): ProfileRule[] => {
-    const tagId = rule.tagId ? liveTag(rule.tagId) : null;
+    if (rule.ideas && !profile.useIdeas) return [];
+    const tagId = rule.ideas ? IDEAS_TAG : rule.tagId ? liveTag(rule.tagId) : null;
     if (rule.tagId && !tagId) return [];
     if (rule.recipeId && !poolIds.has(rule.recipeId)) return [];
     return [

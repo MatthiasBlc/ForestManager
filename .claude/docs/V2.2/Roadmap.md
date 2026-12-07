@@ -115,7 +115,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
   - [x] Etape 6 : E2E (parcours 23, mobile et bureau), revue dans Chrome, docs (Parcours P20, Permissions, Plan de tests) (2026-12-07)
 - [x] Etude des idees de repas dans la generation : choix au selecteur le 2026-12-07 [D237], `9-Etude-Idees.md`
 - [ ] Idees de repas dans la generation : realisation en TDD (3 etapes, fin de `9-Etude-Idees.md`)
-  - [ ] Etape 1 : API (migration, regle "Idees de repas", lien du repas, liste et "Remettre", tirage, widget, temps reel)
+  - [x] Etape 1 : API (migration, regle "Idees de repas", lien du repas, liste et "Remettre", tirage, widget, temps reel)
   - [ ] Etape 2 : web (feuille et ligne de regle, page Idees "Deja planifiees", "Garder" d'un seul repas)
   - [ ] Etape 3 : E2E, revue dans Chrome, docs (Parcours, Permissions, Plan de tests)
 - [x] Autre contenu du lot : idees de repas dans la generation [D237] (choisi le 2026-12-07) ; le lot se ferme ensuite

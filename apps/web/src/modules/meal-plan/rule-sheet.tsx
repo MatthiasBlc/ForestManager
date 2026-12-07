@@ -163,7 +163,7 @@ function RuleForm({
 }) {
   const queryClient = useQueryClient();
   const guard = useWriteGuard();
-  const [kind, setKind] = useState<TargetKind>(rule?.target.kind ?? "TAG");
+  const [kind, setKind] = useState<TargetKind>(rule?.target.kind === "RECIPE" ? "RECIPE" : "TAG");
   const [tagId, setTagId] = useState<string | null>(
     rule?.target.kind === "TAG" && rule.target.tag.status === "ACTIVE" ? rule.target.tag.id : null
   );

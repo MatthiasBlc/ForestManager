@@ -9,7 +9,9 @@
 // delai de recette, delai de tag, frequence minimale (au mieux), poids.
 // Une regle limitee a un repas (midi ou soir) ne s'applique, ne compte et ne
 // rattrape que sur ce repas. Une recette de base n'est jamais proposee (D24) ;
-// une idee est proposee une fois au plus, sans regle de tag (D182).
+// une idee est proposee une fois au plus (D182). Les idees portent le pseudo-tag
+// `IDEAS_TAG` : la regle "Idees de repas" est une regle de ce tag, et un repas
+// lie a une idee compte comme lui (D237).
 // "Remplacer" : un repas existant reste si sa case n'a pas de proposition ; il
 // compte donc dans les delais et les frequences tant que sa case n'est pas
 // pourvue (sinon l'enregistrement pourrait violer un delai annonce respecte).
@@ -22,6 +24,9 @@ export type FrequencyPer = "PER_WEEK" | "PER_PERIOD";
 const WEEKDAYS: readonly Weekday[] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 const MEAL_ORDER: readonly MealTime[] = ["LUNCH", "DINNER"];
 
+/** Pseudo-tag des idees de repas (jamais un UUID de tag) [D237]. */
+export const IDEAS_TAG = "@ideas";
+
 /** Recette du pool : visible dans l'espace, avec ses tags resolus (fusions suivies). */
 export interface PoolRecipe {
   id: string;
@@ -33,7 +38,10 @@ export interface PoolIdea {
   id: string;
 }
 
-/** Regle active du profil (tag ou recette) ; les regles endormies ne sont pas passees. */
+/**
+ * Regle active du profil (tag ou recette) ; les regles endormies ne sont pas passees.
+ * La regle "Idees de repas" a pour tag `IDEAS_TAG`.
+ */
 export interface ProfileRule {
   id: string;
   tagId: string | null;
@@ -69,6 +77,8 @@ export interface ExistingMeal {
   recipeId: string | null;
   tagIds: readonly string[];
   locked: boolean;
+  /** Repas en texte ecrit a partir d'une idee (D237). */
+  ideaId?: string | null;
 }
 
 /** Repas place hors de la periode (delais et semaines a cheval). */
@@ -77,6 +87,7 @@ export interface PlacedMeal {
   mealTime: MealTime;
   recipeId: string | null;
   tagIds: readonly string[];
+  ideaId?: string | null;
 }
 
 export type MealPick = { kind: "RECIPE"; id: string } | { kind: "IDEA"; id: string };
@@ -215,6 +226,18 @@ interface Eligible {
 }
 
 const samePick = (a: MealPick | null, b: MealPick) => a?.kind === b.kind && a.id === b.id;
+
+/** Repas ecrit vu comme un placement : recette, idee liee (D237), sinon rien. */
+function placementOf(meal: ExistingMeal): Placement | null {
+  const cell = { date: meal.date, mealTime: meal.mealTime };
+  if (meal.kind === "RECIPE" && meal.recipeId) {
+    return { ...cell, pick: { kind: "RECIPE", id: meal.recipeId }, tagIds: meal.tagIds };
+  }
+  if (meal.kind === "TEXT" && meal.ideaId) {
+    return { ...cell, pick: { kind: "IDEA", id: meal.ideaId }, tagIds: [IDEAS_TAG] };
+  }
+  return null;
+}
 const appliesTo = (rule: ProfileRule, mealTime: MealTime) =>
   rule.mealTime === null || rule.mealTime === mealTime;
 const cellKey = (weekday: Weekday, mealTime: MealTime) => `${weekday}/${mealTime}`;
@@ -241,24 +264,22 @@ export function generate(input: GenerationInput): GenerationResult {
   const fixed: Placement[] = input.context.map((meal) => ({
     date: meal.date,
     mealTime: meal.mealTime,
-    pick: meal.recipeId ? { kind: "RECIPE", id: meal.recipeId } : null,
-    tagIds: meal.tagIds,
+    pick: meal.recipeId
+      ? { kind: "RECIPE", id: meal.recipeId }
+      : meal.ideaId
+        ? { kind: "IDEA", id: meal.ideaId }
+        : null,
+    tagIds: !meal.recipeId && meal.ideaId ? [IDEAS_TAG] : meal.tagIds,
   }));
   const targets: Target[] = [];
   for (let date = input.from; date <= input.to; date = addDays(date, 1)) {
     for (const mealTime of mealTimes) {
       const key = dated ? `${date}/${mealTime}` : cellKey(weekdayOf(date), mealTime);
       const meal = existing.get(`${date}/${mealTime}`);
+      const placed = meal ? placementOf(meal) : null;
       const keep = (counter: keyof typeof skipped) => {
         skipped[counter]++;
-        if (meal?.kind === "RECIPE" && meal.recipeId) {
-          fixed.push({
-            date,
-            mealTime,
-            pick: { kind: "RECIPE", id: meal.recipeId },
-            tagIds: meal.tagIds,
-          });
-        }
+        if (placed) fixed.push(placed);
       };
       if (meal?.locked) keep("locked");
       else if (meal?.kind === "SKIPPED") keep("skippedMeals");
@@ -273,15 +294,7 @@ export function generate(input: GenerationInput): GenerationResult {
           tagIds: [],
           weight: 0,
           reason: null,
-          current:
-            meal?.kind === "RECIPE" && meal.recipeId
-              ? {
-                  date,
-                  mealTime,
-                  pick: { kind: "RECIPE", id: meal.recipeId },
-                  tagIds: meal.tagIds,
-                }
-              : null,
+          current: placed,
           keeps: meal !== undefined,
           protected: false,
         });
@@ -319,12 +332,13 @@ export function generate(input: GenerationInput): GenerationResult {
     ).length;
 
   const weightOf = (entry: Entry, mealTime: MealTime) => {
-    if (entry.pick.kind === "IDEA") return 1;
     let weight = 1;
     for (const rule of profile.rules) {
       if (!appliesTo(rule, mealTime)) continue;
       if (rule.tagId !== null && entry.tagIds.includes(rule.tagId)) weight *= rule.weight;
-      if (rule.recipeId !== null && entry.pick.id === rule.recipeId) weight *= rule.weight;
+      if (rule.recipeId !== null && samePick(entry.pick, { kind: "RECIPE", id: rule.recipeId })) {
+        weight *= rule.weight;
+      }
     }
     return weight;
   };
@@ -343,7 +357,7 @@ export function generate(input: GenerationInput): GenerationResult {
       ...(profile.useIdeas
         ? input.ideas
             .filter((idea) => !usedIdeas.has(idea.id))
-            .map((idea): Entry => ({ pick: { kind: "IDEA", id: idea.id }, tagIds: [] }))
+            .map((idea): Entry => ({ pick: { kind: "IDEA", id: idea.id }, tagIds: [IDEAS_TAG] }))
         : []),
     ];
     const avoid = input.avoid;

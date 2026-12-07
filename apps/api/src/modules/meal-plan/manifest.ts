@@ -43,7 +43,14 @@ import {
 import type { ApiModule } from "../../core/modules/registry.ts";
 import { provide } from "../services.ts";
 import { applyGeneration, previewGeneration, suggestMeal } from "./generation.ts";
-import { convertIdea, createIdea, deleteIdea, listIdeas, updateIdea } from "./ideas.ts";
+import {
+  convertIdea,
+  createIdea,
+  deleteIdea,
+  listIdeas,
+  restoreIdea,
+  updateIdea,
+} from "./ideas.ts";
 import { clearMeal, listMeals, mealPeriod, putMeal, recipeStats, swapMeals } from "./meals.ts";
 import { mealChanged, planGenerated } from "./events.ts";
 import { MEAL_PLAN_PERMISSIONS } from "./permissions.ts";
@@ -240,6 +247,16 @@ function mealPlanRouter(ctx: Context): Router {
         res.status(204).end();
       }
     )
+  );
+
+  // "Remettre dans les idees" : tout membre, comme ajouter une idee [D237].
+  router.post(
+    "/ideas/:ideaId/restore",
+    requirePermission("meal-plan.ideas.create"),
+    handle({ params: ideaParamsSchema }, async ({ params }, req, res) => {
+      await restoreIdea(ctx.db, spaceOf(req), params.ideaId);
+      res.status(204).end();
+    })
   );
 
   // --- Profils de generation [D58, D114, D183, D184] : moderateurs et OWNER ---

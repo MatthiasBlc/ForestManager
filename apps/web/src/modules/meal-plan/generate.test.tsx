@@ -70,7 +70,7 @@ function previewFor(profileId: string, over: Partial<GenerationPreview> = {}): G
     warnings: [
       {
         code: "MIN_NOT_MET",
-        tag: { id: FISH, name: "Poisson" },
+        subject: { kind: "TAG", id: FISH, name: "Poisson" },
         required: 2,
         actual: 1,
         from: "2026-11-09",

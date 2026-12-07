@@ -348,7 +348,9 @@ function profileHandlers(base: string, state: ProfileState, tags: readonly Tag[]
       target:
         body.target.kind === "TAG"
           ? { kind: "TAG", tag: tagOf(body.target.tagId) }
-          : { kind: "RECIPE", recipe: { id: body.target.recipeId, title: "Recette" } },
+          : body.target.kind === "RECIPE"
+            ? { kind: "RECIPE", recipe: { id: body.target.recipeId, title: "Recette" } }
+            : { kind: "IDEAS" },
       weight: body.weight ?? 1,
       mealTime: body.mealTime ?? null,
       frequencyMin: body.frequencyMin ?? null,
@@ -451,6 +453,7 @@ export function buildIdea(over: Partial<MealIdea> & Pick<MealIdea, "name">): Mea
     comment: null,
     author: { id: uuid(), username: "lea" },
     createdAt: NOW,
+    plannedOn: null,
     can: { edit: true, delete: true },
     ...over,
   };

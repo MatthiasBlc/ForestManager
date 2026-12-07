@@ -1001,17 +1001,21 @@ model MealSlot {
   comment     String?
   servings    Int? // null = defaultServings de l'espace
   locked      Boolean      @default(false) // la generation ne le remplace pas ; suit le repas a l'echange [D184]
+  /// TEXT ecrit a partir d'une idee : l'idee est "deja planifiee" tant que le lien tient [D237].
+  ideaId      String?
   updatedById String?
   updatedAt   DateTime     @updatedAt
 
-  space     Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  recipe    Recipe? @relation(fields: [recipeId], references: [id], onDelete: SetNull)
-  updatedBy User?   @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  space     Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  recipe    Recipe?   @relation(fields: [recipeId], references: [id], onDelete: SetNull)
+  idea      MealIdea? @relation(fields: [ideaId], references: [id], onDelete: SetNull)
+  updatedBy User?     @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
   shoppingSources ShoppingItemSource[]
 
   @@unique([spaceId, date, mealTime])
   @@index([recipeId, date]) // compteurs "fois planifiee", "derniere fois" [D39]
+  @@index([ideaId])
 }
 
 /// Idee de repas : nom et commentaire, retiree une fois convertie en recette [F-MPL-4, D182].
@@ -1025,8 +1029,9 @@ model MealIdea {
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
 
-  space     Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  space     Space      @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  createdBy User?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  meals     MealSlot[]
 
   @@index([spaceId, deletedAt])
 }
@@ -1068,14 +1073,15 @@ enum FrequencyPer {
   PER_PERIOD // periode generee
 }
 
-/// Regle de generation : sur un tag (global ou de l'espace) OU sur une recette,
-/// jamais les deux (CHECK SQL).
+/// Regle de generation : sur un tag (global ou de l'espace), une recette ou les
+/// idees de repas [D237], exactement un des trois (CHECK SQL).
 model MealGenerationRule {
   id                 String        @id @default(uuid())
   profileId          String
   position           Int           @default(0) // ordre de declaration (conflits de minimums)
   tagId              String?
   recipeId           String?
+  ideas              Boolean       @default(false) // regle "Idees de repas" [D237]
   weight             Float         @default(1) // 0 a 2 : paliers ou mode avance [D184]
   mealTime           MealTime? // null = tous les repas
   frequencyMin       Int?

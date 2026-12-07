@@ -1,6 +1,6 @@
 // Widgets d'accueil du Planning [D193] : prochains repas par espace, et recettes
 // les plus cuisinees (repas passes planifies, D39). Dans un groupe : les dernieres
-// idees de repas [D236].
+// idees de repas, sans celles deja planifiees [D236, D237].
 import type { ApiWidget } from "../../core/home/types.ts";
 import { requiredService } from "../services.ts";
 import { toDbDate, toIsoDate, todayIso } from "./meals.ts";
@@ -123,7 +123,7 @@ export const MEAL_PLAN_WIDGETS: Readonly<Record<string, ApiWidget>> = {
     order: 40,
     async load(ctx, input) {
       const ideas = await ctx.db.mealIdea.findMany({
-        where: { spaceId: input.spaces[0]?.id ?? "", deletedAt: null },
+        where: { spaceId: input.spaces[0]?.id ?? "", deletedAt: null, meals: { none: {} } },
         orderBy: [{ createdAt: "desc" }, { id: "asc" }],
         take: IDEAS,
         select: { id: true, name: true, createdBy: { select: { id: true, username: true } } },

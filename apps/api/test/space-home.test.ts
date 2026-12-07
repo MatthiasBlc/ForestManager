@@ -565,6 +565,29 @@ describe("widgets neufs de l'accueil d'un espace", () => {
     ]);
   });
 
+  it("idees de repas : sans les idees deja planifiees [D237]", async () => {
+    const { space, owner, ownerClient } = await famille();
+    const planned = await db.mealIdea.create({
+      data: { spaceId: space.id, name: "Raclette", createdById: owner.id },
+    });
+    await db.mealIdea.create({ data: { spaceId: space.id, name: "Dahl", createdById: owner.id } });
+    await db.mealSlot.create({
+      data: {
+        spaceId: space.id,
+        date: day(2),
+        mealTime: "DINNER",
+        kind: "TEXT",
+        text: "Raclette",
+        ideaId: planned.id,
+      },
+    });
+    await ownerClient.put(`/spaces/${space.id}/home`, layout(["meal-plan.ideas"]));
+    const ideas = mealIdeasWidgetSchema.parse(
+      data(await spaceHome(ownerClient, space.id), "meal-plan.ideas")
+    );
+    expect(ideas.ideas.map((idea) => idea.name)).toEqual(["Dahl"]);
+  });
+
   it("Que cuisiner ? : requete a part, une recette de l'espace au hasard hors bases, sans celles deja vues, puis recommence", async () => {
     const { space, owner, ownerClient, memberClient } = await famille();
     await ownerClient.put(`/spaces/${space.id}/home`, layout(["recipes.what-to-cook"]));
