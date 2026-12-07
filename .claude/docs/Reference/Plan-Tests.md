@@ -46,6 +46,7 @@ Regle : un comportement se teste au niveau **le plus bas** qui le prouve. Les E2
 - Adaptation liee : creation, badge "original modifie", ecran de comparaison [D17].
 - Suggestions : acceptation -> nouvelle revision ; refus -> rien de cree ; conversion en adaptation ; tranchage par un moderateur si l'auteur est parti [D04, D18].
 - Revisions en instantane JSON, restauration [D05, D30].
+- Droit d'edition donne a une personne [D235] : portee (espace, recette visible, ouverte depuis cet espace), auteur parti, recette masquee, droit retire, jamais supprimer ni partager ni trancher ; nettoyage au depart ; case a l'acceptation d'une suggestion ; notifications a l'auteur (une par recette tant que non lue) et a la personne.
 - Tags globaux et tags propres a chaque espace [D19, D27].
 - Import par URL et par texte colle [D28] : jeux de pages et de textes reels fixes dans le depot (dont HelloFresh, cas V1).
 - Compteurs : nombre de fois planifiee, derniere fois cuisinee [D39].
@@ -99,6 +100,7 @@ Chaque parcours tourne en **mobile** (projet par defaut) ; ceux marques (D) tour
 19. Geste retour [D219] : la fleche de retour d'une recette remonte l'historique jusqu'a la page d'origine ; le retour du navigateur part ensuite d'avant l'origine.
 20. Reimport d'un export [D225] : un espace exporte en JSON avec photos, l'archive reimportee dans un autre espace par un autre compte (apercu a cocher, photo reprise), puis un second passage ou tout est "Deja dans l'espace".
 21. Liste de courses [D228] : "Depuis le planning" (de demain a dimanche, un ingredient de deux recettes additionne), un ingredient decoche, article a la main (champ vide, focus garde) ; un second membre, dans un autre navigateur, voit la liste suivre sans recharger et coche ; "Retirer les achetes", Annuler, puis retrait garde au rechargement.
+22. Droit d'edition [D235] : l'autrice laisse un membre modifier ses recettes depuis les membres (feuille, ligne sous le nom des deux cotes) ; le membre est prevenu en direct, modifie une recette perso partagee (rappel en tete de l'editeur), l'autrice est prevenue et la notification ouvre l'historique ; le droit retire pendant une seconde modification, l'enregistrement est refuse et le brouillon reste.
 
 ## 5. Donnees de test [D79]
 

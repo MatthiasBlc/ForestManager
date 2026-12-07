@@ -96,12 +96,12 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [x] Etude de l'accueil par espace : choix au selecteur le 2026-11-30 [D236], `6-Etude-Accueil.md`
 - [x] Accueil par espace : maquette `7-Maquette-Accueil.html` et details valides apres revue (2026-11-30)
 - [x] Etude du droit d'edition donne a une personne : details au selecteur le 2026-11-30 [D235], `8-Etude-Droit-Edition.md`
-- [ ] Droit d'edition : realisation en TDD (5 etapes, fin de `8-Etude-Droit-Edition.md`), avant l'accueil par espace
+- [x] Droit d'edition : realisation en TDD (5 etapes, fin de `8-Etude-Droit-Edition.md`), avant l'accueil par espace
   - [x] Etape 1 : table `RecipeEditGrant`, droit (`rightsOf`), tests du droit (2026-11-30)
   - [x] Etape 2 : routes `editors`, nettoyage (`onMemberLeft`), `trustProposer` et `trustSpace` (2026-11-30)
   - [x] Etape 3 : notifications (API et messages web) (2026-11-30)
   - [x] Etape 4 : web (E-MEMBRES, E-SUGGESTION, rappel de l'editeur) (2026-12-07)
-  - [ ] Etape 5 : E2E a deux comptes, docs
+  - [x] Etape 5 : E2E a deux comptes (parcours 22), docs (2026-12-07)
 - [ ] Accueil par espace : realisation en TDD (6 etapes, fin de `6-Etude-Accueil.md`)
 - [ ] Autre contenu du lot : a choisir parmi les idees ci-dessous (etude et decision pour chacune)
 
