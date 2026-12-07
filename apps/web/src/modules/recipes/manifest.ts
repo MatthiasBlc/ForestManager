@@ -3,6 +3,7 @@ import { hasMinRole } from "@fm/shared";
 import { lazy } from "react";
 
 import type { WebModule } from "../../app/registry.ts";
+import { useRecipeMemberActions } from "./member-actions.tsx";
 import { RECIPE_ACTIVITY, RECIPE_NOTIFICATIONS } from "./notifications.ts";
 import { RECIPE_SEARCH_GROUPS, recipeActions } from "./search.ts";
 import { RecentRecipes } from "./widgets.tsx";
@@ -34,6 +35,7 @@ export const recipesModule: WebModule = {
       `${count} suggestion${count > 1 ? "s" : ""} en attente sur ses recettes.`,
   },
   searchGroups: RECIPE_SEARCH_GROUPS,
+  useMemberActions: useRecipeMemberActions,
   actions: recipeActions,
   widgets: {
     "recipes.recent": { title: "Récemment ajoutées dans tes espaces", Component: RecentRecipes },

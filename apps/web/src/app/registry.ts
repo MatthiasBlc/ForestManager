@@ -1,9 +1,17 @@
 // Registre web des modules [D71] : un manifeste par module, liste statique dans
 // `modules/index.ts`. Le shell ne connait aucun module : il lit leurs entrees de
 // navigation et monte leurs routes sous /s/:spaceId/<code>/*.
-import type { ActivityEvent, Notification, SearchItem, SpaceDetail, SpaceKind } from "@fm/shared";
-import type { ComponentType, LazyExoticComponent } from "react";
+import type {
+  ActivityEvent,
+  Member,
+  Notification,
+  SearchItem,
+  SpaceDetail,
+  SpaceKind,
+} from "@fm/shared";
+import type { ComponentType, LazyExoticComponent, ReactNode } from "react";
 
+import type { ActionItem } from "../ui/action-menu.tsx";
 import type { IconName } from "../ui/icon.tsx";
 
 export interface ModuleNavEntry {
@@ -83,6 +91,18 @@ export interface WebWidget {
   Component: ComponentType<{ data: Record<string, unknown> }>;
 }
 
+/**
+ * Apport d'un module a E-MEMBRES [D235] : lignes sous le nom d'un membre, entrees
+ * de son menu "..." (identifiants prefixes par le code du module), feuilles.
+ */
+export interface MemberExtension {
+  lines: (member: Member) => readonly string[];
+  items: (member: Member) => readonly ActionItem[];
+  onSelect: (member: Member, id: string) => void;
+  /** Feuilles du module, rendues une fois dans la page. */
+  element?: ReactNode;
+}
+
 export interface WebModule {
   /** Meme code que l'API et la base. */
   code: string;
@@ -106,6 +126,11 @@ export interface WebModule {
   actions?: (space: SpaceDetail) => readonly PaletteAction[];
   /** Widgets d'accueil du module, par cle `<code>.<nom>` de l'API. */
   widgets?: Readonly<Record<string, WebWidget>>;
+  /**
+   * Hook appele a chaque rendu d'E-MEMBRES, que le module soit actif ou non (ordre
+   * des hooks stable) : null quand le module n'a rien a apporter [D235].
+   */
+  useMemberActions?: (space: SpaceDetail, selfId: string) => MemberExtension | null;
   /** Liens des reglages de l'espace (module actif), selon les droits connus [D216]. */
   settingsLinks?: (space: SpaceDetail) => readonly ModuleSettingsLink[];
 }

@@ -105,6 +105,8 @@ export function SuggestionPage() {
   const units = useQuery(unitsQuery);
   const recipe = useQuery(recipeQuery(spaceId, recipeId));
   const [sheet, setSheet] = useState<"reject" | "convert" | null>(null);
+  // Laisser le suggereur modifier mes recettes dans l'espace, non coche [D235].
+  const [trust, setTrust] = useState(false);
   const base = `/spaces/${spaceId}/recipes/${recipeId}/suggestions/${suggestionId}`;
   const back = () => {
     void navigate(`/s/${spaceId}/recipes/${recipeId}`);
@@ -118,7 +120,9 @@ export function SuggestionPage() {
     mutationFn: async (action: { kind: "accept" | "reject" | "withdraw"; message?: string }) => {
       if (action.kind === "accept") {
         const revision = query.data?.currentRevision ?? 0;
-        return api.post(`${base}/accept`, { revision }, recipeSchema);
+        const body =
+          trust && query.data?.trustSpace ? { revision, trustProposer: true } : { revision };
+        return api.post(`${base}/accept`, body, recipeSchema);
       }
       if (action.kind === "reject") {
         await api.post(`${base}/reject`, action.message ? { message: action.message } : {});
@@ -235,6 +239,17 @@ export function SuggestionPage() {
         ) : null}
 
         <FormAlert message={act.isError ? errorMessage(act.error) : undefined} />
+        {s.can.decide && s.trustSpace ? (
+          <label className="flex items-start gap-2">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={trust}
+              onChange={(event) => setTrust(event.target.checked)}
+            />
+            {`Laisser ${s.proposer.username} modifier mes recettes dans ${s.trustSpace.name} sans demander`}
+          </label>
+        ) : null}
         {s.can.decide ? (
           <div className="flex gap-2">
             <Button className="flex-1" disabled={act.isPending} onClick={() => setSheet("reject")}>

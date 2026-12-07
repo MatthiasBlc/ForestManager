@@ -95,7 +95,10 @@ describe("cloche et centre de notifications (P17, F-NOT-1)", () => {
     server.use(
       http.get("/api/v1/spaces/:spaceId/members", () => HttpResponse.json({ data: [] })),
       http.get("/api/v1/spaces/:spaceId/transfer", () => HttpResponse.json({ transfer: null })),
-      http.get("/api/v1/spaces/:spaceId/invitations", () => HttpResponse.json({ data: [] }))
+      http.get("/api/v1/spaces/:spaceId/invitations", () => HttpResponse.json({ data: [] })),
+      http.get("/api/v1/spaces/:spaceId/recipes/editors", () =>
+        HttpResponse.json({ granted: [], grantedBy: [] })
+      )
     );
     const { user } = renderWithProviders(<App />, { route: "/notifications" });
 

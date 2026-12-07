@@ -1,11 +1,13 @@
 // E-MEMBRES : membres et roles, actions selon le role (D06, D53), invitations en attente.
 import type { Member, SpaceDetail, SpaceRole } from "@fm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
+import type { MemberExtension } from "../../app/registry.ts";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
 import { useUrlFlag } from "../../lib/use-url-flag.ts";
+import { WEB_MODULES } from "../../modules/index.ts";
 import { ActionMenu, type ActionItem } from "../../ui/action-menu.tsx";
 import { Button, IconButton } from "../../ui/button.tsx";
 import { Avatar, Badge, Skeleton } from "../../ui/display.tsx";
@@ -19,6 +21,11 @@ import { ROLE_LABELS } from "./roles.ts";
 import { TransferBanner } from "./transfer.tsx";
 
 type MemberAction = "promote" | "demote" | "exclude";
+
+// Apports des modules a E-MEMBRES [D235] : liste statique, donc ordre des hooks stable.
+const MEMBER_HOOKS = WEB_MODULES.flatMap((module) =>
+  module.useMemberActions ? [module.useMemberActions] : []
+);
 
 /** Actions possibles sur un membre pour l'acteur courant [D53]. */
 function actionsFor(
@@ -56,6 +63,10 @@ export function MembersPage({ space }: { space: SpaceDetail }) {
   const invitations = useQuery({ ...spaceInvitationsQuery(space.id), enabled: manage });
   const [inviteOpen, setInviteOpen] = useUrlFlag("invite", manage);
   const [excluding, setExcluding] = useState<Member | null>(null);
+  const selfId = me.data?.id ?? "";
+  const extensions = MEMBER_HOOKS.map((hook) => hook(space, selfId)).filter(
+    (extension): extension is MemberExtension => extension !== null
+  );
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["spaces", space.id] });
   const changeRole = useMutation({
@@ -83,8 +94,10 @@ export function MembersPage({ space }: { space: SpaceDetail }) {
       queryClient.invalidateQueries({ queryKey: spaceInvitationsQuery(space.id).queryKey }),
   });
 
-  const onAction = (member: Member, action: MemberAction) => {
-    if (action === "exclude") setExcluding(member);
+  const onAction = (member: Member, action: string) => {
+    const owner = extensions.find((e) => e.items(member).some((item) => item.id === action));
+    if (owner) owner.onSelect(member, action);
+    else if (action === "exclude") setExcluding(member);
     else
       changeRole.mutate({
         userId: member.user.id,
@@ -111,7 +124,14 @@ export function MembersPage({ space }: { space: SpaceDetail }) {
       {members.isPending ? <Skeleton kind="row" /> : null}
       <ul className="fm-stack">
         {members.data?.map((member) => {
-          const actions = actionsFor(space, member, me.data?.id ?? "");
+          const own = actionsFor(space, member, selfId);
+          const extra = extensions.flatMap((extension) => extension.items(member));
+          // Actions dangereuses (exclure) en dernier, apres un separateur.
+          const safe = [...own.filter((a) => !a.danger), ...extra];
+          const danger = own.filter((a) => a.danger);
+          const actions: (ActionItem | "-")[] =
+            safe.length > 0 && danger.length > 0 ? [...safe, "-", ...danger] : [...safe, ...danger];
+          const lines = extensions.flatMap((extension) => extension.lines(member));
           const role = ROLE_LABELS[member.role];
           return (
             <li
@@ -122,6 +142,9 @@ export function MembersPage({ space }: { space: SpaceDetail }) {
               <Avatar name={member.user.username} src={member.user.avatarUrl} size={40} />
               <span className="flex min-w-0 flex-1 flex-col">
                 <b>{member.user.username}</b>
+                {lines.map((line) => (
+                  <small key={line}>{line}</small>
+                ))}
                 <small className="text-ink-muted">{sinceFr(member.joinedAt)}</small>
               </span>
               <Badge tone={role.tone}>{role.label}</Badge>
@@ -169,6 +192,9 @@ export function MembersPage({ space }: { space: SpaceDetail }) {
       {manage ? (
         <InviteSheet space={space} open={inviteOpen} onClose={() => setInviteOpen(false)} />
       ) : null}
+      {extensions.map((extension, index) => (
+        <Fragment key={index}>{extension.element}</Fragment>
+      ))}
       <Sheet
         open={excluding !== null}
         onClose={() => setExcluding(null)}

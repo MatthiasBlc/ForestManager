@@ -3,6 +3,7 @@ import {
   ingredientSchema,
   listSchema,
   recipeComparisonSchema,
+  recipeEditorsSchema,
   recipeLeavePreviewSchema,
   recipeRevisionSchema,
   recipeSchema,
@@ -141,6 +142,14 @@ export function shareRequestsQuery(spaceId: string) {
     queryFn: async () =>
       (await api.get(`/spaces/${spaceId}/recipes/share-requests`, listSchema(shareRequestSchema)))
         .data,
+  });
+}
+
+/** Droit d'edition dans l'espace [D235] : donne par moi, recu par moi. */
+export function editorsQuery(spaceId: string) {
+  return queryOptions({
+    queryKey: [...recipesKey(spaceId), "editors"],
+    queryFn: () => api.get(`/spaces/${spaceId}/recipes/editors`, recipeEditorsSchema),
   });
 }
 
