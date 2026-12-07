@@ -105,7 +105,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [ ] Accueil par espace : realisation en TDD (6 etapes, fin de `6-Etude-Accueil.md`)
   - [x] Etape 1 : shared (`kinds`, `alwaysOn`), migration `20261207100000_space_home`, module `home`, E-MODULES, navigation et arrivee (2026-12-07)
   - [x] Etape 2 : API de l'accueil d'un espace (reglage, depart, quatre widgets limites a l'espace), matrice de permissions, temps reel
-  - [ ] Etape 3 : web (page, "Personnaliser l'accueil", "Proposer a tout l'espace", hors ligne)
+  - [x] Etape 3 : web (page, "Personnaliser l'accueil", "Proposer a tout l'espace", hors ligne) (2026-12-07)
   - [ ] Etape 4 : raccourcis (API puis web, liens d'ouverture)
   - [ ] Etape 5 : widgets neufs (En attente, Courses, Idees, Que cuisiner ?)
   - [ ] Etape 6 : E2E, revue dans Chrome, docs (Parcours, Permissions, Plan de tests)
