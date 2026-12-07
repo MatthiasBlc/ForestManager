@@ -106,9 +106,9 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
   - [x] Etape 1 : shared (`kinds`, `alwaysOn`), migration `20261207100000_space_home`, module `home`, E-MODULES, navigation et arrivee (2026-12-07)
   - [x] Etape 2 : API de l'accueil d'un espace (reglage, depart, quatre widgets limites a l'espace), matrice de permissions, temps reel
   - [x] Etape 3 : web (page, "Personnaliser l'accueil", "Proposer a tout l'espace", hors ligne) (2026-12-07)
-  - [ ] Etape 4 : raccourcis (API puis web, liens d'ouverture)
+  - [x] Etape 4 : raccourcis (API puis web, liens d'ouverture) (2026-12-07)
     - [x] API : registre, droits, tags, widget `home.shortcuts` (2026-12-07)
-    - [ ] Web : tuiles et pastilles, feuille de choix (retour, tags), liens `recipes?add=1` et `shopping?fromPlan=1`
+    - [x] Web : tuiles et pastilles, feuille de choix (retour, tags), liens `recipes?add=1` et `shopping?fromPlan=1` (2026-12-07)
   - [ ] Etape 5 : widgets neufs (En attente, Courses, Idees, Que cuisiner ?)
   - [ ] Etape 6 : E2E, revue dans Chrome, docs (Parcours, Permissions, Plan de tests)
 - [ ] Autre contenu du lot : a choisir parmi les idees ci-dessous (etude et decision pour chacune)
