@@ -21,9 +21,11 @@ export const mealPlanModule: WebModule = {
   searchGroups: MEAL_PLAN_SEARCH_GROUPS,
   actions: mealPlanActions,
   widgets: {
-    "meal-plan.upcoming": { title: "Prochains repas", Component: Upcoming },
+    "meal-plan.upcoming": { title: "Prochains repas", path: "meal-plan", Component: Upcoming },
     "meal-plan.most-cooked": {
       title: "Les plus cuisinées dans tes espaces",
+      spaceTitle: "Les plus cuisinées",
+      path: "meal-plan",
       Component: MostCooked,
     },
   },

@@ -38,7 +38,12 @@ export const recipesModule: WebModule = {
   useMemberActions: useRecipeMemberActions,
   actions: recipeActions,
   widgets: {
-    "recipes.recent": { title: "Récemment ajoutées dans tes espaces", Component: RecentRecipes },
+    "recipes.recent": {
+      title: "Récemment ajoutées dans tes espaces",
+      spaceTitle: "Récemment ajoutées",
+      path: "recipes",
+      Component: RecentRecipes,
+    },
   },
   // Tags de l'espace : moderateurs (recipes.tags.moderate) [D216].
   settingsLinks: (space) =>

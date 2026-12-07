@@ -86,9 +86,17 @@ export interface PaletteAction {
 }
 
 /** Widget d'accueil [D193] : donnees recues de `GET /me/home` (a valider par le widget). */
+/** Accueil qui affiche un widget : perso (tous ses espaces) ou d'un groupe [D236]. */
+export type HomeScope = "all" | "space";
+
 export interface WebWidget {
   title: string;
-  Component: ComponentType<{ data: Record<string, unknown> }>;
+  /** Titre dans l'accueil d'un groupe, sans "dans tes espaces" ; `title` sinon. */
+  spaceTitle?: string;
+  /** Page du module ouverte par l'en-tete dans un groupe, relative a /s/:spaceId [D236]. */
+  path?: string;
+  /** `scope` "space" : un seul espace, son nom n'est pas repete. */
+  Component: ComponentType<{ data: Record<string, unknown>; scope: HomeScope }>;
 }
 
 /**

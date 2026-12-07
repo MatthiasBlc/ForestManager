@@ -1,5 +1,5 @@
-// Handlers MSW d'une session connectee : /me, /spaces, /spaces/:id, /config, et
-// un module Recettes vide (page d'arrivee d'un espace).
+// Handlers MSW d'une session connectee : /me, /spaces, /spaces/:id, /config, un
+// accueil de groupe vide et un module Recettes vide (page d'arrivee d'un espace).
 import { errorBody, type Me, type SpaceDetail } from "@fm/shared";
 import { http, HttpResponse } from "msw";
 
@@ -47,6 +47,16 @@ export function mockSession({
     http.get("/api/v1/me/notifications/unread-count", () => HttpResponse.json({ count: 0 })),
     http.get("/api/v1/me/home", () =>
       HttpResponse.json({ widgets: [], available: [], custom: false })
+    ),
+    http.get("/api/v1/spaces/:spaceId/home", () =>
+      HttpResponse.json({
+        widgets: [],
+        available: [],
+        custom: false,
+        layout: { widgets: [], shortcuts: [] },
+        proposed: false,
+        matchesStart: true,
+      })
     )
   );
   mockEmptyRecipes();
