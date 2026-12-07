@@ -175,6 +175,9 @@ Un meme utilisateur est MEM, MOD ou OWN selon l'espace. "Auteur" se cumule avec 
 | Voir et regler son accueil de l'espace                   |  -  |  -  | Soi | Soi | Soi |  -  |  -  | D236   | Groupes seulement, si l'accueil est actif ; efface au depart de l'espace. |
 | Proposer ou retirer l'accueil de depart de tout l'espace |  -  |  -  |  -  |  -  | Oui |  -  |  -  | D236   | Suivi par les membres qui n'ont rien change.                              |
 
+- **Raccourcis** : un raccourci s'affiche et se propose selon le droit de ce qu'il ouvre, regle de l'espace comprise : "Nouvelle recette" et "Ajouter mes recettes" = creer une recette ; "Remplir la liste" = modifier la liste, Planning actif ; "Generer le planning" et "Profils" = gerer le planning ; "Inviter" = gerer les invitations ; Membres, Activite, Idees de repas et Reglages = les voir. Sans le droit, il est cache et revient quand le droit revient.
+- **Widgets** : chacun suit la lecture de son module ; "En attente pour moi" ne montre que ce que je tranche (suggestions et demandes de partage sur mes recettes ; sur celles d'un auteur parti, pour un moderateur ou l'OWNER de leur espace, P07).
+
 ## Notifications et activite
 
 | Action                                             | VIS | CON | MEM | MOD | OWN | ANC | ADM | Source   | Note |

@@ -102,7 +102,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
   - [x] Etape 3 : notifications (API et messages web) (2026-11-30)
   - [x] Etape 4 : web (E-MEMBRES, E-SUGGESTION, rappel de l'editeur) (2026-12-07)
   - [x] Etape 5 : E2E a deux comptes (parcours 22), docs (2026-12-07)
-- [ ] Accueil par espace : realisation en TDD (6 etapes, fin de `6-Etude-Accueil.md`)
+- [x] Accueil par espace : realisation en TDD (6 etapes, fin de `6-Etude-Accueil.md`) (2026-12-07)
   - [x] Etape 1 : shared (`kinds`, `alwaysOn`), migration `20261207100000_space_home`, module `home`, E-MODULES, navigation et arrivee (2026-12-07)
   - [x] Etape 2 : API de l'accueil d'un espace (reglage, depart, quatre widgets limites a l'espace), matrice de permissions, temps reel
   - [x] Etape 3 : web (page, "Personnaliser l'accueil", "Proposer a tout l'espace", hors ligne) (2026-12-07)
@@ -112,7 +112,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
   - [x] Etape 5 : widgets neufs (En attente, Courses, Idees, Que cuisiner ?) (2026-12-07)
     - [x] API : `shopping.list`, `meal-plan.ideas`, `recipes.pending` (fixe en tete), `recipes.what-to-cook` et sa route (2026-12-07)
     - [x] Web : widgets, compteur d'en-tete, "En attente" en tete (feuille de demande de partage), "Proposer une idee", "Une autre" (hors ligne) (2026-12-07)
-  - [ ] Etape 6 : E2E, revue dans Chrome, docs (Parcours, Permissions, Plan de tests)
+  - [x] Etape 6 : E2E (parcours 23, mobile et bureau), revue dans Chrome, docs (Parcours P20, Permissions, Plan de tests) (2026-12-07)
 - [ ] Autre contenu du lot : a choisir parmi les idees ci-dessous (etude et decision pour chacune)
 
 ## Releases suivantes (version a fixer a l'ouverture du lot)

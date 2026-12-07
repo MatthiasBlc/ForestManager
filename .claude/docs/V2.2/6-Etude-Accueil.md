@@ -65,7 +65,7 @@ Ouverte le 2026-11-30 pour `v2.4.0`. Choix tranches au selecteur le meme jour ; 
 3. Web : page, "Personnaliser l'accueil", "Proposer a tout l'espace", hors ligne.
 4. Raccourcis (API puis web, liens d'ouverture).
 5. Widgets neufs : En attente, Courses, Idees, Que cuisiner ?
-6. E2E (au moins les parcours 02 a 06 et 08 entrent dans un groupe : a revoir), revue dans Chrome, docs (Parcours, Permissions, Plan-Tests).
+6. E2E (au moins les parcours 02 a 06 et 08 entrent dans un groupe : a revoir), revue dans Chrome, docs (Parcours, Permissions, Plan-Tests). Fait : les parcours existants passaient deja (02 verifie l'arrivee sur l'accueil) ; parcours 23 ajoute (mobile et bureau) ; Parcours P20.
 
 Risque principal : l'etape 1 change l'ecran d'entree de tous les groupes, donc des tests web et E2E existants. Les etapes 1 a 3 se livrent seules si le lot doit etre coupe.
 
