@@ -319,6 +319,7 @@ jobs:
   # un echec ne casse pas la CI, le deploy est deja fait.
   registry-prune:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     needs: [deploy-preprod, deploy-prod]
     if: always() && (needs.deploy-preprod.result == 'success' || needs.deploy-prod.result == 'success')
     continue-on-error: true
