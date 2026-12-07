@@ -381,4 +381,10 @@ export const mealPlanModule: ApiModule = {
     "meal-plan.edit": (await readSettings(db, spaceId)).editRole,
   }),
   widgets: MEAL_PLAN_WIDGETS,
+  // Accueil d'un espace [D236] : generer et profils pour qui gere le planning [D58].
+  shortcuts: {
+    "meal-plan.generate": { kind: "action", order: 30, permission: "meal-plan.manage" },
+    "meal-plan.ideas": { kind: "page", order: 30, permission: "meal-plan.view" },
+    "meal-plan.profiles": { kind: "page", order: 31, permission: "meal-plan.manage" },
+  },
 };

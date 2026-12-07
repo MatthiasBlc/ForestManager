@@ -378,4 +378,29 @@ describe("synchro du catalogue", () => {
       /service "recipes.catalog" of module "films" must start with "films."/
     );
   });
+
+  it("refuse un raccourci mal prefixe ou a la permission inconnue [D236]", () => {
+    const films = (shortcuts: ApiModule["shortcuts"]): ApiModule => ({
+      code: "films",
+      catalog: { status: "COMING_SOON", sortOrder: 9 },
+      permissions: { "films.view": { minRole: "MEMBER" } },
+      shortcuts,
+    });
+    expect(() =>
+      createTestApp({
+        modules: [
+          ...MODULES,
+          films({ "recipes.add": { kind: "action", order: 1, permission: "films.view" } }),
+        ],
+      })
+    ).toThrow(/shortcut "recipes.add" of module "films" must start with "films."/);
+    expect(() =>
+      createTestApp({
+        modules: [
+          ...MODULES,
+          films({ "films.list": { kind: "page", order: 1, permission: "films.nope" } }),
+        ],
+      })
+    ).toThrow(/shortcut "films.list" uses unknown permission "films.nope"/);
+  });
 });

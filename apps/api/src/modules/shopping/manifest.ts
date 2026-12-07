@@ -234,4 +234,13 @@ export const shoppingModule: ApiModule = {
   roleOverrides: async (db, spaceId) => ({
     "shopping.edit": await readEditRole(db, spaceId),
   }),
+  // Accueil d'un espace [D236] : "Remplir la liste" lit le planning.
+  shortcuts: {
+    "shopping.from-plan": {
+      kind: "action",
+      order: 40,
+      permission: "shopping.edit",
+      requires: ["meal-plan"],
+    },
+  },
 };

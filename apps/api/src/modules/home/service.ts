@@ -6,8 +6,14 @@ import { spaceHomeLayoutSchema, type SpaceHomeLayout, type SpaceHomeResponse } f
 import type { Context } from "../../core/context.ts";
 import { Prisma } from "../../core/db/client.ts";
 import { assertKnownWidgets, defaultWidgets, loadWidgets } from "../../core/home/service.ts";
-import { AppError } from "../../core/http/errors.ts";
 import { activeSpaces } from "../../core/spaces/active-spaces.ts";
+import {
+  assertKnownShortcuts,
+  defaultShortcuts,
+  followMerges,
+  followTags,
+  resolveShortcuts,
+} from "./shortcuts.ts";
 
 /** Reglage stocke, ou null s'il est absent ou illisible (on retombe sur le depart). */
 function readLayout(value: unknown): SpaceHomeLayout | null {
@@ -15,23 +21,23 @@ function readLayout(value: unknown): SpaceHomeLayout | null {
   return parsed.success ? parsed.data : null;
 }
 
-function appDefault(ctx: Context): SpaceHomeLayout {
-  return { widgets: defaultWidgets(ctx, "space"), shortcuts: [] };
+/** Defaut de l'application ; Inviter en tete tant qu'on est seul dans l'espace. */
+function appDefault(ctx: Context, alone: boolean): SpaceHomeLayout {
+  return { widgets: defaultWidgets(ctx, "space"), shortcuts: defaultShortcuts(alone) };
 }
 
 function sameLayout(a: SpaceHomeLayout, b: SpaceHomeLayout): boolean {
   return JSON.stringify(a) === JSON.stringify(b);
 }
 
-/** Cles de widget inconnues, doublons et raccourcis non declares refuses. */
-function assertValidLayout(ctx: Context, layout: SpaceHomeLayout): void {
+/** Cles de widget inconnues, doublons et raccourcis inconnus refuses. */
+async function assertValidLayout(
+  ctx: Context,
+  spaceId: string,
+  layout: SpaceHomeLayout
+): Promise<void> {
   assertKnownWidgets(ctx, layout.widgets, "space", "layout.widgets");
-  // Aucun raccourci n'est encore declare (etape 4 de l'etude D236).
-  if (layout.shortcuts.length > 0) {
-    throw new AppError("VALIDATION_001", [
-      { location: "body", path: "layout.shortcuts", code: "custom", message: "unknown shortcut" },
-    ]);
-  }
+  await assertKnownShortcuts(ctx, spaceId, layout.shortcuts);
 }
 
 export async function getSpaceHome(
@@ -39,25 +45,52 @@ export async function getSpaceHome(
   spaceId: string,
   userId: string
 ): Promise<SpaceHomeResponse> {
-  const [space, membership, spaces] = await Promise.all([
-    ctx.db.space.findUniqueOrThrow({ where: { id: spaceId }, select: { homeLayout: true } }),
+  const [space, membership, members, spaces] = await Promise.all([
+    ctx.db.space.findUniqueOrThrow({
+      where: { id: spaceId },
+      select: { homeLayout: true, kind: true },
+    }),
     ctx.db.membership.findUniqueOrThrow({
       where: { spaceId_userId: { spaceId, userId } },
-      select: { homeLayout: true },
+      select: { homeLayout: true, role: true },
     }),
+    ctx.db.membership.count({ where: { spaceId, leftAt: null } }),
     activeSpaces(ctx, userId, spaceId),
   ]);
   const proposed = readLayout(space.homeLayout);
   const own = readLayout(membership.homeLayout);
-  const start = proposed ?? appDefault(ctx);
-  const layout = own ?? start;
-  const loaded = await loadWidgets(ctx, { userId, scope: "space", spaces }, layout.widgets);
+  const rawStart = proposed ?? appDefault(ctx, members <= 1);
+  const tags = await followTags(ctx, spaceId, [own ?? rawStart, rawStart]);
+  const start = followMerges(rawStart, tags);
+  const layout = own ? followMerges(own, tags) : start;
+  const [loaded, shortcuts] = await Promise.all([
+    loadWidgets(ctx, { userId, scope: "space", spaces }, layout.widgets),
+    resolveShortcuts(
+      ctx,
+      {
+        spaceId,
+        kind: space.kind,
+        role: membership.role,
+        modules: spaces[0]?.modules ?? new Set(),
+      },
+      layout.shortcuts,
+      tags
+    ),
+  ]);
+  // Le widget "Raccourcis" porte ceux qui s'affichent, comme les autres leurs donnees.
+  const widgets = loaded.widgets.map((widget) =>
+    widget.key === "home.shortcuts"
+      ? { ...widget, data: { shortcuts: shortcuts.shortcuts } }
+      : widget
+  );
   return {
     ...loaded,
+    widgets,
     custom: own !== null,
     layout,
     proposed: proposed !== null,
     matchesStart: sameLayout(layout, start),
+    ...shortcuts,
   };
 }
 
@@ -70,7 +103,7 @@ export async function saveSpaceHome(
   userId: string,
   layout: SpaceHomeLayout | null
 ): Promise<void> {
-  if (layout) assertValidLayout(ctx, layout);
+  if (layout) await assertValidLayout(ctx, spaceId, layout);
   await ctx.db.membership.update({
     where: { spaceId_userId: { spaceId, userId } },
     data: { homeLayout: toJson(layout) },
@@ -83,6 +116,6 @@ export async function saveSpaceHomeDefault(
   spaceId: string,
   layout: SpaceHomeLayout | null
 ): Promise<void> {
-  if (layout) assertValidLayout(ctx, layout);
+  if (layout) await assertValidLayout(ctx, spaceId, layout);
   await ctx.db.space.update({ where: { id: spaceId }, data: { homeLayout: toJson(layout) } });
 }

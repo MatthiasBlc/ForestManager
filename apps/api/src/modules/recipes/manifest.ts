@@ -67,6 +67,7 @@ import type { ApiModule } from "../../core/modules/registry.ts";
 import * as adaptation from "./adaptation.ts";
 import { recipeCatalog } from "./catalog.ts";
 import { recipeIngredients } from "./ingredients.ts";
+import { recipeTagRefs } from "./tag-refs.ts";
 import { provide } from "../services.ts";
 import { AppError } from "../../core/http/errors.ts";
 import { addableSql, authoredBySql, listRecipes } from "./list.ts";
@@ -716,6 +717,12 @@ export const recipesModule: ApiModule = {
   provides: {
     "recipes.catalog": provide("recipes.catalog", recipeCatalog),
     "recipes.ingredients": provide("recipes.ingredients", recipeIngredients),
+    "recipes.tags": provide("recipes.tags", recipeTagRefs),
   },
   widgets: RECIPE_WIDGETS,
+  // Accueil d'un espace [D236] : "Nouvelle recette" ouvre le choix d'ajout (D203).
+  shortcuts: {
+    "recipes.add": { kind: "action", order: 20, permission: "recipes.create" },
+    "recipes.add-mine": { kind: "action", order: 21, permission: "recipes.create" },
+  },
 };

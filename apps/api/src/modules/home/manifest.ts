@@ -50,4 +50,8 @@ export const homeModule: ApiModule = {
   kinds: ["GROUP"],
   permissions: HOME_PERMISSIONS,
   router: homeRouter,
+  widgets: {
+    // Raccourcis [D236] : se range comme un widget ; resolus a part (`getSpaceHome`).
+    "home.shortcuts": { scopes: { space: true }, order: 0, load: () => Promise.resolve({}) },
+  },
 };

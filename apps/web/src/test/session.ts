@@ -56,6 +56,8 @@ export function mockSession({
         layout: { widgets: [], shortcuts: [] },
         proposed: false,
         matchesStart: true,
+        shortcuts: [],
+        shortcutChoices: [],
       })
     )
   );

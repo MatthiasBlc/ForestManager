@@ -40,6 +40,9 @@ const data = (body: SpaceHomeResponse, key: string) =>
   body.widgets.find((w) => w.key === key)?.data;
 const layout = (widgets: string[]) => ({ layout: { widgets, shortcuts: [] } });
 
+/** Widgets du defaut de l'application, modules Recettes et Planning actifs. */
+const START = ["home.shortcuts", "meal-plan.upcoming", "recipes.recent"];
+
 function day(days: number): Date {
   const date = new Date();
   date.setUTCHours(0, 0, 0, 0);
@@ -68,16 +71,21 @@ describe("GET /spaces/:id/home", () => {
     const { space, ownerClient } = await famille();
     const body = await spaceHome(ownerClient, space.id);
     expect(body.available).toEqual([
+      { key: "home.shortcuts", default: true },
       { key: "meal-plan.upcoming", default: true },
       { key: "meal-plan.most-cooked", default: false },
       { key: "recipes.recent", default: true },
       { key: "core.activity", default: false },
     ]);
-    expect(keys(body)).toEqual(["meal-plan.upcoming", "recipes.recent"]);
+    expect(keys(body)).toEqual(START);
     expect(body).toMatchObject({ custom: false, proposed: false, matchesStart: true });
     expect(body.layout).toEqual({
-      widgets: ["meal-plan.upcoming", "recipes.recent"],
-      shortcuts: [],
+      widgets: START,
+      shortcuts: [
+        { kind: "action", id: "recipes.add" },
+        { kind: "action", id: "shopping.from-plan" },
+        { kind: "action", id: "meal-plan.generate" },
+      ],
     });
   });
 
@@ -127,7 +135,11 @@ describe("GET /spaces/:id/home", () => {
     );
     await grantModule(space.id, "meal-plan", false);
     const off = await spaceHome(ownerClient, space.id);
-    expect(off.available.map((w) => w.key)).toEqual(["recipes.recent", "core.activity"]);
+    expect(off.available.map((w) => w.key)).toEqual([
+      "home.shortcuts",
+      "recipes.recent",
+      "core.activity",
+    ]);
     expect(keys(off)).toEqual(["recipes.recent"]);
     // Le reglage garde le widget cache.
     expect(off.layout.widgets).toEqual(["recipes.recent", "meal-plan.most-cooked"]);
@@ -171,24 +183,12 @@ describe("PUT /spaces/:id/home", () => {
     const mine = await spaceHome(memberClient, space.id);
     expect(mine).toMatchObject({ custom: true, matchesStart: false });
     // Le reglage est a chacun.
-    expect(keys(await spaceHome(ownerClient, space.id))).toEqual([
-      "meal-plan.upcoming",
-      "recipes.recent",
-    ]);
+    expect(keys(await spaceHome(ownerClient, space.id))).toEqual(START);
 
     await memberClient.put(`/spaces/${space.id}/home`, { layout: null });
     const reset = await spaceHome(memberClient, space.id);
     expect(reset.custom).toBe(false);
-    expect(keys(reset)).toEqual(["meal-plan.upcoming", "recipes.recent"]);
-  });
-
-  it("refuse les raccourcis tant qu'aucun n'est declare", async () => {
-    const { space, memberClient } = await famille();
-    const res = await memberClient.put(`/spaces/${space.id}/home`, {
-      layout: { widgets: [], shortcuts: [{ kind: "page", id: "core.members" }] },
-    });
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe("VALIDATION_001");
+    expect(keys(reset)).toEqual(START);
   });
 
   it("quitter l'espace ou supprimer son compte efface le reglage", async () => {
@@ -243,7 +243,7 @@ describe("PUT /spaces/:id/home/default", () => {
     ).toBe(204);
     const app_ = await spaceHome(memberClient, space.id);
     expect(app_).toMatchObject({ proposed: false });
-    expect(keys(app_)).toEqual(["meal-plan.upcoming", "recipes.recent"]);
+    expect(keys(app_)).toEqual(START);
   });
 
   it("un accueil identique au depart le suit", async () => {
@@ -278,6 +278,187 @@ describe("PUT /spaces/:id/home/default", () => {
     await vi.waitFor(() => {
       expect(events).toEqual([{ type: "invalidate", spaceId: space.id, module: "home" }]);
     });
+  });
+});
+
+describe("raccourcis de l'accueil d'un espace", () => {
+  const action = (id: string) => ({ kind: "action", id }) as const;
+  const page = (id: string) => ({ kind: "page", id }) as const;
+  const tag = (tagId: string) => ({ kind: "tag", tagId }) as const;
+  const save = (client: Client, spaceId: string, shortcuts: unknown[]) =>
+    client.put(`/spaces/${spaceId}/home`, { layout: { widgets: START, shortcuts } });
+
+  it("par defaut : Nouvelle recette, Remplir la liste, Generer le planning, selon les droits et les modules", async () => {
+    const { space, ownerClient, memberClient } = await famille();
+    // Courses eteint : "Remplir la liste" attend son module.
+    expect((await spaceHome(ownerClient, space.id)).shortcuts).toEqual([
+      action("recipes.add"),
+      action("meal-plan.generate"),
+    ]);
+    // Generer le planning : moderateurs et OWNER [D58].
+    expect((await spaceHome(memberClient, space.id)).shortcuts).toEqual([action("recipes.add")]);
+
+    await grantModule(space.id, "shopping");
+    expect((await spaceHome(memberClient, space.id)).shortcuts).toEqual([
+      action("recipes.add"),
+      action("shopping.from-plan"),
+    ]);
+    // "Remplir la liste" demande aussi le Planning.
+    await grantModule(space.id, "meal-plan", false);
+    expect((await spaceHome(memberClient, space.id)).shortcuts).toEqual([action("recipes.add")]);
+  });
+
+  it("suit le role minimal regle par l'espace (Courses)", async () => {
+    const { space, ownerClient, memberClient } = await famille();
+    await grantModule(space.id, "shopping");
+    const res = await ownerClient.put(`/spaces/${space.id}/shopping/settings`, {
+      editRole: "MODERATOR",
+    });
+    expect(res.status).toBe(200);
+    expect((await spaceHome(memberClient, space.id)).shortcuts).toEqual([action("recipes.add")]);
+  });
+
+  it("Inviter s'ajoute au defaut tant qu'on est seul dans l'espace", async () => {
+    const owner = await createUser();
+    const space = await createSpace(owner.id, { name: "Colloc" });
+    const client = await loginAs(owner, app);
+    const alone = await spaceHome(client, space.id);
+    expect(alone.layout.shortcuts[0]).toEqual(action("core.invite"));
+    expect(alone.shortcuts).toEqual([action("core.invite"), action("recipes.add")]);
+
+    await addMember(space.id, (await createUser()).id);
+    const two = await spaceHome(client, space.id);
+    expect(two.shortcuts).toEqual([action("recipes.add")]);
+    expect(two.matchesStart).toBe(true);
+  });
+
+  it("choix possibles : actions et pages permises, dans l'ordre du registre", async () => {
+    const { space, ownerClient, memberClient } = await famille();
+    await grantModule(space.id, "shopping");
+    expect((await spaceHome(ownerClient, space.id)).shortcutChoices).toEqual([
+      action("core.invite"),
+      action("recipes.add"),
+      action("recipes.add-mine"),
+      action("meal-plan.generate"),
+      action("shopping.from-plan"),
+      page("core.members"),
+      page("core.activity"),
+      page("meal-plan.ideas"),
+      page("meal-plan.profiles"),
+      page("core.settings"),
+    ]);
+    expect((await spaceHome(memberClient, space.id)).shortcutChoices).toEqual([
+      action("recipes.add"),
+      action("recipes.add-mine"),
+      action("shopping.from-plan"),
+      page("core.members"),
+      page("core.activity"),
+      page("meal-plan.ideas"),
+      page("core.settings"),
+    ]);
+  });
+
+  it("enregistre ses raccourcis dans l'ordre ; un raccourci sans droit est garde mais cache", async () => {
+    const { space, memberClient } = await famille();
+    const chosen = [page("core.activity"), action("meal-plan.generate"), action("recipes.add")];
+    const res = await save(memberClient, space.id, chosen);
+    expect(res.status).toBe(200);
+    const body = spaceHomeResponseSchema.parse(res.body);
+    expect(body.layout.shortcuts).toEqual(chosen);
+    expect(body.shortcuts).toEqual([page("core.activity"), action("recipes.add")]);
+  });
+
+  it("refuse un raccourci inconnu, d'un autre genre, en double, ou plus de 8", async () => {
+    const { space, memberClient } = await famille();
+    const nine = Array.from({ length: 9 }, () => page("core.members"));
+    for (const shortcuts of [
+      [action("recipes.nope")],
+      [page("recipes.add")],
+      [action("core.members")],
+      [action("recipes.add"), action("recipes.add")],
+      [tag("00000000-0000-4000-8000-000000000000")],
+      nine,
+    ]) {
+      const res = await save(memberClient, space.id, shortcuts);
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe("VALIDATION_001");
+    }
+  });
+
+  it("tags : de l'espace ou globaux ; un tag supprime se cache puis revient, un tag fusionne suit sa cible", async () => {
+    const { space, owner, ownerClient } = await famille();
+    const other = await createSpace(owner.id, { name: "Autre" });
+    const rapide = await db.tag.create({
+      data: { scope: "SPACE", spaceId: space.id, name: "Rapide", slug: "rapide" },
+    });
+    const vite = await db.tag.create({
+      data: { scope: "SPACE", spaceId: space.id, name: "Vite", slug: "vite" },
+    });
+    const hiver = await db.tag.create({
+      data: {
+        scope: "GLOBAL",
+        name: "winter",
+        slug: "winter",
+        translations: { create: { locale: "fr", name: "Hiver" } },
+      },
+    });
+    const ailleurs = await db.tag.create({
+      data: { scope: "SPACE", spaceId: other.id, name: "Ailleurs", slug: "ailleurs" },
+    });
+
+    expect((await save(ownerClient, space.id, [tag(ailleurs.id)])).status).toBe(400);
+    const saved = await save(ownerClient, space.id, [tag(rapide.id), tag(hiver.id), tag(vite.id)]);
+    expect(saved.status).toBe(200);
+    expect(spaceHomeResponseSchema.parse(saved.body).shortcuts).toEqual([
+      { kind: "tag", tagId: rapide.id, name: "Rapide" },
+      { kind: "tag", tagId: hiver.id, name: "Hiver" },
+      { kind: "tag", tagId: vite.id, name: "Vite" },
+    ]);
+
+    // Supprime : cache, garde dans le reglage, et revient s'il est restaure.
+    await db.tag.update({ where: { id: hiver.id }, data: { deletedAt: new Date() } });
+    const hidden = await spaceHome(ownerClient, space.id);
+    expect(hidden.shortcuts.map((s) => (s.kind === "tag" ? s.name : s.id))).toEqual([
+      "Rapide",
+      "Vite",
+    ]);
+    expect(hidden.layout.shortcuts).toHaveLength(3);
+    // Le reglage qui le garde s'enregistre encore.
+    expect((await save(ownerClient, space.id, hidden.layout.shortcuts)).status).toBe(200);
+    await db.tag.update({ where: { id: hiver.id }, data: { deletedAt: null } });
+    expect((await spaceHome(ownerClient, space.id)).shortcuts).toHaveLength(3);
+
+    // Fusion de Vite dans Rapide : un seul raccourci, celui de la cible, y compris
+    // dans le reglage rendu (la feuille de choix le retire ainsi en une fois).
+    await db.tag.update({ where: { id: vite.id }, data: { mergedIntoId: rapide.id } });
+    const merged = await spaceHome(ownerClient, space.id);
+    expect(merged.shortcuts).toEqual([
+      { kind: "tag", tagId: rapide.id, name: "Rapide" },
+      { kind: "tag", tagId: hiver.id, name: "Hiver" },
+    ]);
+    expect(merged.layout.shortcuts).toEqual([tag(rapide.id), tag(hiver.id)]);
+    // Le widget porte les raccourcis affiches.
+    expect(data(merged, "home.shortcuts")).toEqual({ shortcuts: merged.shortcuts });
+
+    // Recettes eteint : plus de tags.
+    await grantModule(space.id, "recipes", false);
+    expect((await spaceHome(ownerClient, space.id)).shortcuts).toEqual([]);
+  });
+
+  it("le depart propose porte ses raccourcis", async () => {
+    const { space, ownerClient, memberClient } = await famille();
+    const shortcuts = [page("core.members"), action("recipes.add")];
+    const res = await ownerClient.put(`/spaces/${space.id}/home/default`, {
+      layout: { widgets: START, shortcuts },
+    });
+    expect(res.status).toBe(204);
+    const follower = await spaceHome(memberClient, space.id);
+    expect(follower.layout.shortcuts).toEqual(shortcuts);
+    expect(follower.shortcuts).toEqual(shortcuts);
+    const bad = await ownerClient.put(`/spaces/${space.id}/home/default`, {
+      layout: { widgets: START, shortcuts: [action("recipes.nope")] },
+    });
+    expect(bad.status).toBe(400);
   });
 });
 

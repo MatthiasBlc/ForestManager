@@ -115,6 +115,8 @@ function spaceHomeServer(space: SpaceDetail, initial: Partial<State> = {}) {
       layout,
       proposed: state.proposed !== null,
       matchesStart: JSON.stringify(layout) === JSON.stringify(start),
+      shortcuts: [],
+      shortcutChoices: [],
     };
   };
   server.use(
@@ -191,6 +193,8 @@ describe("accueil d'un groupe (D236)", () => {
           layout: { widgets: ["recipes.recent"], shortcuts: [] },
           proposed: false,
           matchesStart: true,
+          shortcuts: [],
+          shortcutChoices: [],
         })
       )
     );

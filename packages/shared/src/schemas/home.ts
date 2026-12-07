@@ -42,6 +42,14 @@ export type HomeShortcut = z.infer<typeof homeShortcutSchema>;
 
 export const MAX_HOME_SHORTCUTS = 8;
 
+/** Raccourci affiche : action ou page (libelle, icone et lien cote web), ou tag avec son nom. */
+export const homeShortcutViewSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("action"), id: homeWidgetKeySchema }),
+  z.object({ kind: z.literal("page"), id: homeWidgetKeySchema }),
+  z.object({ kind: z.literal("tag"), tagId: uuidSchema, name: z.string() }),
+]);
+export type HomeShortcutView = z.infer<typeof homeShortcutViewSchema>;
+
 /** Reglage d'un accueil d'espace : widgets dans l'ordre, raccourcis dans l'ordre. */
 export const spaceHomeLayoutSchema = z.object({
   widgets: z.array(homeWidgetKeySchema).max(20),
@@ -62,8 +70,18 @@ export const spaceHomeResponseSchema = homeResponseSchema.extend({
   proposed: z.boolean(),
   /** Vrai si l'accueil affiche est celui de depart ("Proposer a tout l'espace" inutile). */
   matchesStart: z.boolean(),
+  /**
+   * Raccourcis du reglage qui s'affichent, dans l'ordre : sans droit, module eteint ou
+   * tag supprime, ils sont caches (et gardes dans `layout`) ; un tag fusionne suit sa cible.
+   */
+  shortcuts: z.array(homeShortcutViewSchema),
+  /** Actions et pages que le lecteur peut ajouter ici, ordre du registre (les tags a part). */
+  shortcutChoices: z.array(z.object({ kind: z.enum(["action", "page"]), id: homeWidgetKeySchema })),
 });
 export type SpaceHomeResponse = z.infer<typeof spaceHomeResponseSchema>;
+
+/** `home.shortcuts` : raccourcis qui s'affichent, dans l'ordre [D236]. */
+export const shortcutsWidgetSchema = z.object({ shortcuts: z.array(homeShortcutViewSchema) });
 
 // --- Donnees des widgets V2.0 ---
 

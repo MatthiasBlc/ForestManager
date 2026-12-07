@@ -23,3 +23,17 @@ export interface ApiWidget {
   order: number;
   load: (ctx: Context, input: WidgetInput) => Promise<Record<string, unknown>>;
 }
+
+/**
+ * Raccourci d'un accueil d'espace [D236] : action ou page, cle `<code>.<nom>` (`core.*`
+ * pour le socle). Le web n'a que libelle, icone et lien, par cle ; l'API dit qui le voit.
+ */
+export interface ApiShortcut {
+  kind: "action" | "page";
+  /** Rang dans les choix, actions puis pages. */
+  order: number;
+  /** Permission du module qui le declare (role regle par l'espace compris), ou du socle. */
+  permission: string;
+  /** Autres modules a activer dans l'espace (Remplir la liste : Planning). */
+  requires?: readonly string[];
+}
