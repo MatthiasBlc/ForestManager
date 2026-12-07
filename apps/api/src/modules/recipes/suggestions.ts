@@ -25,7 +25,7 @@ import { invalid, linksOf, resolveContent, snapshotOf } from "./content.ts";
 import { giveEditGrant, grantableSpace } from "./editors.ts";
 import { contentOf, snapshotAt, snapshotSchema, type Snapshot } from "./revisions.ts";
 import { editorGranted, suggestionClosed, suggestionCreated, suggestionDecided } from "./events.ts";
-import { decision } from "./sharing.ts";
+import { decision, inboxWhere, type InboxScope } from "./sharing.ts";
 import {
   createRecipe,
   findVisible,
@@ -260,18 +260,21 @@ export async function listRecipeSuggestions(
  * Bandeau [D166] : suggestions que l'utilisateur tranche. Espace perso : toutes
  * celles de ses recettes ; groupe : celles des recettes nees dans cet espace.
  */
+/**
+ * Suggestions a trancher par l'acteur. `personal` : sur ses recettes (espace perso) ;
+ * `home` : recettes nees dans l'espace (bandeaux) ; `concerning` : aussi celles faites
+ * depuis l'espace (En attente de l'accueil d'un groupe, D236).
+ */
 export async function listSuggestionsToDecide(
   ctx: Context,
   actor: RecipeActor,
-  personal: boolean
+  scope: InboxScope
 ): Promise<SuggestionSummary[]> {
   const rows = await ctx.db.recipeSuggestion.findMany({
     where: {
       status: "PENDING",
-      recipe: {
-        deletedAt: null,
-        ...(personal ? { authorId: actor.userId } : { homeSpaceId: actor.spaceId }),
-      },
+      recipe: { deletedAt: null },
+      ...inboxWhere(scope, actor, { spaceId: actor.spaceId }),
     },
     orderBy: { createdAt: "asc" },
     select: suggestionSelect,

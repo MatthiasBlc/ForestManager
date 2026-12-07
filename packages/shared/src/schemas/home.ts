@@ -8,6 +8,7 @@ import { z } from "zod";
 import { activityEventSchema } from "../notifications/index.ts";
 import { uuidSchema } from "./common.ts";
 import { planDateSchema } from "./meal-plan.ts";
+import { shareRequestSchema, suggestionSummarySchema } from "./recipes.ts";
 
 export const homeWidgetKeySchema = z.string().regex(/^[a-z][a-z-]*\.[a-z][a-z-]*$/);
 
@@ -131,4 +132,34 @@ export const mostCookedWidgetSchema = z.object({
   recipes: z.array(
     z.object({ ...spaceRef, id: uuidSchema, title: z.string(), count: z.number().int() })
   ),
+});
+
+// --- Widgets d'un accueil d'espace [D236] ---
+
+/** `shopping.list` : reste a acheter, par section dans l'ordre de la liste ("Autres" = null, en fin). */
+export const shoppingListWidgetSchema = z.object({
+  toBuy: z.number().int(),
+  sections: z.array(
+    z.object({ id: uuidSchema.nullable(), name: z.string().nullable(), count: z.number().int() })
+  ),
+});
+
+/** `meal-plan.ideas` : les dernieres idees de repas de l'espace. */
+export const mealIdeasWidgetSchema = z.object({
+  ideas: z.array(
+    z.object({
+      id: uuidSchema,
+      name: z.string(),
+      author: z.object({ id: uuidSchema, username: z.string() }).nullable(),
+    })
+  ),
+});
+
+/**
+ * `recipes.pending` : fixe en tete, absent quand vide. Suggestions et demandes de
+ * partage que le lecteur tranche, nees dans l'espace ou qui en viennent.
+ */
+export const pendingWidgetSchema = z.object({
+  suggestions: z.array(suggestionSummarySchema),
+  shareRequests: z.array(shareRequestSchema),
 });

@@ -72,6 +72,7 @@ function registry(ctx: Context, scope: HomeScope): Registered[] {
     .sort((a, b) => a.widget.order - b.widget.order);
 }
 
+/** Widgets de cet accueil ou leur module est actif dans au moins un espace. */
 function usable(ctx: Context, spaces: readonly ActiveSpace[], scope: HomeScope): Entry[] {
   return registry(ctx, scope)
     .map((entry) => ({
@@ -88,7 +89,7 @@ function usable(ctx: Context, spaces: readonly ActiveSpace[], scope: HomeScope):
 /** Widgets choisis par defaut dans cet accueil, modules inactifs compris. */
 export function defaultWidgets(ctx: Context, scope: HomeScope): string[] {
   return registry(ctx, scope)
-    .filter((entry) => entry.default)
+    .filter((entry) => entry.default && !entry.widget.pinned)
     .map((entry) => entry.key);
 }
 
@@ -99,7 +100,11 @@ export function assertKnownWidgets(
   scope: HomeScope = "all",
   path = "homeWidgets"
 ): void {
-  const known = new Set(registry(ctx, scope).map((entry) => entry.key));
+  const known = new Set(
+    registry(ctx, scope)
+      .filter((entry) => !entry.widget.pinned)
+      .map((entry) => entry.key)
+  );
   const unknown = keys.filter((key) => !known.has(key));
   if (unknown.length > 0 || new Set(keys).size !== keys.length) {
     throw new AppError("VALIDATION_001", [
@@ -109,20 +114,25 @@ export function assertKnownWidgets(
 }
 
 /**
- * Widgets d'un accueil avec leurs donnees : `chosen` dans l'ordre (cles inconnues
- * ou indisponibles ignorees), null = defaut de cet accueil.
+ * Widgets d'un accueil avec leurs donnees : les fixes en tete (s'ils ont quelque
+ * chose), puis `chosen` dans l'ordre (cles inconnues ou indisponibles ignorees),
+ * null = defaut de cet accueil.
  */
 export async function loadWidgets(
   ctx: Context,
   input: { userId: string; scope: HomeScope; spaces: readonly ActiveSpace[] },
   chosen: readonly string[] | null
 ): Promise<Omit<HomeResponse, "custom">> {
-  const entries = usable(ctx, input.spaces, input.scope);
+  const all = usable(ctx, input.spaces, input.scope);
+  const entries = all.filter((entry) => !entry.widget.pinned);
   const byKey = new Map(entries.map((entry) => [entry.key, entry]));
-  const shown = chosen
-    ? chosen.flatMap((key) => byKey.get(key) ?? [])
-    : entries.filter((entry) => entry.default);
-  const widgets = await Promise.all(
+  const shown = [
+    ...all.filter((entry) => entry.widget.pinned),
+    ...(chosen
+      ? chosen.flatMap((key) => byKey.get(key) ?? [])
+      : entries.filter((entry) => entry.default)),
+  ];
+  const loaded = await Promise.all(
     shown.map(async (entry) => ({
       key: entry.key,
       data: await entry.widget.load(ctx, {
@@ -133,7 +143,7 @@ export async function loadWidgets(
     }))
   );
   return {
-    widgets,
+    widgets: loaded.flatMap(({ key, data }) => (data ? [{ key, data }] : [])),
     available: entries.map((entry) => ({ key: entry.key, default: entry.default })),
   };
 }

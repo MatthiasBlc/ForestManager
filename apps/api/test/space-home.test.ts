@@ -2,8 +2,12 @@
 // propose par l'OWNER, widgets limites a l'espace, droits et temps reel.
 import {
   activityWidgetSchema,
+  mealIdeasWidgetSchema,
   modulePermissionDefinition,
+  pendingWidgetSchema,
   recentRecipesWidgetSchema,
+  shoppingListWidgetSchema,
+  whatToCookSchema,
   spaceHomeResponseSchema,
   upcomingMealsWidgetSchema,
   type RealtimeEvent,
@@ -17,7 +21,7 @@ import { HOME_PERMISSIONS } from "../src/modules/home/permissions.ts";
 import { createTestApp, loginAs, type Client } from "./helpers/app.ts";
 import { db } from "./helpers/db.ts";
 import { addMember, createSpace, createUser, grantModule } from "./helpers/factories.ts";
-import { createRecipe } from "./helpers/recipes.ts";
+import { createRecipe, recipeBody } from "./helpers/recipes.ts";
 import {
   ACTORS,
   allowedFor,
@@ -75,12 +79,15 @@ describe("GET /spaces/:id/home", () => {
       { key: "meal-plan.upcoming", default: true },
       { key: "meal-plan.most-cooked", default: false },
       { key: "recipes.recent", default: true },
+      { key: "meal-plan.ideas", default: false },
+      { key: "recipes.what-to-cook", default: false },
       { key: "core.activity", default: false },
     ]);
     expect(keys(body)).toEqual(START);
     expect(body).toMatchObject({ custom: false, proposed: false, matchesStart: true });
+    // Le reglage de depart garde les widgets des modules eteints (Courses), caches.
     expect(body.layout).toEqual({
-      widgets: START,
+      widgets: ["home.shortcuts", "meal-plan.upcoming", "shopping.list", "recipes.recent"],
       shortcuts: [
         { kind: "action", id: "recipes.add" },
         { kind: "action", id: "shopping.from-plan" },
@@ -138,6 +145,7 @@ describe("GET /spaces/:id/home", () => {
     expect(off.available.map((w) => w.key)).toEqual([
       "home.shortcuts",
       "recipes.recent",
+      "recipes.what-to-cook",
       "core.activity",
     ]);
     expect(keys(off)).toEqual(["recipes.recent"]);
@@ -465,6 +473,209 @@ describe("raccourcis de l'accueil d'un espace", () => {
 // --- Matrice B2 (Reference/Permissions.md) ---
 
 type Key = keyof typeof HOME_PERMISSIONS;
+
+describe("widgets neufs de l'accueil d'un espace", () => {
+  it("avec Courses, le depart compte la liste de courses apres les prochains repas", async () => {
+    const { space, ownerClient } = await famille();
+    await grantModule(space.id, "shopping");
+    const body = await spaceHome(ownerClient, space.id);
+    expect(body.available.filter((w) => w.default).map((w) => w.key)).toEqual([
+      "home.shortcuts",
+      "meal-plan.upcoming",
+      "shopping.list",
+      "recipes.recent",
+    ]);
+    expect(keys(body)).toEqual([
+      "home.shortcuts",
+      "meal-plan.upcoming",
+      "shopping.list",
+      "recipes.recent",
+    ]);
+  });
+
+  it("liste de courses : restes a acheter par section, dans l'ordre de la liste, Autres en dernier", async () => {
+    const { space, ownerClient } = await famille();
+    await grantModule(space.id, "shopping");
+    const [marche, pharmacie, vide] = await Promise.all(
+      ["Marche", "Pharmacie", "Ikea"].map((name, i) =>
+        db.shoppingSection.create({ data: { spaceId: space.id, name, sortOrder: 1000 + i } })
+      )
+    );
+    if (!marche || !pharmacie || !vide) throw new Error("sections");
+    const item = (label: string, sectionId: string | null, checked = false) => ({
+      spaceId: space.id,
+      sectionId,
+      label,
+      productKey: `label:${label}`,
+      checkedAt: checked ? new Date() : null,
+    });
+    await db.shoppingItem.createMany({
+      data: [
+        item("Pansements", pharmacie.id),
+        item("Poireaux", marche.id),
+        item("Fraises", marche.id),
+        item("Radis", marche.id, true),
+        item("Eponge", null),
+      ],
+    });
+    await ownerClient.put(`/spaces/${space.id}/home`, layout(["shopping.list"]));
+    const list = shoppingListWidgetSchema.parse(
+      data(await spaceHome(ownerClient, space.id), "shopping.list")
+    );
+    expect(list).toEqual({
+      toBuy: 4,
+      sections: [
+        { id: marche.id, name: "Marche", count: 2 },
+        { id: pharmacie.id, name: "Pharmacie", count: 1 },
+        { id: null, name: null, count: 1 },
+      ],
+    });
+
+    await db.shoppingItem.updateMany({
+      where: { spaceId: space.id },
+      data: { checkedAt: new Date() },
+    });
+    expect(
+      shoppingListWidgetSchema.parse(data(await spaceHome(ownerClient, space.id), "shopping.list"))
+    ).toEqual({ toBuy: 0, sections: [] });
+  });
+
+  it("idees de repas : les 3 dernieres de l'espace, avec leur auteur", async () => {
+    const { space, owner, member, ownerClient } = await famille();
+    const amis = await createSpace(owner.id, { name: "Amis" });
+    const at = (minutes: number) => new Date(Date.now() - (60 - minutes) * 60_000);
+    await db.mealIdea.createMany({
+      data: [
+        { spaceId: space.id, name: "Raclette", createdById: owner.id, createdAt: at(1) },
+        { spaceId: space.id, name: "Dahl", createdById: member.id, createdAt: at(2) },
+        { spaceId: space.id, name: "Tacos", createdById: null, createdAt: at(3) },
+        { spaceId: space.id, name: "Retiree", createdAt: at(4), deletedAt: new Date() },
+        { spaceId: space.id, name: "Fondue", createdById: owner.id, createdAt: at(5) },
+        { spaceId: amis.id, name: "Ailleurs", createdById: owner.id, createdAt: at(6) },
+      ],
+    });
+    await ownerClient.put(`/spaces/${space.id}/home`, layout(["meal-plan.ideas"]));
+    const ideas = mealIdeasWidgetSchema.parse(
+      data(await spaceHome(ownerClient, space.id), "meal-plan.ideas")
+    );
+    expect(ideas.ideas.map((idea) => [idea.name, idea.author?.username ?? null])).toEqual([
+      ["Fondue", owner.username],
+      ["Tacos", null],
+      ["Dahl", member.username],
+    ]);
+  });
+
+  it("Que cuisiner ? : requete a part, une recette de l'espace au hasard hors bases, sans celles deja vues, puis recommence", async () => {
+    const { space, owner, ownerClient, memberClient } = await famille();
+    await ownerClient.put(`/spaces/${space.id}/home`, layout(["recipes.what-to-cook"]));
+    expect(data(await spaceHome(ownerClient, space.id), "recipes.what-to-cook")).toEqual({});
+
+    const url = `/spaces/${space.id}/recipes/what-to-cook`;
+    expect((await memberClient.get(url)).body).toEqual({ recipe: null, restarted: false });
+
+    const dahl = await createRecipe(ownerClient, space.id, { title: "Dahl" });
+    const tarte = await createRecipe(ownerClient, space.id, { title: "Tarte" });
+    await createRecipe(ownerClient, space.id, { title: "Pate", isBase: true });
+    await createRecipe(ownerClient, owner.personalSpaceId, { title: "Perso" });
+    const pick = async (exclude: string[] = []) => {
+      const res = await memberClient.get(
+        exclude.length ? `${url}?exclude=${exclude.join(",")}` : url
+      );
+      expect(res.status).toBe(200);
+      return whatToCookSchema.parse(res.body);
+    };
+
+    const first = await pick();
+    expect(["Dahl", "Tarte"]).toContain(first.recipe?.title);
+    expect(first.restarted).toBe(false);
+    expect((await pick([dahl.id])).recipe).toMatchObject({ id: tarte.id, title: "Tarte" });
+    // Toutes vues : on recommence.
+    const again = await pick([dahl.id, tarte.id]);
+    expect([dahl.id, tarte.id]).toContain(again.recipe?.id);
+    expect(again.restarted).toBe(true);
+
+    const bad = await memberClient.get(`${url}?exclude=pas-un-uuid`);
+    expect(bad.status).toBe(400);
+    expect(bad.body.error.code).toBe("VALIDATION_001");
+  });
+
+  describe("En attente pour moi", () => {
+    /** Foyer et Amis : Lea OWNER, Matthias membre ; Paul membre d'Amis. */
+    async function foyer() {
+      const lea = await createUser();
+      const matthias = await createUser();
+      const space = await createSpace(lea.id, { name: "Foyer" });
+      await addMember(space.id, matthias.id);
+      const amis = await createSpace(lea.id, { name: "Amis" });
+      await addMember(amis.id, matthias.id);
+      const paul = await createUser();
+      await addMember(amis.id, paul.id);
+      return {
+        lea,
+        space,
+        amis,
+        asLea: await loginAs(lea, app),
+        asMatthias: await loginAs(matthias, app),
+        asPaul: await loginAs(paul, app),
+      };
+    }
+    const pending = (body: SpaceHomeResponse) => {
+      const found = data(body, "recipes.pending");
+      return found ? pendingWidgetSchema.parse(found) : null;
+    };
+    const suggest = async (client: Client, spaceId: string, recipeId: string, title: string) => {
+      const res = await client.post(`/spaces/${spaceId}/recipes/${recipeId}/suggestions`, {
+        ...(await recipeBody(client, { title: `${title} revu` })),
+        revision: 1,
+      });
+      expect(res.status).toBe(201);
+      return res.body as { id: string };
+    };
+
+    it("absent quand il n'y a rien, ni propose ni enregistrable", async () => {
+      const { space, asLea } = await foyer();
+      const body = await spaceHome(asLea, space.id);
+      expect(pending(body)).toBeNull();
+      expect(body.available.map((w) => w.key)).not.toContain("recipes.pending");
+      const res = await asLea.put(`/spaces/${space.id}/home`, layout(["recipes.pending"]));
+      expect(res.status).toBe(400);
+    });
+
+    it("en tete : suggestions et demandes que je tranche, nees dans l'espace ou qui en viennent", async () => {
+      const { lea, space, amis, asLea, asMatthias, asPaul } = await foyer();
+      // Nee dans l'espace.
+      const gratin = await createRecipe(asLea, space.id, { title: "Gratin" });
+      // Nee dans le perso de Lea, partagee dans Foyer et dans Amis.
+      const soupe = await createRecipe(asLea, lea.personalSpaceId, { title: "Soupe" });
+      const share = await asLea.put(`/spaces/${lea.personalSpaceId}/recipes/${soupe.id}/shares`, {
+        spaceIds: [space.id, amis.id],
+      });
+      expect(share.status).toBe(200);
+
+      const fromHere = await suggest(asMatthias, space.id, gratin.id, "Gratin");
+      const viaHere = await suggest(asMatthias, space.id, soupe.id, "Soupe");
+      // Faite depuis Amis : ne concerne pas Foyer.
+      await suggest(asPaul, amis.id, soupe.id, "Soupe");
+      const request = await asMatthias.post(
+        `/spaces/${space.id}/recipes/${gratin.id}/share-requests`,
+        { targetSpaceId: amis.id }
+      );
+      expect(request.status).toBe(201);
+
+      // Rien change : le widget reste en tete, meme avec un reglage a soi.
+      await asLea.put(`/spaces/${space.id}/home`, layout(["recipes.recent"]));
+      const body = await spaceHome(asLea, space.id);
+      expect(keys(body)).toEqual(["recipes.pending", "recipes.recent"]);
+      const found = pending(body);
+      expect(found?.suggestions.map((s) => s.id)).toEqual([fromHere.id, viaHere.id]);
+      expect(found?.shareRequests.map((r) => r.recipe.title)).toEqual(["Gratin"]);
+      expect(body.layout.widgets).toEqual(["recipes.recent"]);
+
+      // Matthias ne tranche rien.
+      expect(pending(await spaceHome(asMatthias, space.id))).toBeNull();
+    });
+  });
+});
 
 const ROUTES: readonly {
   name: string;

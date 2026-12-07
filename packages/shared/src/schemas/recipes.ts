@@ -355,11 +355,14 @@ export const RECIPE_SORTS = [
 export type RecipeSort = (typeof RECIPE_SORTS)[number];
 
 /** Liste d'UUID separes par des virgules dans la query string. */
-const uuidListSchema = z
-  .string()
-  .max(40 * RECIPE_TAGS_MAX)
-  .transform((value) => value.split(",").filter(Boolean))
-  .pipe(z.array(uuidSchema).max(RECIPE_TAGS_MAX));
+function uuidList(max: number) {
+  return z
+    .string()
+    .max(40 * max)
+    .transform((value) => value.split(",").filter(Boolean))
+    .pipe(z.array(uuidSchema).max(max));
+}
+const uuidListSchema = uuidList(RECIPE_TAGS_MAX);
 
 export const recipeListQuerySchema = cursorQuerySchema.extend({
   q: z.string().trim().max(RECIPE_TITLE_MAX).optional(),
@@ -374,6 +377,19 @@ export const recipeListQuerySchema = cursorQuerySchema.extend({
   sort: z.enum(RECIPE_SORTS).default("title"),
 });
 export type RecipeListQuery = z.infer<typeof recipeListQuerySchema>;
+
+/** "Que cuisiner ?" [D236] : recettes deja vues a ecarter (le web garde les dernieres). */
+export const WHAT_TO_COOK_EXCLUDE_MAX = 100;
+export const whatToCookQuerySchema = z.object({
+  exclude: uuidList(WHAT_TO_COOK_EXCLUDE_MAX).optional(),
+});
+
+/** Une recette de l'espace au hasard (hors bases) ; `restarted` : toutes vues, on recommence. */
+export const whatToCookSchema = z.object({
+  recipe: recipeSummarySchema.nullable(),
+  restarted: z.boolean(),
+});
+export type WhatToCook = z.infer<typeof whatToCookSchema>;
 
 /** "Mes recettes" [D82, D207] : filtre facultatif par espace d'origine. */
 export const mineRecipeListQuerySchema = recipeListQuerySchema.extend({

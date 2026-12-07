@@ -7,6 +7,8 @@ import {
   type RecipeListQuery,
   type RecipePage,
   type RecipeSort,
+  type RecipeSummary,
+  type WhatToCook,
 } from "@fm/shared";
 
 import type { Context } from "../../core/context.ts";
@@ -210,8 +212,22 @@ export async function listRecipes(
   const nextCursor =
     rows.length > query.limit && last ? encodeCursor(last.sort_key, last.id) : null;
 
+  const data = await summariesOf(
+    ctx,
+    spaceId,
+    page.map((row) => row.id)
+  );
+  return total === undefined ? { data, nextCursor } : { data, nextCursor, total };
+}
+
+/** Resumes de recettes vues dans `spaceId`, dans l'ordre des ids. */
+async function summariesOf(
+  ctx: Context,
+  spaceId: string,
+  ids: readonly string[]
+): Promise<RecipeSummary[]> {
   const recipes = await ctx.db.recipe.findMany({
-    where: { id: { in: page.map((row) => row.id) } },
+    where: { id: { in: [...ids] } },
     include: summaryInclude(spaceId),
   });
   const byId = new Map(recipes.map((recipe) => [recipe.id, recipe]));
@@ -221,12 +237,46 @@ export async function listRecipes(
     select: { recipeId: true, subRecipeId: true },
   });
   const links = await loadLinks(ctx.db, linkBlocks, spaceId);
-  const data = page.flatMap((row) => {
-    const recipe = byId.get(row.id);
+  return ids.flatMap((id) => {
+    const recipe = byId.get(id);
     if (!recipe) return [];
     const blocks = linkBlocks.filter((block) => block.recipeId === recipe.id);
     const summary = toSummary(ctx, recipe);
     return [{ ...summary, totalMinutes: withLinkedMinutes(summary.totalMinutes, blocks, links) }];
   });
-  return total === undefined ? { data, nextCursor } : { data, nextCursor, total };
+}
+
+/**
+ * "Que cuisiner ?" [D236] : une recette de l'espace au hasard, hors bases, sans
+ * celles deja vues ; toutes vues, on recommence (`restarted`). Rien n'est ecrit.
+ */
+export async function whatToCook(
+  ctx: Context,
+  spaceId: string,
+  viewerId: string,
+  exclude: readonly string[]
+): Promise<WhatToCook> {
+  const where = Prisma.join(
+    [
+      visibleInSql(spaceId),
+      Prisma.sql`r."deletedAt" IS NULL`,
+      Prisma.sql`(r."hiddenAt" IS NULL OR r."authorId" = ${viewerId})`,
+      Prisma.sql`r."isBase" = false`,
+    ],
+    " AND "
+  );
+  const pick = async (without: readonly string[]) => {
+    const skip = without.length
+      ? Prisma.sql`AND r.id NOT IN (${Prisma.join(without)})`
+      : Prisma.empty;
+    const rows = await ctx.db.$queryRaw<{ id: string }[]>`
+      SELECT r.id FROM "Recipe" r WHERE ${where} ${skip} ORDER BY random() LIMIT 1`;
+    return rows[0]?.id;
+  };
+  let id = await pick(exclude);
+  const restarted = id === undefined && exclude.length > 0;
+  if (restarted) id = await pick([]);
+  if (id === undefined) return { recipe: null, restarted: false };
+  const [recipe] = await summariesOf(ctx, spaceId, [id]);
+  return { recipe: recipe ?? null, restarted };
 }

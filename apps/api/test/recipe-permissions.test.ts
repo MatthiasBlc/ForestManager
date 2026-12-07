@@ -124,6 +124,7 @@ const B2_MIN_ROLE: Record<RecipeKey, SpaceRole> = {
 /** Garde de chaque route : les droits fins (auteur, decideur) sont ceux des services. */
 const B2_ROUTES: Record<string, RecipeKey> = {
   "GET /": "recipes.view",
+  "GET /what-to-cook": "recipes.view",
   "POST /import": "recipes.create",
   "POST /import/image": "recipes.create",
   "POST /import-export/preview": "recipes.create",
@@ -262,6 +263,7 @@ type Call = (c: Client, s: Scenario) => Promise<Response>;
 
 const CALLS: Record<string, Call> = {
   "GET /": (c, s) => c.get(s.base),
+  "GET /what-to-cook": (c, s) => c.get(`${s.base}/what-to-cook`),
   "POST /import": (c, s) => c.post(`${s.base}/import`, { url: "https://example.org/soupe" }),
   "POST /import/image": (c, s) =>
     c.post(`${s.base}/import/image`, { url: "https://example.org/soupe.jpg" }),

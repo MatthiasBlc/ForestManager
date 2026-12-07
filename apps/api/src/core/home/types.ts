@@ -21,7 +21,13 @@ export interface ApiWidget {
   scopes: Readonly<Partial<Record<HomeScope, boolean>>>;
   /** Rang dans l'ordre par defaut et dans la feuille "Personnaliser". */
   order: number;
-  load: (ctx: Context, input: WidgetInput) => Promise<Record<string, unknown>>;
+  /**
+   * Fixe en tete, hors reglage (ni choisi, ni range, ni propose), comme "En attente"
+   * [D193, D236] : toujours charge, absent quand `load` rend null.
+   */
+  pinned?: boolean;
+  /** Donnees du widget ; null = rien a montrer (widget fixe seulement). */
+  load: (ctx: Context, input: WidgetInput) => Promise<Record<string, unknown> | null>;
 }
 
 /**

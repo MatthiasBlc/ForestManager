@@ -27,6 +27,8 @@ import {
   mergeTagBodySchema,
   mineRecipeListQuerySchema,
   recipeListQuerySchema,
+  whatToCookQuerySchema,
+  whatToCookSchema,
   recipeParamsSchema,
   recipeSchema,
   recipePageSchema,
@@ -70,7 +72,7 @@ import { recipeIngredients } from "./ingredients.ts";
 import { recipeTagRefs } from "./tag-refs.ts";
 import { provide } from "../services.ts";
 import { AppError } from "../../core/http/errors.ts";
-import { addableSql, authoredBySql, listRecipes } from "./list.ts";
+import { addableSql, authoredBySql, listRecipes, whatToCook } from "./list.ts";
 import { createRateLimiter } from "../../core/http/security.ts";
 import { importFromUrl, importImage } from "./import.ts";
 import * as editors from "./editors.ts";
@@ -117,6 +119,20 @@ function recipesRouter(ctx: Context): Router {
     requirePermission("recipes.view"),
     handle({ query: recipeListQuerySchema }, async ({ query }, req, res) => {
       reply(res, recipePageSchema, await listRecipes(ctx, spaceOf(req), currentUserId(req), query));
+    })
+  );
+
+  // "Que cuisiner ?" de l'accueil d'un groupe [D236] : rien n'est ecrit.
+  router.get(
+    "/what-to-cook",
+    requirePermission("recipes.view"),
+    handle({ query: whatToCookQuerySchema }, async ({ query }, req, res) => {
+      const exclude = query.exclude ?? [];
+      reply(
+        res,
+        whatToCookSchema,
+        await whatToCook(ctx, spaceOf(req), currentUserId(req), exclude)
+      );
     })
   );
 
@@ -210,7 +226,7 @@ function recipesRouter(ctx: Context): Router {
 
   router.get("/share-requests", requirePermission("recipes.view"), async (req, res) => {
     const personal = moduleRequest(req).access.space.kind === "PERSONAL";
-    const data = await sharing.listShareRequests(ctx, actorOf(req), personal);
+    const data = await sharing.listShareRequests(ctx, actorOf(req), personal ? "personal" : "home");
     reply(res, listSchema(shareRequestSchema), { data });
   });
 
@@ -243,7 +259,11 @@ function recipesRouter(ctx: Context): Router {
   // Bandeau des suggestions a trancher [D166].
   router.get("/suggestions", requirePermission("recipes.view"), async (req, res) => {
     const personal = moduleRequest(req).access.space.kind === "PERSONAL";
-    const data = await suggestions.listSuggestionsToDecide(ctx, actorOf(req), personal);
+    const data = await suggestions.listSuggestionsToDecide(
+      ctx,
+      actorOf(req),
+      personal ? "personal" : "home"
+    );
     reply(res, listSchema(suggestionSummarySchema), { data });
   });
 
