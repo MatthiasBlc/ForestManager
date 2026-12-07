@@ -1,6 +1,6 @@
 # Etude - Accueil par espace [D236]
 
-Ouverte le 2026-11-30 pour `v2.4.0`. Choix tranches au selecteur le meme jour ; maquette : `7-Maquette-Accueil.html`. Revue UX et code faite le meme jour (fin du document), details valides par le proprietaire. Rien n'est code.
+Ouverte le 2026-11-30 pour `v2.4.0`. Choix tranches au selecteur le meme jour ; maquette : `7-Maquette-Accueil.html`. Revue UX et code faite le meme jour (fin du document), details valides par le proprietaire. Avancement : `Roadmap.md`.
 
 ## Constat
 
