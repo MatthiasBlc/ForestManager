@@ -2,7 +2,7 @@
 // [D33, D124], activation [D91], ordre [D131]. La decision sur une demande
 // appartient au super admin (C4).
 
-import type { CatalogModule, ModuleAccessRequest } from "@fm/shared";
+import { moduleFitsKind, type CatalogModule, type ModuleAccessRequest } from "@fm/shared";
 
 import { recordActivity } from "../activity/service.ts";
 import type { Context } from "../context.ts";
@@ -49,8 +49,21 @@ export async function catalog(
   return buildCatalog(ctx, spaceId);
 }
 
+/** Le module existe-t-il pour le type de cet espace [D236] ? Un code inconnu du registre : non. */
+async function fitsSpace(ctx: Context, spaceId: string): Promise<(code: string) => boolean> {
+  const { kind } = await ctx.db.space.findUniqueOrThrow({
+    where: { id: spaceId },
+    select: { kind: true },
+  });
+  const byCode = new Map(ctx.modules.map((module) => [module.code, module]));
+  return (code) => {
+    const manifest = byCode.get(code);
+    return manifest !== undefined && moduleFitsKind(manifest, kind);
+  };
+}
+
 async function buildCatalog(ctx: Context, spaceId: string): Promise<CatalogModule[]> {
-  const [modules, grants, requests] = await Promise.all([
+  const [all, grants, requests, fits] = await Promise.all([
     ctx.db.module.findMany({
       where: { status: { not: "RETIRED" } },
       orderBy: { sortOrder: "asc" },
@@ -61,7 +74,10 @@ async function buildCatalog(ctx: Context, spaceId: string): Promise<CatalogModul
       select: requestSelect,
       orderBy: { createdAt: "desc" },
     }),
+    fitsSpace(ctx, spaceId),
   ]);
+  const modules = all.filter((module) => fits(module.code));
+  const alwaysOn = new Set(ctx.modules.filter((m) => m.alwaysOn === true).map((m) => m.code));
   const grantByCode = new Map(grants.map((grant) => [grant.moduleCode, grant]));
   // Derniere demande par module, montree seulement si elle attend ou a ete refusee [D124].
   const lastByCode = new Map<string, RequestRow>();
@@ -75,6 +91,7 @@ async function buildCatalog(ctx: Context, spaceId: string): Promise<CatalogModul
       code: module.code,
       status: module.status,
       isDefault: module.isDefault,
+      alwaysOn: alwaysOn.has(module.code),
       granted: grant !== undefined,
       enabled: grant?.enabled ?? false,
       sortOrder: grant?.sortOrder ?? module.sortOrder,
@@ -100,6 +117,7 @@ export async function requestAccess(
   await requireSpacePermission(ctx.db, spaceId, userId, "space.modules.manage");
   const module = await ctx.db.module.findUnique({ where: { code: moduleCode } });
   if (!module || module.status === "RETIRED") throw new AppError("MODULE_002");
+  if (!(await fitsSpace(ctx, spaceId))(moduleCode)) throw new AppError("MODULE_009");
   // Un module "bientot" se voit au catalogue mais ne se demande pas encore [D123].
   if (module.status === "COMING_SOON") throw new AppError("MODULE_003");
   const grant = await ctx.db.spaceModule.findUnique({

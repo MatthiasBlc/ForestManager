@@ -1,5 +1,5 @@
 // SpaceSwitcher (mobile, D130) : la liste des espaces en feuille, precedee de
-// l'Accueil (D206) : on sait qu'on change d'espace puisqu'on est dans le selecteur.
+// "Mon accueil" (D206, D236) : on sait qu'on change d'espace puisqu'on est dans le selecteur.
 import { cx } from "../ui/cx.ts";
 import { Badge } from "../ui/display.tsx";
 import { Icon } from "../ui/icon.tsx";
@@ -74,7 +74,7 @@ export function SpaceSwitcher({
                 <Icon name="home" />
               </span>
               <span className="fm-option-text">
-                <b>Accueil</b>
+                <b>Mon accueil</b>
               </span>
             </button>
             <hr className="fm-options-sep" />

@@ -270,7 +270,8 @@ export function SpaceLayout() {
       <ChromeProvider value={chrome.value}>
         <Routes>
           <Route index element={<Navigate to={entry?.to ?? "home"} replace />} />
-          <Route path="home" element={<HomePage />} />
+          {/* Accueil perso du socle ; un groupe a le module "home" [D236]. */}
+          {space.data.kind === "PERSONAL" ? <Route path="home" element={<HomePage />} /> : null}
           <Route path="members" element={<MembersPage space={space.data} />} />
           <Route path="activity" element={<ActivityPage space={space.data} />} />
           <Route path="settings" element={<SettingsPage space={space.data} />} />
@@ -282,6 +283,9 @@ export function SpaceLayout() {
               element={
                 activeCodes.has(module.code) ? (
                   moduleRoute(<module.Routes />)
+                ) : module.code === "home" ? (
+                  // Accueil eteint : on entre par le premier module, comme a l'arrivee [D236].
+                  <Navigate to={nav.items[0]?.to ?? `/s/${spaceId}/settings`} replace />
                 ) : (
                   <div className="p-4">
                     <EmptyState icon="puzzle" title="Module inactif">

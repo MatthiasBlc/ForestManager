@@ -246,6 +246,11 @@ describe("catalogue", () => {
     expect(absent.body.error.code).toBe("MODULE_005");
     const unknownSpace = await client.post("/admin/modules/shopping/grants", { spaceId: UNKNOWN });
     expect(unknownSpace.body.error.code).toBe("SPACE_001");
+    // L'accueil d'espace est reserve aux groupes [D236].
+    const personal = await client.post("/admin/modules/home/grants", {
+      spaceId: owner.personalSpaceId,
+    });
+    expect(personal.body.error.code).toBe("MODULE_009");
   });
 
   it("cherche un espace groupe par son nom pour l'accorder", async () => {

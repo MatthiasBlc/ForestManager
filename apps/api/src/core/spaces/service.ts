@@ -159,7 +159,7 @@ export async function createSpace(
         memberships: { create: { userId, role: "OWNER" } },
       },
     });
-    await grantDefaultModules(tx, space.id);
+    await grantDefaultModules(tx, space, ctx.modules);
     return space.id;
   });
 }

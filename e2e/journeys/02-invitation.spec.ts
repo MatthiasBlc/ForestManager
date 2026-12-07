@@ -47,7 +47,8 @@ test("parcours 2 : espace cree, invitation par lien, arrivee du second compte", 
   await tomPage.getByRole("button", { name: "Se connecter" }).click();
   await tomPage.getByRole("button", { name: "Rejoindre l'espace" }).click();
   await expectToast(tomPage, "Bienvenue dans Famille");
-  await expect(tomPage).toHaveURL(/\/s\/[0-9a-f-]{36}\/recipes$/);
+  // Arrivee sur l'accueil du groupe, premier onglet par defaut [D236].
+  await expect(tomPage).toHaveURL(/\/s\/[0-9a-f-]{36}\/home$/);
 
   // Tom voit les membres mais ne peut pas inviter.
   await tomPage.getByRole("navigation", { name: "Navigation" }).getByText("Plus").click();

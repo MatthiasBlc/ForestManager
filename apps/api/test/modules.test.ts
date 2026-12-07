@@ -82,6 +82,7 @@ describe("catalogue (D33, D54, D123)", () => {
     const res = await member.get(`/spaces/${f.spaceId}/modules`);
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual([
+      expect.objectContaining({ code: "home", granted: true, enabled: true }),
       expect.objectContaining({
         code: "recipes",
         status: "AVAILABLE",
@@ -194,11 +195,14 @@ describe("activation, desactivation, ordre (D91, D131, D85)", () => {
     const owner = await loginAs(f.owner, app);
     await grantModule(f.spaceId, "meal-plan", true);
     const path = `/spaces/${f.spaceId}/modules/order`;
-    expect((await owner.put(path, { codes: ["recipes"] })).body.error.code).toBe("VALIDATION_001");
+    expect((await owner.put(path, { codes: ["home", "recipes"] })).body.error.code).toBe(
+      "VALIDATION_001"
+    );
     expect(
-      (await owner.put(path, { codes: ["recipes", "meal-plan", "shopping"] })).body.error.code
+      (await owner.put(path, { codes: ["home", "recipes", "meal-plan", "shopping"] })).body.error
+        .code
     ).toBe("VALIDATION_001");
-    const res = await owner.put(path, { codes: ["meal-plan", "recipes"] });
+    const res = await owner.put(path, { codes: ["meal-plan", "recipes", "home"] });
     expect(res.status).toBe(200);
     const granted = (
       res.body.data as { code: string; granted: boolean; sortOrder: number }[]
@@ -206,14 +210,52 @@ describe("activation, desactivation, ordre (D91, D131, D85)", () => {
     expect(granted.map((m) => [m.code, m.sortOrder])).toEqual([
       ["meal-plan", 0],
       ["recipes", 1],
+      ["home", 2],
     ]);
     await withStatus("meal-plan", "AVAILABLE", async () => {
       const detail = await owner.get(`/spaces/${f.spaceId}`);
       expect(detail.body.modules.map((m: { code: string }) => m.code)).toEqual([
         "meal-plan",
         "recipes",
+        "home",
       ]);
     });
+  });
+});
+
+describe("accueil par espace : module home des groupes (D236)", () => {
+  it("un groupe recoit l'accueil actif et en tete ; il se desactive, pas Recettes", async () => {
+    const user = await createUser();
+    const client = await loginAs(user, app);
+    const created = await client.post("/spaces", { name: "Maison" });
+    const spaceId = created.body.id as string;
+    expect(created.body.modules).toEqual([
+      { code: "home", sortOrder: 0 },
+      { code: "recipes", sortOrder: 1 },
+    ]);
+    const catalog = (await client.get(`/spaces/${spaceId}/modules`)).body.data;
+    expect(catalog.slice(0, 2)).toEqual([
+      expect.objectContaining({ code: "home", isDefault: true, alwaysOn: false, enabled: true }),
+      expect.objectContaining({ code: "recipes", isDefault: true, alwaysOn: true, enabled: true }),
+    ]);
+    const off = await client.patch(`/spaces/${spaceId}/modules/home`, { enabled: false });
+    expect(off.status).toBe(200);
+    const detail = await client.get(`/spaces/${spaceId}`);
+    expect(detail.body.modules.map((m: { code: string }) => m.code)).toEqual(["recipes"]);
+    expect((await client.patch(`/spaces/${spaceId}/modules/home`, { enabled: true })).status).toBe(
+      200
+    );
+  });
+
+  it("l'espace perso n'a pas l'accueil d'espace : ni accorde, ni au catalogue, ni demandable", async () => {
+    const user = await createUser();
+    const client = await loginAs(user, app);
+    const path = `/spaces/${user.personalSpaceId}/modules`;
+    const codes = (await client.get(path)).body.data.map((m: { code: string }) => m.code);
+    expect(codes).not.toContain("home");
+    expect((await client.post(`${path}/home/requests`, {})).body.error.code).toBe("MODULE_009");
+    const detail = await client.get(`/spaces/${user.personalSpaceId}`);
+    expect(detail.body.modules.map((m: { code: string }) => m.code)).toEqual(["recipes"]);
   });
 });
 

@@ -164,6 +164,8 @@ model Space {
   updatedAt      DateTime  @updatedAt
   deletedAt      DateTime? // suppression demandee : espace masque [D22]
   purgeAfter     DateTime? // deletedAt + 30 jours ; restaurable avant [D22]
+  /// Accueil de depart propose par l'OWNER [D236] : `{ widgets, shortcuts }` ; null = defaut de l'application.
+  homeLayout     Json?
 
   personalUser       User?                    @relation("PersonalSpace", fields: [personalUserId], references: [id])
   memberships        Membership[]
@@ -217,6 +219,8 @@ model Membership {
   /// Place de l'espace dans le rail et le selecteur de cette personne [D218] ;
   /// null = pas encore range (apres les autres, par nom).
   sortOrder           Int?
+  /// Accueil de cet espace choisi par la personne [D236] ; null = suivre l'accueil de depart.
+  homeLayout          Json?
 
   space Space @relation(fields: [spaceId], references: [id])
   user  User  @relation(fields: [userId], references: [id])

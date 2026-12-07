@@ -1,9 +1,10 @@
 // Fabriques qui enregistrent en base les donnees de @fm/test-utils [D79].
 // Elles reproduisent l'etat obtenu par les vraies routes (espace perso cree
 // avec le compte, Recettes accorde et actif dans tout nouvel espace [D33]).
-import type { SpaceRole } from "@fm/shared";
+import { moduleFitsKind, type SpaceKind, type SpaceRole } from "@fm/shared";
 import { buildSpace, buildUser, type SpaceData, type UserData } from "@fm/test-utils";
 
+import { MODULES } from "../../src/modules/index.ts";
 import { db } from "./db.ts";
 
 /** Hash argon2 de TEST_PASSWORD, calcule une fois par fichier (setup.ts). */
@@ -16,8 +17,16 @@ export function setTestPasswordHash(hash: string): void {
   passwordHash = hash;
 }
 
-async function grantDefaultModules(spaceId: string): Promise<void> {
-  const defaults = await db.module.findMany({ where: { isDefault: true } });
+/** Modules par defaut du type d'espace, dans l'ordre du catalogue [D33, D236]. */
+async function grantDefaultModules(spaceId: string, kind: SpaceKind): Promise<void> {
+  const rows = await db.module.findMany({
+    where: { isDefault: true },
+    orderBy: { sortOrder: "asc" },
+  });
+  const defaults = rows.filter((row) => {
+    const manifest = MODULES.find((module) => module.code === row.code);
+    return manifest !== undefined && moduleFitsKind(manifest, kind);
+  });
   for (const [index, module] of defaults.entries()) {
     await db.spaceModule.create({
       data: {
@@ -44,7 +53,7 @@ export async function createUser(overrides: Partial<UserData> = {}) {
       memberships: { create: { userId: user.id, role: "OWNER" } },
     },
   });
-  await grantDefaultModules(personalSpace.id);
+  await grantDefaultModules(personalSpace.id, "PERSONAL");
   return { ...user, password: data.password, personalSpaceId: personalSpace.id };
 }
 
@@ -54,7 +63,7 @@ export async function createSpace(ownerId: string, overrides: Partial<SpaceData>
   const space = await db.space.create({
     data: { kind: "GROUP", ...data, memberships: { create: { userId: ownerId, role: "OWNER" } } },
   });
-  await grantDefaultModules(space.id);
+  await grantDefaultModules(space.id, "GROUP");
   return space;
 }
 

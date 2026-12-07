@@ -99,6 +99,7 @@ const DEFINITIONS = {
   MODULE_006: { status: 409, message: "Ce module ne peut pas être désactivé." },
   MODULE_007: { status: 404, message: "Demande d'accès introuvable." },
   MODULE_008: { status: 409, message: "Ce module est déjà accordé à cet espace." },
+  MODULE_009: { status: 409, message: "Ce module n'existe pas pour ce type d'espace." },
 
   // --- Recettes et referentiels ---
   RECIPE_001: { status: 404, message: "Recette introuvable." },
