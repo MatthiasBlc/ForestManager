@@ -1088,3 +1088,13 @@ Revue du module avant le plan (CDC S4.6, P10, matrice B2, schema cible, maquette
   - **Widgets** : les quatre existants limites a l'espace, plus Liste de courses, Idees de repas, Que cuisiner ? ; En attente pour moi fixe en tete quand il y a quelque chose (suggestions et demandes de partage que je tranche, nees dans l'espace ou venues de lui).
 - **Ecarte** : sections par espace dans l'accueil perso (page longue, il faut quitter l'espace) ; onglet impose ; arrivee sur le dernier ecran de l'espace ou sur son premier module ; accueil commun regle par l'OWNER ; page de depart dans les reglages, ou deux onglets dans la feuille ; recette epinglee en raccourci.
 - **Detail** : `V2.2/6-Etude-Accueil.md`. Une migration.
+
+### D237 - Idees de repas dans la generation : regle "Idees de repas", idee placee retiree de la liste sans etre perdue - VALIDEE (2026-12-07, proprietaire au selecteur ; etude `V2.2/9-Etude-Idees.md`) - AMENDE D182
+
+- **Constat** : un profil n'a qu'un interrupteur pour les idees ; chaque idee a un poids fixe de 1, sans regle (D182), donc une place qui depend du nombre de recettes. Une idee tiree devient un texte sans lien et peut revenir a chaque generation, alors qu'elle sert a tester un plat ou a repondre a une envie.
+- **Choix** :
+  - **Regle "Idees de repas"**, au meme titre qu'une regle de tag : poids, midi ou soir, frequences, delai entre deux idees ; pas de delai de recette. L'interrupteur reste general : eteint, la regle dort.
+  - **Lien du repas** : un repas ecrit a partir d'une idee ("Garder ce planning", "Garder" d'un seul repas) la garde liee ; le lien suit l'echange, tombe si le texte ou la nature du repas change, s'il est retire ou remplace par la generation.
+  - **Liste** : une idee liee sort de la liste, dans une section repliee "Deja planifiees" (date du repas, "Remettre dans les idees", "Transformer en recette") ; le lien tombe, elle revient seule. Seules les idees de la liste sont tirees.
+- **Ecarte** : un poids a la place de l'interrupteur ; un nombre d'idees par semaine ; un delai de reproposition ; un retrait sans retour ; laisser tel quel ; sortir de la liste une fois le repas passe.
+- **Detail** : `V2.2/9-Etude-Idees.md`. Une migration.

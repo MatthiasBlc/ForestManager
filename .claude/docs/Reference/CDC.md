@@ -155,6 +155,7 @@ Reprend la V1 (grille jours x repas, repas recette / texte libre / vide, verroui
 - F-MPL-2 Deux repas par jour, midi et soir ; chaque espace choisit de planifier l'un, l'autre ou les deux (les deux par defaut). Ni petit-dejeuner ni gouter [D11].
 - F-MPL-3 Droit de modifier un repas par role minimal, MEMBER par defaut, reglable par l'OWNER ; generer et regler le planning : moderateurs et OWNER [D58].
 - F-MPL-4 Une idee de repas (nom et commentaire) peut etre convertie en recette : elle ouvre l'editeur de recette pre-rempli, puis l'idee est retiree [D133, D182].
+- F-MPL-4b Une idee placee par la generation sort de la liste dans une section repliee "Deja planifiees" ("Remettre dans les idees") ; son repas retire, remplace ou reecrit, elle revient seule. Une regle de profil "Idees de repas" regle leur place (poids, midi ou soir, frequences, delai entre deux) [D237].
 - F-MPL-5 Un slot peut pointer vers n'importe quelle recette visible dans l'espace (origine ou partagee).
 - La generation (regles par tag ou recette, poids, frequences, cooldowns, exclusions, epinglages) est conservee telle quelle fonctionnellement ; son UI est refaite :
   - elle produit un apercu ; rien n'est enregistre avant "Garder ce planning" [D110] ;
