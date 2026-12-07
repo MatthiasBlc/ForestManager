@@ -17,7 +17,7 @@ function addDays(date: Date, days: number): Date {
 
 export const MEAL_PLAN_WIDGETS: Readonly<Record<string, ApiWidget>> = {
   "meal-plan.upcoming": {
-    default: true,
+    scopes: { all: true, space: true },
     order: 10,
     async load(ctx, input) {
       const today = toDbDate(todayIso());
@@ -71,7 +71,8 @@ export const MEAL_PLAN_WIDGETS: Readonly<Record<string, ApiWidget>> = {
     },
   },
   "meal-plan.most-cooked": {
-    default: true,
+    // Coupe par defaut dans un accueil d'espace [D236].
+    scopes: { all: true, space: false },
     order: 20,
     async load(ctx, input) {
       const rows = await ctx.db.mealSlot.groupBy({

@@ -1,4 +1,5 @@
-import { screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -7,6 +8,7 @@ import { buildMe, buildPersonalSpace, buildSpaceDetail } from "../../test/fixtur
 import { renderWithProviders } from "../../test/render.tsx";
 import { server } from "../../test/server.ts";
 import { mockSession } from "../../test/session.ts";
+import { useRealtime } from "./use-realtime.ts";
 
 /** Faux EventSource : garde les instances, emet les evenements a la demande. */
 class FakeEventSource {
@@ -97,6 +99,37 @@ describe("temps reel (SSE, D188)", () => {
     });
     await waitFor(() => {
       expect(screen.getAllByText("Famille B").length).toBeGreaterThan(0);
+    });
+  });
+
+  it("un changement d'un module relit aussi l'accueil de l'espace [D236]", async () => {
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    renderHook(
+      () => {
+        useRealtime(true);
+      },
+      {
+        wrapper: ({ children }) => (
+          <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+        ),
+      }
+    );
+    const spaceId = "00000000-0000-4000-8000-000000000000";
+    FakeEventSource.instances[0]?.emit("invalidate", {
+      type: "invalidate",
+      spaceId,
+      module: "shopping",
+    });
+    await waitFor(() => {
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: ["spaces", spaceId, "home"],
+        exact: false,
+      });
+    });
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ["spaces", spaceId, "shopping"],
+      exact: false,
     });
   });
 

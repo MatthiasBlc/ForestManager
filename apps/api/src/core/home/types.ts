@@ -1,4 +1,4 @@
-// Contrat des widgets d'accueil entre le socle et les modules [D193].
+// Contrat des widgets d'accueil entre le socle et les modules [D193, D236].
 import type { Context } from "../context.ts";
 
 export interface WidgetSpace {
@@ -6,15 +6,19 @@ export interface WidgetSpace {
   name: string;
 }
 
+/** Accueil perso (tous ses espaces) ou accueil d'un espace groupe. */
+export type HomeScope = "all" | "space";
+
 export interface WidgetInput {
   userId: string;
-  /** Espaces de l'utilisateur ou le module est actif (jamais vide). */
+  scope: HomeScope;
+  /** Espaces de l'utilisateur ou le module est actif (jamais vide ; un seul pour `space`). */
   spaces: readonly WidgetSpace[];
 }
 
 export interface ApiWidget {
-  /** Choisi tant que l'utilisateur garde le defaut. */
-  default: boolean;
+  /** Accueils ou le widget existe ; la valeur dit s'il y est choisi par defaut. */
+  scopes: Readonly<Partial<Record<HomeScope, boolean>>>;
   /** Rang dans l'ordre par defaut et dans la feuille "Personnaliser". */
   order: number;
   load: (ctx: Context, input: WidgetInput) => Promise<Record<string, unknown>>;

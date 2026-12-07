@@ -21,14 +21,49 @@ export const homeWidgetSchema = z.object({
 export type HomeWidget = z.infer<typeof homeWidgetSchema>;
 
 export const homeResponseSchema = z.object({
-  /** Widgets choisis, dans l'ordre, avec leurs donnees. */
+  /** Widgets choisis et utilisables, dans l'ordre, avec leurs donnees. */
   widgets: z.array(homeWidgetSchema),
-  /** Widgets utilisables (module actif dans au moins un espace), ordre du registre. */
+  /** Widgets utilisables (module actif dans au moins un espace), ordre du registre ; `default` : choisi par defaut dans cet accueil. */
   available: z.array(z.object({ key: homeWidgetKeySchema, default: z.boolean() })),
   /** Faux tant que l'utilisateur garde le choix par defaut. */
   custom: z.boolean(),
 });
 export type HomeResponse = z.infer<typeof homeResponseSchema>;
+
+// --- Accueil d'un espace groupe [D236] ---
+
+/** Raccourci : action ou page declaree par un module (`<module>.<nom>`), ou tag de recettes. */
+export const homeShortcutSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("action"), id: homeWidgetKeySchema }),
+  z.object({ kind: z.literal("page"), id: homeWidgetKeySchema }),
+  z.object({ kind: z.literal("tag"), tagId: uuidSchema }),
+]);
+export type HomeShortcut = z.infer<typeof homeShortcutSchema>;
+
+export const MAX_HOME_SHORTCUTS = 8;
+
+/** Reglage d'un accueil d'espace : widgets dans l'ordre, raccourcis dans l'ordre. */
+export const spaceHomeLayoutSchema = z.object({
+  widgets: z.array(homeWidgetKeySchema).max(20),
+  shortcuts: z.array(homeShortcutSchema).max(MAX_HOME_SHORTCUTS),
+});
+export type SpaceHomeLayout = z.infer<typeof spaceHomeLayoutSchema>;
+
+/**
+ * `PUT /spaces/:id/home` (null = suivre le depart) et `PUT /spaces/:id/home/default`
+ * (OWNER ; null = retirer le depart, retour au defaut de l'application).
+ */
+export const spaceHomeBodySchema = z.object({ layout: spaceHomeLayoutSchema.nullable() });
+
+export const spaceHomeResponseSchema = homeResponseSchema.extend({
+  /** Reglage suivi (le sien, sinon le depart), widgets caches compris : base de "Personnaliser". */
+  layout: spaceHomeLayoutSchema,
+  /** Vrai si l'OWNER a propose un accueil de depart. */
+  proposed: z.boolean(),
+  /** Vrai si l'accueil affiche est celui de depart ("Proposer a tout l'espace" inutile). */
+  matchesStart: z.boolean(),
+});
+export type SpaceHomeResponse = z.infer<typeof spaceHomeResponseSchema>;
 
 // --- Donnees des widgets V2.0 ---
 

@@ -19,7 +19,7 @@ interface Row {
 
 export const RECIPE_WIDGETS: Readonly<Record<string, ApiWidget>> = {
   "recipes.recent": {
-    default: true,
+    scopes: { all: true, space: true },
     order: 30,
     async load(ctx, input) {
       const ids = Prisma.join(input.spaces.map((space) => space.id));
