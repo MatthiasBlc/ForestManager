@@ -6,6 +6,8 @@ import type { WebModule } from "../../app/registry.ts";
 import { useRecipeMemberActions } from "./member-actions.tsx";
 import { RECIPE_ACTIVITY, RECIPE_NOTIFICATIONS } from "./notifications.ts";
 import { RECIPE_SEARCH_GROUPS, recipeActions } from "./search.ts";
+import { Pending } from "./pending-widget.tsx";
+import { WhatToCook } from "./what-to-cook-widget.tsx";
 import { RecentRecipes } from "./widgets.tsx";
 
 export const recipesModule: WebModule = {
@@ -44,6 +46,9 @@ export const recipesModule: WebModule = {
       path: "recipes",
       Component: RecentRecipes,
     },
+    // Fixe en tete de l'accueil d'un groupe, hors reglage ; porte sa carte [D236].
+    "recipes.pending": { title: "En attente pour moi", bare: true, Component: Pending },
+    "recipes.what-to-cook": { title: "Que cuisiner ?", path: "recipes", Component: WhatToCook },
   },
   // Tags de l'espace : moderateurs (recipes.tags.moderate) [D216].
   // "Nouvelle recette" ouvre le choix d'ajout (F-AJOUT-RECETTE, D203), pas l'editeur vide.

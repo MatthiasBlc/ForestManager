@@ -11,6 +11,7 @@ import { FormAlert } from "../../core/access/auth-layout.tsx";
 import { spaceQuery } from "../../core/session/queries.ts";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
+import { useUrlFlag } from "../../lib/use-url-flag.ts";
 import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { ActionMenu } from "../../ui/action-menu.tsx";
 import { Button, IconButton } from "../../ui/button.tsx";
@@ -182,6 +183,8 @@ export function IdeasPage() {
   // Relue a chaque ouverture : une idee a pu etre transformee depuis l'editeur.
   const ideas = useQuery({ ...ideasQuery(spaceId), refetchOnMount: "always" });
   const [editing, setEditing] = useState<Editing>(null);
+  // "Proposer une idee" de l'accueil d'un groupe (`?new=1`) [D236] : tout membre en ajoute.
+  const [newFlag, setNewFlag] = useUrlFlag("new", true);
   const guard = useWriteGuard();
   const remove = useMutation({
     mutationFn: (idea: MealIdea) => api.delete(`/spaces/${spaceId}/meal-plan/ideas/${idea.id}`),
@@ -284,19 +287,21 @@ export function IdeasPage() {
       </p>
       {content}
       <Sheet
-        open={editing !== null}
+        open={editing !== null || newFlag}
         onClose={() => {
           setEditing(null);
+          setNewFlag(false);
         }}
         title={editing?.idea ? "Modifier l'idée" : "Nouvelle idée"}
       >
         {/* Remonte a chaque ouverture : le formulaire repart de l'idee enregistree. */}
-        {editing ? (
+        {editing || newFlag ? (
           <IdeaForm
             spaceId={spaceId}
-            idea={editing.idea}
+            idea={editing?.idea ?? null}
             onDone={() => {
               setEditing(null);
+              setNewFlag(false);
             }}
           />
         ) : null}

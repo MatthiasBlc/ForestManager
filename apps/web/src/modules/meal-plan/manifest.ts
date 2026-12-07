@@ -4,7 +4,7 @@ import { lazy } from "react";
 import type { WebModule } from "../../app/registry.ts";
 import { MEAL_PLAN_ACTIVITY, MEAL_PLAN_NOTIFICATIONS } from "./notifications.ts";
 import { MEAL_PLAN_SEARCH_GROUPS, mealPlanActions } from "./search.ts";
-import { MostCooked, Upcoming } from "./widgets.tsx";
+import { Ideas, MostCooked, Upcoming } from "./widgets.tsx";
 
 export const mealPlanModule: WebModule = {
   code: "meal-plan",
@@ -28,6 +28,7 @@ export const mealPlanModule: WebModule = {
       path: "meal-plan",
       Component: MostCooked,
     },
+    "meal-plan.ideas": { title: "Idées de repas", path: "meal-plan/ideas", Component: Ideas },
   },
   shortcuts: {
     "meal-plan.generate": {

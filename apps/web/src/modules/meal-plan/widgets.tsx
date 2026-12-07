@@ -1,10 +1,17 @@
 // Widgets d'accueil du Planning [D193] : prochains repas par espace (lien vers la recette
 // ou le planning du jour, lien "Planning" par espace, D204), recettes les plus cuisinees (D39).
-// Dans un groupe, ni nom d'espace ni lien "Planning" : l'en-tete ouvre le planning [D236].
-import { mostCookedWidgetSchema, upcomingMealsWidgetSchema, type MealTime } from "@fm/shared";
-import { Link, useNavigate } from "react-router";
+// Dans un groupe, ni nom d'espace ni lien "Planning" : l'en-tete ouvre le planning, et
+// les dernieres idees de repas, avec "Proposer une idee" [D236].
+import {
+  mealIdeasWidgetSchema,
+  mostCookedWidgetSchema,
+  upcomingMealsWidgetSchema,
+  type MealTime,
+} from "@fm/shared";
+import { Link, useNavigate, useParams } from "react-router";
 
 import type { HomeScope } from "../../app/registry.ts";
+import { Icon } from "../../ui/icon.tsx";
 import { addDays, todayIso, whenLabel } from "./dates.ts";
 import { MEAL_TIME_WORDS, recipeHref } from "./format.ts";
 import { MealSlot } from "./meal-slot.tsx";
@@ -88,5 +95,37 @@ export function MostCooked({ data, scope }: { data: Record<string, unknown>; sco
         </li>
       ))}
     </ol>
+  );
+}
+
+/** Idees de repas d'un groupe : les dernieres ; "Proposer une idee" ouvre le formulaire d'E-IDEES. */
+export function Ideas({ data }: { data: Record<string, unknown> }) {
+  const { spaceId = "" } = useParams();
+  const parsed = mealIdeasWidgetSchema.safeParse(data);
+  if (!parsed.success) return null;
+  return (
+    <>
+      {parsed.data.ideas.length === 0 ? (
+        <p className="m-0 text-ink-muted">Aucune idée pour l'instant.</p>
+      ) : (
+        <ul className="fm-options">
+          {parsed.data.ideas.map((idea) => (
+            <li key={idea.id} className="fm-option">
+              <span className="fm-option-text">
+                <b>{idea.name}</b>
+                {idea.author ? <small>Proposée par {idea.author.username}</small> : null}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Link
+        to={`/s/${spaceId}/meal-plan/ideas?new=1`}
+        className="fm-btn fm-btn-secondary self-start"
+      >
+        <Icon name="plus" />
+        Proposer une idée
+      </Link>
+    </>
   );
 }

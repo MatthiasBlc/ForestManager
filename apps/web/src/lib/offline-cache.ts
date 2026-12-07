@@ -1,5 +1,5 @@
 // Cache hors ligne (D35, C3.9) : TanStack Query garde dans IndexedDB la session,
-// les espaces, les unites, les recettes ouvertes, le planning deja lu, la liste de courses et l'accueil des groupes, 14 jours. A la relecture, chaque
+// les espaces, les unites, les recettes ouvertes, le planning deja lu, la liste de courses et l'accueil des groupes (avec "Que cuisiner ?"), 14 jours. A la relecture, chaque
 // donnee repasse par son schema : une forme perimee (nouvelle version) est ecartee.
 // Deconnexion et connexion vident le client (`queryClient.clear()`), donc l'appareil.
 import {
@@ -9,6 +9,7 @@ import {
   meSchema,
   recipeSchema,
   shoppingListSchema,
+  whatToCookSchema,
   spaceDetailSchema,
   spaceHomeResponseSchema,
   spaceSummarySchema,
@@ -34,6 +35,8 @@ function schemaOf(key: QueryKey): z.ZodType | null {
   if (key.length === 1 && root === "me") return meSchema;
   if (key.length === 1 && root === "config") return appConfigSchema;
   if (key.length === 1 && root === "units") return z.array(unitSchema);
+  // "Que cuisiner ?" de l'accueil d'un groupe (D236) : la derniere recette proposee.
+  if (key.length === 3 && root === "what-to-cook") return whatToCookSchema;
   if (root !== "spaces") return null;
   if (key.length === 1) return z.array(spaceSummarySchema);
   if (key.length === 2 && typeof id === "string") return spaceDetailSchema;

@@ -55,6 +55,9 @@ export function WidgetList({
         }
         const id = `widget-${key.replace(".", "-")}`;
         const title = widgetTitle(view, scope);
+        // La region porte le titre seul ; le lien d'en-tete dit aussi le compteur.
+        const label = <span id={id}>{title}</span>;
+        const count = spaceId ? view.count?.(data) : null;
         return (
           <section
             key={key}
@@ -64,17 +67,23 @@ export function WidgetList({
               wide.has(key) && "fm-home-wide"
             )}
           >
-            <h2 id={id} className="m-0 font-display text-base font-semibold">
+            <h2 className="m-0 font-display text-base font-semibold">
               {spaceId && view.path ? (
                 <Link
                   to={`/s/${spaceId}/${view.path}`}
                   className="fm-widget-head text-ink no-underline"
                 >
-                  {title}
+                  {label}
+                  {count ? (
+                    <>
+                      {" "}
+                      <span className="fm-widget-count">{count}</span>
+                    </>
+                  ) : null}
                   <Icon name="chevron-right" className="text-ink-muted" />
                 </Link>
               ) : (
-                title
+                label
               )}
             </h2>
             <view.Component data={data} scope={scope} />

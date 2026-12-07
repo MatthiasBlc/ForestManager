@@ -97,6 +97,8 @@ export interface WebWidget {
   spaceTitle?: string;
   /** Page du module ouverte par l'en-tete dans un groupe, relative a /s/:spaceId [D236]. */
   path?: string;
+  /** Compteur de l'en-tete dans un groupe ("14 a acheter"), rien quand null [D236]. */
+  count?: (data: Record<string, unknown>) => string | null;
   /** `scope` "space" : un seul espace, son nom n'est pas repete. */
   Component: ComponentType<{ data: Record<string, unknown>; scope: HomeScope }>;
 }

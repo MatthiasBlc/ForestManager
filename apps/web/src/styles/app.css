@@ -516,6 +516,36 @@ a.fm-slot {
   min-height: 44px;
   margin-block: -10px;
 }
+/* Compteur de l'en-tete ("14 a acheter"), pousse a droite contre le chevron. */
+.fm-widget-count {
+  margin-left: auto;
+  color: var(--ink-muted);
+  font: 500 13px/18px var(--font-sans);
+}
+/* Widget "Liste de courses" : sections et leurs restes en pastilles, sur une ou deux lignes. */
+.fm-shop-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fm-shop-counts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 14px;
+}
+.fm-shop-counts b {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
 /* Deux cartes par ligne sur telephone, davantage quand le widget est large [R15]. */
 .fm-home-cards {
   display: grid;

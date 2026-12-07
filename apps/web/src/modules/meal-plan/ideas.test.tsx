@@ -45,6 +45,20 @@ describe("E-IDEES", () => {
     expect(screen.getAllByRole("button", { name: "Nouvelle idée" }).length).toBeGreaterThan(0);
   });
 
+  it("'?new=1' (accueil d'un groupe, D236) ouvre le formulaire ; le fermer retire le parametre", async () => {
+    const s = mealPlanServer({ ideas: [RACLETTE] });
+    const { user } = renderWithProviders(<App />, {
+      route: `/s/${s.space.id}/meal-plan/ideas?new=1`,
+    });
+    const sheet = await screen.findByRole("dialog", { name: "Nouvelle idée" });
+    expect(within(sheet).getByLabelText("Nom")).toHaveValue("");
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Nouvelle idée" })).toBeNull();
+    });
+    expect(await screen.findByRole("heading", { name: "Raclette" })).toBeInTheDocument();
+  });
+
   it("ajoute une idee avec un commentaire", async () => {
     const s = mealPlanServer();
     const { user } = openIdeas(s);
