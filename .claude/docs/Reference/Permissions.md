@@ -168,6 +168,13 @@ Un meme utilisateur est MEM, MOD ou OWN selon l'espace. "Auteur" se cumule avec 
 | Modifier la liste : ajouter (a la main, depuis le planning), cocher, retirer, sections et leur ordre |  -  |  -  | Cond. | Oui | Oui |  -  |  -  | F-SHP-4, D141 | Role minimal regle par l'OWNER ; MEMBER par defaut. |
 | Regler le role minimal pour modifier la liste                                                        |  -  |  -  |   -   |  -  | Oui |  -  |  -  | F-SHP-4, D141 |                                                     |
 
+## Accueil d'un espace
+
+| Action                                                   | VIS | CON | MEM | MOD | OWN | ANC | ADM | Source | Note                                                                      |
+| -------------------------------------------------------- | :-: | :-: | :-: | :-: | :-: | :-: | :-: | ------ | ------------------------------------------------------------------------- |
+| Voir et regler son accueil de l'espace                   |  -  |  -  | Soi | Soi | Soi |  -  |  -  | D236   | Groupes seulement, si l'accueil est actif ; efface au depart de l'espace. |
+| Proposer ou retirer l'accueil de depart de tout l'espace |  -  |  -  |  -  |  -  | Oui |  -  |  -  | D236   | Suivi par les membres qui n'ont rien change.                              |
+
 ## Notifications et activite
 
 | Action                                             | VIS | CON | MEM | MOD | OWN | ANC | ADM | Source   | Note |
