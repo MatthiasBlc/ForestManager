@@ -89,7 +89,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 ## `v2.4.0` (branche `lot/v2.4.0`, contenu a choisir)
 
 - [x] Ouvrir la branche `lot/v2.4.0` depuis `Developement`, y reprendre les docs de `lot/v2.3.0` (2026-11-25, poussee)
-- [ ] `docker/registry-prune.sh` : delai de connexion court et nouvelles tentatives sur les appels au registry (`--connect-timeout`, `--retry`), pour qu'un registry momentanement injoignable ne bloque pas le job plus de 2 minutes (echec du 2026-11-25)
+- [x] `docker/registry-prune.sh` : delai de connexion court et nouvelles tentatives sur les appels au registry (`--connect-timeout`, `--retry`), pour qu'un registry momentanement injoignable ne bloque pas le job plus de 2 minutes (echec du 2026-11-25) : fait le 2026-12-07 (connexion 10 s, appel 30 s, 3 reprises, 60 s au plus ; job limite a 10 min)
 - [x] Editeur de recette : la liste de suggestions d'ingredients est coupee par le bas du bloc sur la derniere ligne (`overflow-hidden` de la carte dans `recipe-editor-page.tsx`, depuis C3.2 ; vu en preprod le 2026-11-30, la troisieme proposition etait invisible). En TDD, carte Etapes a verifier aussi : corrige en TDD le 2026-11-30
 - [x] Editeur de recette, tags : un tag cree dans la feuille puis "OK" et "Enregistrer" aussitot est cree mais pas pose sur la recette (`create` de `recipe-tags-field.tsx` ne l'ajoute qu'apres plusieurs allers-retours ; vu en preprod par un script, anterieur a `v2.3.2`) : attendre la fin avant de fermer ou d'enregistrer : corrige en TDD le 2026-11-30
 - [x] Glisser d'un ingredient [D233] : la ligne soulevee montre "-" a la place de l'unite (le clone ne reprend pas la valeur du `select`, `makeGhost` de `use-pointer-drag.ts`) ; visuel seulement : corrige en TDD le 2026-11-30
