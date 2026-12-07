@@ -109,9 +109,9 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
   - [x] Etape 4 : raccourcis (API puis web, liens d'ouverture) (2026-12-07)
     - [x] API : registre, droits, tags, widget `home.shortcuts` (2026-12-07)
     - [x] Web : tuiles et pastilles, feuille de choix (retour, tags), liens `recipes?add=1` et `shopping?fromPlan=1` (2026-12-07)
-  - [ ] Etape 5 : widgets neufs (En attente, Courses, Idees, Que cuisiner ?)
+  - [x] Etape 5 : widgets neufs (En attente, Courses, Idees, Que cuisiner ?) (2026-12-07)
     - [x] API : `shopping.list`, `meal-plan.ideas`, `recipes.pending` (fixe en tete), `recipes.what-to-cook` et sa route (2026-12-07)
-    - [ ] Web : widgets, compteur d'en-tete, "En attente" en tete (feuille de demande de partage), "Proposer une idee", "Une autre" (hors ligne)
+    - [x] Web : widgets, compteur d'en-tete, "En attente" en tete (feuille de demande de partage), "Proposer une idee", "Une autre" (hors ligne) (2026-12-07)
   - [ ] Etape 6 : E2E, revue dans Chrome, docs (Parcours, Permissions, Plan de tests)
 - [ ] Autre contenu du lot : a choisir parmi les idees ci-dessous (etude et decision pour chacune)
 
