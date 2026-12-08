@@ -177,11 +177,41 @@ function DeleteForm({
   );
 }
 
-function RuleRow({ rule, onOpen }: { rule: Rule; onOpen: () => void }) {
-  const tag = rule.target.kind === "TAG" ? rule.target.tag : null;
-  const recipe = rule.target.kind === "RECIPE" ? rule.target.recipe : null;
-  const asleep = tag?.status === "DELETED" || (recipe !== null && recipe.title === null);
-  const name = tag ? tag.name : (recipe?.title ?? "Recette indisponible");
+/** Nom, etat endormi et pastille d'une regle selon sa cible [D184, D237]. */
+function ruleLook(rule: Rule, useIdeas: boolean) {
+  const { target } = rule;
+  if (target.kind === "TAG") {
+    return {
+      name: target.tag.name,
+      asleep: target.tag.status === "DELETED" ? "Tag supprimé : règle ignorée" : null,
+      badge: { tone: "accent" as const, label: "Tag" },
+    };
+  }
+  if (target.kind === "RECIPE") {
+    return {
+      name: target.recipe.title ?? "Recette indisponible",
+      asleep:
+        target.recipe.title === null ? "Recette plus visible dans l'espace : règle ignorée" : null,
+      badge: { tone: "second" as const, label: "Recette" },
+    };
+  }
+  return {
+    name: "Idées de repas",
+    asleep: useIdeas ? null : "Idées désactivées : règle ignorée",
+    badge: { tone: "neutral" as const, label: "Idées" },
+  };
+}
+
+function RuleRow({
+  rule,
+  useIdeas,
+  onOpen,
+}: {
+  rule: Rule;
+  useIdeas: boolean;
+  onOpen: () => void;
+}) {
+  const { name, asleep, badge } = ruleLook(rule, useIdeas);
   return (
     <li>
       <button
@@ -191,15 +221,9 @@ function RuleRow({ rule, onOpen }: { rule: Rule; onOpen: () => void }) {
       >
         <span className="flex min-w-0 flex-1 flex-col">
           <b className={cx("text-[15px]", asleep && "line-through")}>{name}</b>
-          <span className="text-sm text-ink-muted">
-            {asleep
-              ? tag
-                ? "Tag supprimé : règle ignorée"
-                : "Recette plus visible dans l'espace : règle ignorée"
-              : ruleDetail(rule)}
-          </span>
+          <span className="text-sm text-ink-muted">{asleep ?? ruleDetail(rule)}</span>
         </span>
-        <Badge tone={tag ? "accent" : "second"}>{tag ? "Tag" : "Recette"}</Badge>
+        <Badge tone={badge.tone}>{badge.label}</Badge>
         <Icon name="chevron-right" />
       </button>
     </li>
@@ -330,6 +354,7 @@ function ProfileDetail({
               <RuleRow
                 key={r.id}
                 rule={r}
+                useIdeas={profile.useIdeas}
                 onOpen={() => {
                   setRule({ rule: r });
                 }}
@@ -367,6 +392,7 @@ function ProfileDetail({
         spaceId={spaceId}
         profileId={profile.id}
         rule={rule?.rule ?? null}
+        useIdeas={profile.useIdeas}
       />
       <Sheet
         open={sheet === "rename"}

@@ -115,6 +115,8 @@ export function mealPlanServer({
     ideas: [...ideas],
     ideaBodies: [] as MealIdeaBody[],
     conversions: [] as (ConvertMealIdeaBody & { ideaId: string })[],
+    /** Idees remises dans la liste ("Remettre dans les idees", D237). */
+    restored: [] as string[],
     profiles: profiles ?? [buildProfile({ name: "Standard", isDefault: true })],
     profilePatches: [] as (UpdateGenerationProfileBody & { profileId: string })[],
     ruleBodies: [] as RuleBody[],
@@ -228,6 +230,13 @@ export function mealPlanServer({
       const body = (await request.json()) as ConvertMealIdeaBody;
       state.conversions.push({ ideaId: String(params.ideaId), ...body });
       state.ideas = state.ideas.filter((idea) => idea.id !== params.ideaId);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post(`${base}/ideas/:ideaId/restore`, ({ params }) => {
+      state.restored.push(String(params.ideaId));
+      state.ideas = state.ideas.map((idea) =>
+        idea.id === params.ideaId ? { ...idea, plannedOn: null } : idea
+      );
       return new HttpResponse(null, { status: 204 });
     }),
     ...profileHandlers(base, state, tags),

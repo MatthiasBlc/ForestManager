@@ -116,7 +116,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [x] Etude des idees de repas dans la generation : choix au selecteur le 2026-12-07 [D237], `9-Etude-Idees.md`
 - [ ] Idees de repas dans la generation : realisation en TDD (3 etapes, fin de `9-Etude-Idees.md`)
   - [x] Etape 1 : API (migration, regle "Idees de repas", lien du repas, liste et "Remettre", tirage, widget, temps reel)
-  - [ ] Etape 2 : web (feuille et ligne de regle, page Idees "Deja planifiees", "Garder" d'un seul repas)
+  - [x] Etape 2 : web (feuille et ligne de regle, page Idees "Deja planifiees", "Garder" d'un seul repas) (2026-12-08)
   - [ ] Etape 3 : E2E, revue dans Chrome, docs (Parcours, Permissions, Plan de tests)
 - [x] Autre contenu du lot : idees de repas dans la generation [D237] (choisi le 2026-12-07) ; le lot se ferme ensuite
 

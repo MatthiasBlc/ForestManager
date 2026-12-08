@@ -393,6 +393,8 @@ describe("proposer un autre repas", () => {
           text: "Raclette",
           comment: "Chez Léa",
           locked: false,
+          // Le repas garde le lien : l'idee passe dans "Deja planifiees" [D237].
+          ideaId: IDEA,
         },
       ]);
     });
