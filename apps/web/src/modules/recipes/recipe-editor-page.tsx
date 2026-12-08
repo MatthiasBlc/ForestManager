@@ -989,6 +989,10 @@ export function RecipeEditorPage({ suggest = false }: { suggest?: boolean }) {
     : (location.state as { imported?: ImportedRecipe; prefill?: RecipePrefill } | null);
   const imported = state?.imported;
   const prefill = state?.prefill;
+  // Le droit compte a l'ouverture : retire en direct, il ne ferme pas l'editeur ;
+  // l'enregistrement sera refuse (SPACE_002) et le brouillon reste a l'ecran [D235].
+  const [openedFor, setOpenedFor] = useState<string>();
+  if (recipe.data?.can.edit && openedFor !== recipe.data.id) setOpenedFor(recipe.data.id);
   const failure = recipeId ? recipeFailure(recipe) : null;
   if (failure) {
     return (
@@ -1001,7 +1005,7 @@ export function RecipeEditorPage({ suggest = false }: { suggest?: boolean }) {
   }
   if (!space.data || !units.data || (recipeId && !recipe.data)) return <Skeleton />;
   // Modifier : le droit de modifier ; suggerer : tout membre sauf l'auteur (API, RECIPE_012).
-  if (recipe.data && !suggest && !recipe.data.can.edit) {
+  if (recipe.data && !suggest && !recipe.data.can.edit && openedFor !== recipe.data.id) {
     return <RecipeReadOnly spaceId={spaceId} recipe={recipe.data} />;
   }
   return (

@@ -111,14 +111,21 @@ test("parcours 22 : laisser modifier ses recettes, etre prevenu, retirer", async
   await expect(revisions.getByRole("listitem")).toHaveCount(2);
   await expectNoA11yViolations(page);
 
-  // 5. Tom recommence a modifier ; pendant ce temps Lea retire le droit.
+  // 5. Tom recommence a modifier ; pendant ce temps Lea retire le droit. Le temps
+  // reel relit la recette ouverte chez Tom : son editeur reste ouvert [D235].
   await tomPage.getByRole("link", { name: "Modifier" }).click();
   await tomPage.getByRole("textbox", { name: "Étape 1" }).fill("Cuire 50 minutes.");
   await page.goto(`/s/${space.id}/members`);
   await tomRow.getByRole("button", { name: `Actions pour ${tom.username}` }).click();
+  const reread = tomPage.waitForResponse(
+    (response) =>
+      response.request().method() === "GET" &&
+      new URL(response.url()).pathname.endsWith(`/recipes/${tarte.id}`)
+  );
   await page.getByRole("menuitem", { name: "Ne plus laisser modifier mes recettes" }).click();
   await expectToast(page, `${tom.username} ne peut plus modifier tes recettes`);
   await expect(tomRow.getByText("Peut modifier tes recettes")).toHaveCount(0);
+  await reread;
 
   // 6. L'enregistrement de Tom est refuse, son brouillon reste a l'ecran ; la
   // recette n'a plus de bouton Modifier.
