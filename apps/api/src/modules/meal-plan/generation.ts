@@ -2,12 +2,16 @@
 // profil resolu, pool, idees, repas de la periode et autour), appelle le domaine
 // pur, puis met en forme. L'apercu n'ecrit rien ; "Garder" n'ecrase pas une case
 // modifiee depuis le tirage ; "Proposer un autre repas" n'ecrit rien non plus.
+// Idees [D237] : seules celles de la liste sont candidates, plus celles liees a un
+// repas de la periode (le domaine les ecarte tant que leur repas reste) ; un
+// repas ecrit a partir d'une idee garde le lien, un remplacement le fait tomber.
 import type {
   ApplyGenerationBody,
   ApplyGenerationResult,
   EmptyReason,
   GenerationPreview,
   MealCell,
+  RuleSubject,
   SuggestMealResult,
 } from "@fm/shared";
 
@@ -17,6 +21,7 @@ import { AppError } from "../../core/http/errors.ts";
 import { requiredService, type PoolRecipeInfo } from "../services.ts";
 import {
   generate,
+  IDEAS_TAG,
   type DatedCell,
   type EmptyReason as DomainReason,
   type ExistingMeal,
@@ -59,6 +64,7 @@ interface Situation {
       kind: ExistingMeal["kind"];
       recipeId: string | null;
       text: string | null;
+      ideaId: string | null;
       locked: boolean;
       updatedAt: Date;
     }
@@ -67,6 +73,22 @@ interface Situation {
 }
 
 const key = (date: string, mealTime: string) => `${date}/${mealTime}`;
+
+/** Repas deja place, vu par le domaine : recette avec ses tags, ou idee liee. */
+function placed(
+  date: string,
+  mealTime: PlacedMeal["mealTime"],
+  row: { recipeId: string | null; ideaId: string | null },
+  pool: ReadonlyMap<string, PoolRecipeInfo>
+): PlacedMeal {
+  return {
+    date,
+    mealTime,
+    recipeId: row.recipeId,
+    tagIds: row.recipeId ? (pool.get(row.recipeId)?.tagIds ?? []) : [],
+    ideaId: row.ideaId,
+  };
+}
 
 async function loadSituation(
   ctx: Context,
@@ -99,12 +121,26 @@ async function loadSituation(
         kind: true,
         recipeId: true,
         text: true,
+        ideaId: true,
         locked: true,
         updatedAt: true,
       },
     }),
+    // Candidates : sans repas lie hors des cases de la periode [D237].
     ctx.db.mealIdea.findMany({
-      where: { spaceId, deletedAt: null },
+      where: {
+        spaceId,
+        deletedAt: null,
+        meals: {
+          none: {
+            OR: [
+              { date: { lt: toDbDate(from) } },
+              { date: { gt: toDbDate(to) } },
+              { mealTime: { notIn: [...settings.mealTimes] } },
+            ],
+          },
+        },
+      },
       select: { id: true, name: true, comment: true },
       orderBy: { createdAt: "asc" },
     }),
@@ -115,13 +151,8 @@ async function loadSituation(
     const date = toIsoDate(row.date);
     if (date >= from && date <= to) {
       inPeriod.set(key(date, row.mealTime), row);
-    } else if (row.kind === "RECIPE" && row.recipeId) {
-      context.push({
-        date,
-        mealTime: row.mealTime,
-        recipeId: row.recipeId,
-        tagIds: pool.get(row.recipeId)?.tagIds ?? [],
-      });
+    } else if ((row.kind === "RECIPE" && row.recipeId) || row.ideaId) {
+      context.push(placed(date, row.mealTime, row, pool));
     }
   }
   return {
@@ -151,6 +182,7 @@ function run(
       recipeId: row.recipeId,
       tagIds: row.recipeId ? (situation.pool.get(row.recipeId)?.tagIds ?? []) : [],
       locked: row.locked,
+      ideaId: row.ideaId,
     };
   });
   return generate({
@@ -169,7 +201,7 @@ function run(
   });
 }
 
-/** Tags cites par les raisons et les avertissements, avec leur nom. */
+/** Sujets cites par les raisons et les avertissements : tags nommes, ou les idees [D237]. */
 async function namesFor(ctx: Context, result: GenerationResult) {
   const ids = [
     ...result.proposals.flatMap((p) => {
@@ -180,21 +212,24 @@ async function namesFor(ctx: Context, result: GenerationResult) {
       return [];
     }),
     ...result.warnings.map((warning) => warning.tagId),
-  ];
+  ].filter((id) => id !== IDEAS_TAG);
   const names = await tagNames(ctx.db, ids);
-  return (id: string) => ({ id, name: names.get(id) ?? "" });
+  return {
+    tag: (id: string) => ({ id, name: names.get(id) ?? "" }),
+    subject: (id: string): RuleSubject =>
+      id === IDEAS_TAG ? { kind: "IDEAS" } : { kind: "TAG", id, name: names.get(id) ?? "" },
+  };
 }
 
-function reasonView(
-  reason: DomainReason,
-  tag: (id: string) => { id: string; name: string }
-): EmptyReason {
+type Names = Awaited<ReturnType<typeof namesFor>>;
+
+function reasonView(reason: DomainReason, names: Names): EmptyReason {
   switch (reason.code) {
     case "PIN":
-      return { code: "PIN", tag: tag(reason.tagId) };
+      return { code: "PIN", tag: names.tag(reason.tagId) };
     case "TAG_COOLDOWN":
     case "FREQUENCY_MAX":
-      return { code: reason.code, tags: reason.tagIds.map(tag) };
+      return { code: reason.code, subjects: reason.tagIds.map(names.subject) };
     default:
       return reason;
   }
@@ -218,7 +253,7 @@ export async function previewGeneration(
     await assertUsableTag(ctx.db, spaceId, tagId);
   }
   const result = run(situation, body.from, body.to, body.replace, body.cells);
-  const tag = await namesFor(ctx, result);
+  const names = await namesFor(ctx, result);
   return {
     profile: { id: situation.profile.id, name: situation.profile.name },
     from: body.from,
@@ -236,7 +271,7 @@ export async function previewGeneration(
           : idea
             ? { kind: "IDEA", idea: { id: idea.id, name: idea.name } }
             : null,
-        reason: p.reason ? reasonView(p.reason, tag) : null,
+        reason: p.reason ? reasonView(p.reason, names) : null,
         kept:
           p.keeps && seen
             ? {
@@ -254,7 +289,7 @@ export async function previewGeneration(
       warning.code === "MIN_NOT_MET"
         ? {
             code: warning.code,
-            tag: tag(warning.tagId),
+            subject: names.subject(warning.tagId),
             required: warning.required,
             actual: warning.actual,
             from: warning.from,
@@ -262,7 +297,7 @@ export async function previewGeneration(
           }
         : {
             code: warning.code,
-            tag: tag(warning.tagId),
+            subject: names.subject(warning.tagId),
             max: warning.max,
             actual: warning.actual,
             from: warning.from,
@@ -285,14 +320,26 @@ async function contentOf(
     ]);
     const recipe = found.get(pick.recipeId);
     if (!recipe) return null;
-    return { kind: "RECIPE" as const, recipeId: recipe.id, text: recipe.title, comment: null };
+    return {
+      kind: "RECIPE" as const,
+      recipeId: recipe.id,
+      text: recipe.title,
+      comment: null,
+      ideaId: null,
+    };
   }
   const idea = await ctx.db.mealIdea.findFirst({
     where: { id: pick.ideaId, spaceId, deletedAt: null },
-    select: { name: true, comment: true },
+    select: { id: true, name: true, comment: true },
   });
   if (!idea) return null;
-  return { kind: "TEXT" as const, recipeId: null, text: idea.name, comment: idea.comment };
+  return {
+    kind: "TEXT" as const,
+    recipeId: null,
+    text: idea.name,
+    comment: idea.comment,
+    ideaId: idea.id,
+  };
 }
 
 const isUniqueViolation = (error: unknown) =>
@@ -368,7 +415,7 @@ export async function suggestMeal(
   await assertPlanned(ctx, spaceId, [cell]);
   const current = await ctx.db.mealSlot.findUnique({
     where: cellWhere(spaceId, cell),
-    select: { kind: true, recipeId: true, text: true, locked: true },
+    select: { kind: true, recipeId: true, text: true, ideaId: true, locked: true },
   });
   if (current?.locked) throw new AppError("MEAL_009");
   const profileId = await defaultProfileId(ctx.db, spaceId);
@@ -376,18 +423,16 @@ export async function suggestMeal(
   // Les autres repas du jour comptent comme deja places.
   for (const [other, row] of situation.inPeriod) {
     const [date = "", mealTime = "LUNCH"] = other.split("/");
-    if (other === key(cell.date, cell.mealTime) || row.kind !== "RECIPE" || !row.recipeId) continue;
-    situation.context.push({
-      date,
-      mealTime: mealTime as PlacedMeal["mealTime"],
-      recipeId: row.recipeId,
-      tagIds: situation.pool.get(row.recipeId)?.tagIds ?? [],
-    });
+    if (other === key(cell.date, cell.mealTime)) continue;
+    if ((row.kind !== "RECIPE" || !row.recipeId) && !row.ideaId) continue;
+    situation.context.push(placed(date, mealTime as PlacedMeal["mealTime"], row, situation.pool));
   }
   const avoid: MealPick | undefined =
     current?.kind === "RECIPE" && current.recipeId
       ? { kind: "RECIPE", id: current.recipeId }
-      : undefined;
+      : current?.ideaId
+        ? { kind: "IDEA", id: current.ideaId }
+        : undefined;
   const draw = (skipped: readonly MealPick[]) => {
     const fresh = (kind: MealPick["kind"], id: string) =>
       !skipped.some((pick) => pick.kind === kind && pick.id === id);
@@ -430,9 +475,9 @@ export async function suggestMeal(
       reason: null,
     };
   }
-  const tag = await namesFor(ctx, result);
+  const names = await namesFor(ctx, result);
   return {
     pick: null,
-    reason: proposal?.reason ? reasonView(proposal.reason, tag) : { code: "NO_RECIPE" },
+    reason: proposal?.reason ? reasonView(proposal.reason, names) : { code: "NO_RECIPE" },
   };
 }

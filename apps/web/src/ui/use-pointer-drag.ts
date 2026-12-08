@@ -83,6 +83,11 @@ function scrollParent(el: Element): Element {
 function makeGhost(el: HTMLElement): HTMLElement {
   const rect = el.getBoundingClientRect();
   const ghost = el.cloneNode(true) as HTMLElement;
+  // Un clone ne reprend pas la valeur choisie d'une liste.
+  const selects = el.querySelectorAll("select");
+  ghost.querySelectorAll("select").forEach((select, i) => {
+    select.value = selects[i]?.value ?? "";
+  });
   for (const node of [ghost, ...ghost.querySelectorAll("[id]")]) node.removeAttribute("id");
   for (const name of [
     "data-drag-id",

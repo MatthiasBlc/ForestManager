@@ -43,7 +43,14 @@ import {
 import type { ApiModule } from "../../core/modules/registry.ts";
 import { provide } from "../services.ts";
 import { applyGeneration, previewGeneration, suggestMeal } from "./generation.ts";
-import { convertIdea, createIdea, deleteIdea, listIdeas, updateIdea } from "./ideas.ts";
+import {
+  convertIdea,
+  createIdea,
+  deleteIdea,
+  listIdeas,
+  restoreIdea,
+  updateIdea,
+} from "./ideas.ts";
 import { clearMeal, listMeals, mealPeriod, putMeal, recipeStats, swapMeals } from "./meals.ts";
 import { mealChanged, planGenerated } from "./events.ts";
 import { MEAL_PLAN_PERMISSIONS } from "./permissions.ts";
@@ -242,6 +249,16 @@ function mealPlanRouter(ctx: Context): Router {
     )
   );
 
+  // "Remettre dans les idees" : tout membre, comme ajouter une idee [D237].
+  router.post(
+    "/ideas/:ideaId/restore",
+    requirePermission("meal-plan.ideas.create"),
+    handle({ params: ideaParamsSchema }, async ({ params }, req, res) => {
+      await restoreIdea(ctx.db, spaceOf(req), params.ideaId);
+      res.status(204).end();
+    })
+  );
+
   // --- Profils de generation [D58, D114, D183, D184] : moderateurs et OWNER ---
 
   const manage = requirePermission("meal-plan.manage");
@@ -381,4 +398,10 @@ export const mealPlanModule: ApiModule = {
     "meal-plan.edit": (await readSettings(db, spaceId)).editRole,
   }),
   widgets: MEAL_PLAN_WIDGETS,
+  // Accueil d'un espace [D236] : generer et profils pour qui gere le planning [D58].
+  shortcuts: {
+    "meal-plan.generate": { kind: "action", order: 30, permission: "meal-plan.manage" },
+    "meal-plan.ideas": { kind: "page", order: 30, permission: "meal-plan.view" },
+    "meal-plan.profiles": { kind: "page", order: 31, permission: "meal-plan.manage" },
+  },
 };

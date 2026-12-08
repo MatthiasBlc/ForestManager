@@ -3,12 +3,13 @@
 // accorde, l'OWNER active le module quand il veut. Chaque decision est auditee.
 // Les notifications (OWNER prevenu, admin prevenu d'une demande) arrivent en C6.
 
-import type {
-  AdminModule,
-  AdminModuleGrant,
-  AdminModuleRequest,
-  ModuleStatus,
-  SpaceLookupItem,
+import {
+  moduleFitsKind,
+  type AdminModule,
+  type AdminModuleGrant,
+  type AdminModuleRequest,
+  type ModuleStatus,
+  type SpaceLookupItem,
 } from "@fm/shared";
 
 import type { Context } from "../context.ts";
@@ -259,6 +260,9 @@ export async function grantToSpace(
   await findModule(ctx, code);
   const space = await ctx.db.space.findFirst({ where: { id: spaceId, deletedAt: null } });
   if (!space) throw new AppError("SPACE_001");
+  // L'accueil d'espace n'existe que dans les groupes [D236].
+  const manifest = ctx.modules.find((module) => module.code === code);
+  if (manifest && !moduleFitsKind(manifest, space.kind)) throw new AppError("MODULE_009");
   const existing = await ctx.db.spaceModule.findUnique({
     where: { spaceId_moduleCode: { spaceId, moduleCode: code } },
   });

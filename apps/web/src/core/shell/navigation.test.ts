@@ -29,6 +29,25 @@ describe("buildNavigation", () => {
     expect(nav.more.map((i) => i.id)).toEqual(["members", "activity", "settings"]);
   });
 
+  it("groupe avec l'accueil (D236) : Accueil suit son rang comme un module", () => {
+    const space = buildSpaceDetail({
+      modules: [
+        { code: "recipes", sortOrder: 0 },
+        { code: "home", sortOrder: 1 },
+      ],
+    });
+    const nav = buildNavigation(space, WEB_MODULES);
+    expect(nav.items.map((i) => i.id)).toEqual([
+      "recipes",
+      "home",
+      "members",
+      "activity",
+      "settings",
+    ]);
+    const home = nav.items.find((i) => i.id === "home");
+    expect(home).toMatchObject({ label: "Accueil", icon: "home", to: `/s/${space.id}/home` });
+  });
+
   it("au-dela de 4 modules, le reste passe dans Plus (D131)", () => {
     const fake = (code: string) => ({
       code,

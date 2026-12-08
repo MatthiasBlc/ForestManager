@@ -211,3 +211,11 @@ export function plannedLabel({ count, lastOn }: { count: number; lastOn: string 
     ? `${times} · dernière fois le ${plannedDay.format(new Date(`${lastOn}T00:00:00.000Z`))}`
     : times;
 }
+
+/** Page d'une suggestion, ouverte dans un espace ou la recette se lit. */
+export function suggestionPath(
+  spaceId: string,
+  suggestion: { id: string; recipe: { id: string } }
+): string {
+  return `/s/${spaceId}/recipes/${suggestion.recipe.id}/suggestions/${suggestion.id}`;
+}

@@ -171,6 +171,40 @@ describe("examiner une suggestion (E-SUGGESTION)", () => {
     });
   });
 
+  it("case non cochee pour laisser le suggereur modifier mes recettes [D235]", async () => {
+    const s = recipeServer();
+    const recipe = s.add({ title: "Saumon teriyaki", cookMinutes: 30 });
+    const suggestion = buildSuggestion(recipe, {
+      trustSpace: { id: s.space.id, name: "Le Nid" },
+    });
+    s.recipes.suggestions.push(suggestion);
+    const { user, container } = renderWithProviders(<App />, {
+      route: `/s/${s.space.id}/recipes/${recipe.id}/suggestions/${suggestion.id}`,
+    });
+    const box = await screen.findByRole("checkbox", {
+      name: "Laisser sam modifier mes recettes dans Le Nid sans demander",
+    });
+    expect(box).not.toBeChecked();
+    expect(await axeViolations(container)).toEqual([]);
+    await user.click(box);
+    await user.click(screen.getByRole("button", { name: "Accepter la suggestion" }));
+    await waitFor(() => {
+      expect(s.recipes.bodies.accept).toEqual({ revision: 1, trustProposer: true });
+    });
+  });
+
+  it("sans espace ou donner le droit, pas de case [D235]", async () => {
+    const s = recipeServer();
+    const recipe = s.add({ title: "Saumon teriyaki", cookMinutes: 30 });
+    const suggestion = buildSuggestion(recipe);
+    s.recipes.suggestions.push(suggestion);
+    renderWithProviders(<App />, {
+      route: `/s/${s.space.id}/recipes/${recipe.id}/suggestions/${suggestion.id}`,
+    });
+    expect(await screen.findByRole("button", { name: "Accepter la suggestion" })).toBeVisible();
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
   it("tags proposes : ajoutes et retires, meme sans autre changement [D233]", async () => {
     const s = recipeServer();
     const recipe = s.add({ title: "Saumon teriyaki" });

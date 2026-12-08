@@ -1,8 +1,13 @@
-// Widget d'accueil des Recettes [D193] : recemment ajoutees dans ses espaces,
-// une ligne par recette (son espace d'origine s'il en fait partie).
+// Widgets d'accueil des Recettes [D193] : recemment ajoutees dans ses espaces,
+// une ligne par recette (son espace d'origine s'il en fait partie). Dans un
+// groupe [D236] : "En attente pour moi" (fixe en tete) et "Que cuisiner ?" (sa
+// recette se lit a part, `GET /recipes/what-to-cook`, pour ne pas changer sous
+// les yeux a chaque evenement temps reel).
 import type { ApiWidget } from "../../core/home/types.ts";
 import { Prisma } from "../../core/db/client.ts";
 import { imageUrl } from "../../core/storage/images.ts";
+import { listShareRequests } from "./sharing.ts";
+import { listSuggestionsToDecide } from "./suggestions.ts";
 
 const RECENT = 4;
 
@@ -19,7 +24,7 @@ interface Row {
 
 export const RECIPE_WIDGETS: Readonly<Record<string, ApiWidget>> = {
   "recipes.recent": {
-    default: true,
+    scopes: { all: true, space: true },
     order: 30,
     async load(ctx, input) {
       const ids = Prisma.join(input.spaces.map((space) => space.id));
@@ -53,5 +58,23 @@ export const RECIPE_WIDGETS: Readonly<Record<string, ApiWidget>> = {
         })),
       };
     },
+  },
+  "recipes.pending": {
+    scopes: { space: true },
+    order: 0,
+    pinned: true,
+    async load(ctx, input) {
+      const actor = { userId: input.userId, spaceId: input.spaces[0]?.id ?? "", moderate: false };
+      const [suggestions, shareRequests] = await Promise.all([
+        listSuggestionsToDecide(ctx, actor, "concerning"),
+        listShareRequests(ctx, actor, "concerning"),
+      ]);
+      return suggestions.length + shareRequests.length > 0 ? { suggestions, shareRequests } : null;
+    },
+  },
+  "recipes.what-to-cook": {
+    scopes: { space: false },
+    order: 50,
+    load: () => Promise.resolve({}),
   },
 };

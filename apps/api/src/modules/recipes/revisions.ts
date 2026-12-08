@@ -13,6 +13,7 @@ import { z } from "zod";
 import type { Context } from "../../core/context.ts";
 import { AppError } from "../../core/http/errors.ts";
 import { linksOf, type RecipeContent } from "./content.ts";
+import { recipeEdited } from "./events.ts";
 import {
   findEditable,
   findVisible,
@@ -151,5 +152,6 @@ export async function restoreRevision(
   // Les liens de la revision restauree etaient valables : ils sont gardes.
   const keepLinks = new Set(linksOf(content.blocks));
   await writeRevision(ctx, actor, recipeId, content, baseRevision, "RESTORE", keepLinks);
+  await recipeEdited(ctx, actor, { ...current, title: content.title });
   return getRecipe(ctx, actor, recipeId);
 }

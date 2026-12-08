@@ -201,6 +201,85 @@ describe("regles (D184)", () => {
     });
   });
 
+  // D237 : les reglages d'une regle de tag, sans delai de recette.
+  it("ajoute une regle 'Idees de repas' : midi, frequence, delai entre deux", async () => {
+    const s = mealPlanServer({ myRole: "OWNER" });
+    const { user, container } = openProfiles(s);
+    await user.click(await screen.findByRole("button", { name: "Ajouter une règle" }));
+    const sheet = await screen.findByRole("dialog", { name: "Nouvelle règle" });
+    await user.click(within(sheet).getByRole("button", { name: "Les idées" }));
+    expect(within(sheet).queryByRole("group", { name: "Tag" })).not.toBeInTheDocument();
+    expect(within(sheet).getByText(/toutes les idées de repas de la liste/)).toBeInTheDocument();
+    expect(
+      within(sheet).queryByRole("switch", { name: "Délai propre à ses recettes" })
+    ).not.toBeInTheDocument();
+    await user.click(within(sheet).getByRole("button", { name: "Midi" }));
+    const max = within(sheet).getByRole("group", { name: "Au plus" });
+    await user.click(within(max).getByRole("button", { name: "Plus" }));
+    const gap = within(sheet).getByRole("group", { name: "Jours entre deux idées" });
+    await user.click(within(gap).getByRole("button", { name: "Plus" }));
+    expect(await axeViolations(container)).toEqual([]);
+    await user.click(within(sheet).getByRole("button", { name: "Ajouter la règle" }));
+
+    await waitFor(() => {
+      expect(s.plan.ruleBodies).toEqual([
+        {
+          target: { kind: "IDEAS" },
+          weight: 1,
+          mealTime: "LUNCH",
+          frequencyMin: null,
+          frequencyMax: 1,
+          frequencyPer: "PER_WEEK",
+          tagCooldownDays: 1,
+          recipeCooldownDays: null,
+        },
+      ]);
+    });
+    const rule = await screen.findByRole("button", { name: /Idées de repas/ });
+    expect(rule).toHaveTextContent("Le midi · au plus 1 fois par semaine · 1 j entre deux");
+    expect(rule).toHaveTextContent("Idées");
+  });
+
+  it("idees eteintes : la regle n'est plus proposee, celle qui existe dort", async () => {
+    const s = mealPlanServer({
+      myRole: "OWNER",
+      profiles: [
+        buildProfile({
+          name: "Standard",
+          isDefault: true,
+          useIdeas: false,
+          rules: [
+            {
+              id: "00000000-0000-4000-8000-0000000000b3",
+              target: { kind: "IDEAS" },
+              weight: 2,
+              mealTime: null,
+              frequencyMin: null,
+              frequencyMax: null,
+              frequencyPer: null,
+              tagCooldownDays: null,
+              recipeCooldownDays: null,
+            },
+          ],
+        }),
+      ],
+    });
+    const { user } = openProfiles(s);
+    const rule = await screen.findByRole("button", { name: /Idées de repas/ });
+    expect(rule).toHaveTextContent("Idées désactivées : règle ignorée");
+    // Ouverte, elle reste modifiable sur sa cible.
+    await user.click(rule);
+    const edit = await screen.findByRole("dialog", { name: "Modifier la règle" });
+    expect(within(edit).getByRole("button", { name: "Les idées" })).toHaveAttribute(
+      "aria-pressed",
+      "true"
+    );
+    await user.click(within(edit).getByRole("button", { name: "Fermer" }));
+    await user.click(screen.getByRole("button", { name: "Ajouter une règle" }));
+    const sheet = await screen.findByRole("dialog", { name: "Nouvelle règle" });
+    expect(within(sheet).queryByRole("button", { name: "Les idées" })).not.toBeInTheDocument();
+  });
+
   it("signale une regle dont le tag a ete supprime", async () => {
     const s = mealPlanServer({
       myRole: "OWNER",

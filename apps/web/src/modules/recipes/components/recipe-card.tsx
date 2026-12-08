@@ -80,8 +80,15 @@ export function RecipeCard({
               event.stopPropagation();
               onActions();
             }}
+            // Seulement les touches de la carte : Ctrl K doit atteindre le shell [D119].
             onKeyDown={(event) => {
-              event.stopPropagation();
+              if (
+                event.key === "Enter" ||
+                event.key === "ContextMenu" ||
+                (event.shiftKey && event.key === "F10")
+              ) {
+                event.stopPropagation();
+              }
             }}
           />
         ) : null}

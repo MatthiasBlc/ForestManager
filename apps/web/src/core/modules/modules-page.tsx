@@ -191,7 +191,7 @@ export function ModulesPage({ space }: { space: SpaceDetail }) {
               ) : null}
               {manage ? (
                 <div className="fm-row">
-                  {module.granted && !module.isDefault ? (
+                  {module.granted && !module.alwaysOn ? (
                     <Switch
                       label="Actif pour les membres"
                       checked={module.enabled}

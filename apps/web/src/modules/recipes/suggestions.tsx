@@ -1,11 +1,11 @@
 // Bandeaux des suggestions [D166] : sur le detail d'une recette (en attente, et
 // les siennes refusees) et en tete des listes (suggestions a trancher).
-import type { SuggestionSummary } from "@fm/shared";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 
 import { meQuery } from "../../core/session/queries.ts";
 import { Icon } from "../../ui/icon.tsx";
+import { suggestionPath } from "./format.ts";
 import { recipeSuggestionsQuery, suggestionsToDecideQuery } from "./queries.ts";
 
 function SuggestionLink({ to, title, text }: { to: string; title: string; text?: string }) {
@@ -22,9 +22,6 @@ function SuggestionLink({ to, title, text }: { to: string; title: string; text?:
     </Link>
   );
 }
-
-const path = (spaceId: string, s: SuggestionSummary) =>
-  `/s/${spaceId}/recipes/${s.recipe.id}/suggestions/${s.id}`;
 
 export function RecipeSuggestionsBanner({
   spaceId,
@@ -46,11 +43,15 @@ export function RecipeSuggestionsBanner({
     <div className="fm-stack gap-2">
       {pending.map((s) =>
         s.proposer.id === meId ? (
-          <SuggestionLink key={s.id} to={path(spaceId, s)} title="Ta suggestion est en attente" />
+          <SuggestionLink
+            key={s.id}
+            to={suggestionPath(spaceId, s)}
+            title="Ta suggestion est en attente"
+          />
         ) : (
           <SuggestionLink
             key={s.id}
-            to={path(spaceId, s)}
+            to={suggestionPath(spaceId, s)}
             title={`Suggestion de ${s.proposer.username}`}
             text={s.message ?? undefined}
           />
@@ -58,7 +59,7 @@ export function RecipeSuggestionsBanner({
       )}
       {refused ? (
         <SuggestionLink
-          to={path(spaceId, refused)}
+          to={suggestionPath(spaceId, refused)}
           title="Ta suggestion a été refusée"
           text="Tes changements ne sont pas perdus : tu peux en faire ton adaptation."
         />
@@ -75,7 +76,7 @@ export function SuggestionsToDecideBanner({ spaceId }: { spaceId: string }) {
   const count = list.data?.length ?? 0;
   return (
     <SuggestionLink
-      to={path(first.recipe.homeSpaceId, first)}
+      to={suggestionPath(first.recipe.homeSpaceId, first)}
       title={`${String(count)} suggestion${count > 1 ? "s" : ""} à examiner`}
       text={`${first.proposer.username} propose de modifier ${first.recipe.title}`}
     />

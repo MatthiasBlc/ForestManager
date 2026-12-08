@@ -1,5 +1,7 @@
 // Ecrans des recettes simples (C3.2) : liste, ajout, detail, edition, suppression.
+import { errorBody } from "@fm/shared";
 import { screen, waitFor, within } from "@testing-library/react";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { App } from "../../app/App.tsx";
@@ -7,6 +9,7 @@ import { axeViolations } from "../../test/axe.ts";
 import { buildRecipe, unitId, uuid } from "../../test/fixtures.ts";
 import { recipeServer } from "../../test/recipe-server.ts";
 import { renderWithProviders } from "../../test/render.tsx";
+import { server } from "../../test/server.ts";
 import { mockUploads, photoFile } from "../../test/uploads.ts";
 
 vi.mock("../../lib/image.ts", () => import("../../test/fake-image.ts"));
@@ -474,5 +477,32 @@ describe("detail d'une recette (E-RECETTE)", () => {
     expect(screen.queryByText(/supprimée/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("link", { name: "Proposer une modification" }));
     expect(await screen.findByText(/Mode suggestion/)).toBeInTheDocument();
+  });
+
+  it("droit retire pendant la modification : l'editeur reste, l'enregistrement est refuse, le brouillon reste (D235)", async () => {
+    const recipe = buildRecipe({ title: "Gratin" });
+    const s = recipeServer({ recipes: [recipe] });
+    const { user, client } = renderWithProviders(<App />, {
+      route: `/s/${s.space.id}/recipes/${recipe.id}/edit`,
+    });
+    const title = await screen.findByLabelText("Titre");
+    await user.clear(title);
+    await user.type(title, "Gratin de Jeanne");
+    // L'auteur retire le droit : le temps reel relit la recette ouverte.
+    s.recipes.recipes = [{ ...recipe, can: { ...recipe.can, edit: false } }];
+    server.use(
+      http.put(`${s.base}/:recipeId`, () =>
+        HttpResponse.json(errorBody("SPACE_002"), { status: 403 })
+      )
+    );
+    await client.invalidateQueries({ queryKey: ["spaces", s.space.id, "recipes"] });
+    await user.click(screen.getByRole("button", { name: /^Enregistrer/ }));
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Votre rôle ne permet pas cette action."
+    );
+    expect(screen.getByLabelText("Titre")).toHaveValue("Gratin de Jeanne");
+    expect(
+      screen.queryByRole("heading", { name: "Modification réservée" })
+    ).not.toBeInTheDocument();
   });
 });

@@ -355,11 +355,14 @@ export const RECIPE_SORTS = [
 export type RecipeSort = (typeof RECIPE_SORTS)[number];
 
 /** Liste d'UUID separes par des virgules dans la query string. */
-const uuidListSchema = z
-  .string()
-  .max(40 * RECIPE_TAGS_MAX)
-  .transform((value) => value.split(",").filter(Boolean))
-  .pipe(z.array(uuidSchema).max(RECIPE_TAGS_MAX));
+function uuidList(max: number) {
+  return z
+    .string()
+    .max(40 * max)
+    .transform((value) => value.split(",").filter(Boolean))
+    .pipe(z.array(uuidSchema).max(max));
+}
+const uuidListSchema = uuidList(RECIPE_TAGS_MAX);
 
 export const recipeListQuerySchema = cursorQuerySchema.extend({
   q: z.string().trim().max(RECIPE_TITLE_MAX).optional(),
@@ -374,6 +377,19 @@ export const recipeListQuerySchema = cursorQuerySchema.extend({
   sort: z.enum(RECIPE_SORTS).default("title"),
 });
 export type RecipeListQuery = z.infer<typeof recipeListQuerySchema>;
+
+/** "Que cuisiner ?" [D236] : recettes deja vues a ecarter (le web garde les dernieres). */
+export const WHAT_TO_COOK_EXCLUDE_MAX = 100;
+export const whatToCookQuerySchema = z.object({
+  exclude: uuidList(WHAT_TO_COOK_EXCLUDE_MAX).optional(),
+});
+
+/** Une recette de l'espace au hasard (hors bases) ; `restarted` : toutes vues, on recommence. */
+export const whatToCookSchema = z.object({
+  recipe: recipeSummarySchema.nullable(),
+  restarted: z.boolean(),
+});
+export type WhatToCook = z.infer<typeof whatToCookSchema>;
 
 /** "Mes recettes" [D82, D207] : filtre facultatif par espace d'origine. */
 export const mineRecipeListQuerySchema = recipeListQuerySchema.extend({
@@ -473,6 +489,13 @@ export const approveShareRequestBodySchema = z.strictObject({
   trustMembers: z.boolean().optional(),
 });
 
+/** Droit d'edition dans un espace [D235] : a qui je le donne, de qui je le recois. */
+export const recipeEditorsSchema = z.object({
+  granted: z.array(uuidSchema),
+  grantedBy: z.array(uuidSchema),
+});
+export type RecipeEditors = z.infer<typeof recipeEditorsSchema>;
+
 /** Avant de quitter un espace (F-QUITTER, D84). */
 export const recipeLeavePreviewSchema = z.object({
   /** Recettes creees dans cet espace : elles y restent (D18). */
@@ -570,7 +593,11 @@ export const createSuggestionBodySchema = z.strictObject({
 export type CreateSuggestionBody = z.input<typeof createSuggestionBodySchema>;
 
 /** `revision` : revision courante vue par le decideur (verrou optimiste, D163). */
-export const acceptSuggestionBodySchema = z.strictObject({ revision: z.number().int().min(1) });
+/** `trustProposer` : donner au suggereur le droit d'edition dans l'espace de la suggestion [D235]. */
+export const acceptSuggestionBodySchema = z.strictObject({
+  revision: z.number().int().min(1),
+  trustProposer: z.boolean().optional(),
+});
 export const rejectSuggestionBodySchema = z.strictObject({ message: suggestionMessageSchema });
 export const convertSuggestionBodySchema = adaptRecipeBodySchema;
 
@@ -610,6 +637,8 @@ export const suggestionSchema = suggestionSummarySchema.extend({
   conflicts: z.array(suggestionConflictSchema),
   /** Tags qu'accepter poserait ou retirerait, compte tenu des tags actuels [D233]. */
   tags: z.object({ added: z.array(tagSchema), removed: z.array(tagSchema) }),
+  /** Espace ou l'auteur qui tranche peut donner le droit d'edition au suggereur [D235] ; sinon null. */
+  trustSpace: z.object({ id: uuidSchema, name: z.string() }).nullable(),
   can: z.object({ decide: z.boolean(), withdraw: z.boolean(), convert: z.boolean() }),
 });
 export type Suggestion = z.infer<typeof suggestionSchema>;

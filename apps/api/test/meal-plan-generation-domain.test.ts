@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   generate,
+  IDEAS_TAG,
   type GenerationInput,
   type PoolRecipe,
   type ProfileRule,
@@ -904,6 +905,217 @@ describe("idees de repas (D182)", () => {
       })
     );
     expect(picked(pinned)).toEqual([null]);
+  });
+});
+
+describe("regle Idees de repas (D237)", () => {
+  const ideas = [{ id: "i1" }, { id: "i2" }, { id: "i3" }, { id: "i4" }];
+  const withRules = (rules: ProfileRule[]) => ({
+    cooldownDays: 0,
+    useIdeas: true,
+    rules,
+    exclusions: [],
+    pins: [],
+  });
+  const ideaDates = (result: ReturnType<typeof generate>) =>
+    result.proposals.flatMap((p) => (p.pick?.kind === "IDEA" ? [`${p.date}/${p.mealTime}`] : []));
+
+  it("poids nul : les idees ne sont jamais proposees ; limite a un repas si la regle l'est", () => {
+    for (const seed of [1, 2, 3]) {
+      const never = generate(
+        input({
+          ideas,
+          random: seededRandom(seed),
+          profile: withRules([rule({ id: "i", tagId: IDEAS_TAG, weight: 0 })]),
+        })
+      );
+      expect(ideaDates(never)).toEqual([]);
+      const lunchOnly = generate(
+        input({
+          recipes: [recipe("r")],
+          ideas,
+          random: seededRandom(seed),
+          profile: withRules([rule({ id: "i", tagId: IDEAS_TAG, weight: 0, mealTime: "DINNER" })]),
+        })
+      );
+      expect(ideaDates(lunchOnly).every((cell) => cell.endsWith("/LUNCH"))).toBe(true);
+      expect(ideaDates(lunchOnly).length).toBeGreaterThan(0);
+    }
+  });
+
+  it("le poids s'applique aux idees comme a un tag", () => {
+    const count = (weight: number) => {
+      let total = 0;
+      for (let seed = 1; seed <= 40; seed++) {
+        const result = generate(
+          input({
+            from: "2026-11-09",
+            to: "2026-11-09",
+            mealTimes: ["DINNER"],
+            recipes: [recipe("r1"), recipe("r2"), recipe("r3"), recipe("r4")],
+            ideas: [{ id: "i1" }],
+            random: seededRandom(seed),
+            profile: withRules([rule({ id: "i", tagId: IDEAS_TAG, weight })]),
+          })
+        );
+        total += ideaDates(result).length;
+      }
+      return total;
+    };
+    expect(count(2)).toBeGreaterThan(count(0.5));
+  });
+
+  it("frequence maximale par semaine, repas lies a une idee hors periode compris", () => {
+    const result = generate(
+      input({
+        from: "2026-11-12",
+        to: "2026-11-15",
+        mealTimes: ["DINNER"],
+        recipes: [recipe("r")],
+        ideas,
+        context: [
+          { date: "2026-11-09", mealTime: "DINNER", recipeId: null, tagIds: [], ideaId: "i9" },
+        ],
+        profile: withRules([
+          rule({
+            id: "i",
+            tagId: IDEAS_TAG,
+            weight: 2,
+            frequencyMax: 1,
+            frequencyPer: "PER_WEEK",
+          }),
+        ]),
+      })
+    );
+    expect(ideaDates(result)).toEqual([]);
+    expect(result.proposals[0]).toMatchObject({ pick: { kind: "RECIPE" } });
+  });
+
+  it("delai entre deux idees", () => {
+    const result = generate(
+      input({
+        mealTimes: ["DINNER"],
+        recipes: [],
+        ideas,
+        profile: withRules([rule({ id: "i", tagId: IDEAS_TAG, tagCooldownDays: 2 })]),
+      })
+    );
+    expect(result.proposals.map((p) => (p.pick ? p.date : null))).toEqual([
+      "2026-11-09",
+      null,
+      null,
+      "2026-11-12",
+      null,
+      null,
+      "2026-11-15",
+    ]);
+    expect(result.proposals[1]?.reason).toEqual({ code: "TAG_COOLDOWN", tagIds: [IDEAS_TAG] });
+  });
+
+  it("frequence minimale : rattrapage, sinon avertissement", () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const result = generate(
+        input({
+          ideas,
+          random: seededRandom(seed),
+          profile: withRules([
+            rule({
+              id: "i",
+              tagId: IDEAS_TAG,
+              weight: 0.05,
+              frequencyMin: 3,
+              frequencyPer: "PER_PERIOD",
+            }),
+          ]),
+        })
+      );
+      expect(ideaDates(result).length, `graine ${String(seed)}`).toBeGreaterThanOrEqual(3);
+      expect(result.warnings).toEqual([]);
+    }
+    const short = generate(
+      input({
+        ideas: [{ id: "i1" }],
+        profile: withRules([
+          rule({ id: "i", tagId: IDEAS_TAG, frequencyMin: 2, frequencyPer: "PER_PERIOD" }),
+        ]),
+      })
+    );
+    expect(short.warnings).toEqual([
+      {
+        code: "MIN_NOT_MET",
+        ruleId: "i",
+        tagId: IDEAS_TAG,
+        required: 2,
+        actual: 1,
+        from: "2026-11-09",
+        to: "2026-11-15",
+      },
+    ]);
+  });
+
+  it("un repas lie garde compte comme une idee, et son idee n'est pas reproposee", () => {
+    const linked = {
+      date: "2026-11-09",
+      mealTime: "DINNER" as const,
+      kind: "TEXT" as const,
+      recipeId: null,
+      tagIds: [],
+      ideaId: "i1",
+    };
+    const result = generate(
+      input({
+        from: "2026-11-09",
+        to: "2026-11-15",
+        mealTimes: ["DINNER"],
+        recipes: [recipe("r")],
+        ideas: [{ id: "i1" }, { id: "i2" }],
+        meals: [{ ...linked, locked: true }],
+        replace: true,
+        profile: withRules([
+          rule({ id: "i", tagId: IDEAS_TAG, weight: 2, frequencyMax: 1, frequencyPer: "PER_WEEK" }),
+        ]),
+      })
+    );
+    expect(ideaDates(result)).toEqual([]);
+    // Sans regle : l'idee du repas garde n'est pas reproposee, l'autre l'est.
+    const free = generate(
+      input({
+        from: "2026-11-09",
+        to: "2026-11-15",
+        mealTimes: ["DINNER"],
+        recipes: [],
+        ideas: [{ id: "i1" }, { id: "i2" }],
+        meals: [{ ...linked, locked: false }],
+        profile: withRules([]),
+      })
+    );
+    expect(free.proposals.flatMap((p) => (p.pick ? [p.pick.id] : []))).toEqual(["i2"]);
+  });
+
+  it("remplacer : l'idee d'un repas remplace reste candidate", () => {
+    const result = generate(
+      input({
+        from: "2026-11-09",
+        to: "2026-11-09",
+        mealTimes: ["DINNER"],
+        recipes: [],
+        ideas: [{ id: "i1" }],
+        replace: true,
+        meals: [
+          {
+            date: "2026-11-09",
+            mealTime: "DINNER",
+            kind: "TEXT",
+            recipeId: null,
+            tagIds: [],
+            ideaId: "i1",
+            locked: false,
+          },
+        ],
+        profile: withRules([]),
+      })
+    );
+    expect(picked(result)).toEqual(["i1"]);
   });
 });
 

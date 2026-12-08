@@ -32,7 +32,7 @@ import { Sheet, SheetFooter } from "../../ui/sheet.tsx";
 import { useToast } from "../../ui/use-toast.ts";
 import { whenLabel } from "./dates.ts";
 import { reasonText, recipeHref } from "./format.ts";
-import { mealsKey } from "./queries.ts";
+import { ideasQuery, mealsKey } from "./queries.ts";
 
 const KINDS: readonly { value: MealKind; label: string }[] = [
   { value: "RECIPE", label: "Recette" },
@@ -199,7 +199,12 @@ function MealForm({ spaceId, spaceName, cell, meal, defaultServings, onDone, onS
   const [locked, setLocked] = useState(meal ? meal.locked : true);
   const gone = meal?.kind === "RECIPE" && !meal.recipe ? meal.title : null;
   const base = `/spaces/${spaceId}/meal-plan/meals/${cell.date}/${cell.mealTime}`;
-  const refresh = () => queryClient.invalidateQueries({ queryKey: mealsKey(spaceId) });
+  // Un repas lie a une idee la sort de la liste, ou l'y remet [D237].
+  const refresh = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: mealsKey(spaceId) }),
+      queryClient.invalidateQueries({ queryKey: ideasQuery(spaceId).queryKey }),
+    ]);
 
   const save = useMutation({
     mutationFn: async () => {
@@ -277,6 +282,8 @@ function MealForm({ spaceId, spaceName, cell, meal, defaultServings, onDone, onS
               text: pick.idea.name,
               ...(pick.idea.comment ? { comment: pick.idea.comment } : {}),
               locked: false,
+              // Le repas garde le lien : l'idee passe dans "Deja planifiees" [D237].
+              ideaId: pick.idea.id,
             };
       return api.put(base, body, mealSchema);
     },

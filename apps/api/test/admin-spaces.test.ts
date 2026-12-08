@@ -81,7 +81,7 @@ describe("liste des espaces (A09)", () => {
         owner: lea.username,
         memberCount: 2,
         recipeCount: 2,
-        modules: ["recipes"],
+        modules: ["home", "recipes"],
         deletedAt: null,
       }),
     ]);

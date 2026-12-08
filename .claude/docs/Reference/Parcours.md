@@ -31,10 +31,10 @@ Conventions :
 ## P02 - Creer un espace groupe et inviter par lien
 
 - **Declencheur** : bouton "+" du SpaceRail, ou E-BIENVENUE.
-- **Ecrans** : F-CREER-ESPACE -> E-RECETTES (nouvel espace) -> F-INVITER.
+- **Ecrans** : F-CREER-ESPACE -> E-ACCUEIL-ESPACE (nouvel espace) -> F-INVITER.
 - **Etapes** :
-  1. F-CREER-ESPACE : Field nom, Field description (optionnel), choix de teinte (5 pastilles de la teinte de l'ambiance, D32), photo (optionnel). Button primary "Creer l'espace". Le createur devient OWNER (D06). Seul le module Recettes est actif (D33).
-  2. Arrivee dans l'espace : SpaceRail montre la nouvelle icone active, l'interface prend la teinte. EmptyState du module Recettes avec deux actions : "Ajouter une recette" et "Inviter des membres".
+  1. F-CREER-ESPACE : Field nom, Field description (optionnel), choix de teinte (5 pastilles de la teinte de l'ambiance, D32), photo (optionnel). Button primary "Creer l'espace". Le createur devient OWNER (D06). Seuls l'Accueil et le module Recettes sont actifs (D33, D236).
+  2. Arrivee dans l'espace, sur son accueil (P20) : SpaceRail montre la nouvelle icone active, l'interface prend la teinte. Raccourcis "Inviter" (tant qu'on est seul) et "Nouvelle recette".
   3. F-INVITER (D07), deux onglets SegmentedControl :
      - **Lien** : duree (SegmentedControl 1 jour / 7 jours / 30 jours), nombre d'usages (Stepper, illimite possible), Button "Creer le lien" puis "Copier le lien" (Toast "Lien copie"). Liste des liens actifs avec usages restants et ActionMenu "Revoquer".
      - **Nom d'utilisateur** : Field nom exact (pas d'autocompletion globale), Button "Inviter". Message neutre "Si ce compte existe, il recevra l'invitation" dans tous les cas (D150).
@@ -45,7 +45,7 @@ Conventions :
 ## P03 - Rejoindre un espace via un lien
 
 - **Declencheur** : ouverture d'un lien `/i/<code>`.
-- **Ecrans** : E-REJOINDRE -> (E-INSCRIPTION ou E-CONNEXION si non connecte) -> E-REJOINDRE -> E-RECETTES de l'espace.
+- **Ecrans** : E-REJOINDRE -> (E-INSCRIPTION ou E-CONNEXION si non connecte) -> E-REJOINDRE -> E-ACCUEIL-ESPACE.
 - **Etapes** :
   1. E-REJOINDRE (D62) : avatar et nom de l'espace, nombre de membres, nom de qui a cree le lien. Button primary "Rejoindre Famille".
   2. Non connecte : "Creer un compte pour rejoindre" / "Se connecter" ; apres inscription ou connexion, retour automatique sur E-REJOINDRE (le code est conserve), un clic de confirmation reste necessaire.
@@ -108,7 +108,7 @@ Conventions :
   2. La suggestion est listee sur E-RECETTE (onglet ou section "Suggestions", Badge "1 en attente").
 - **Etapes (decideur : l'auteur, ou un moderateur si l'auteur n'est plus membre, D04/D18)** :
   1. Notification "Lea propose une modification de Gratin de pates" -> E-SUGGESTION : message, differences bloc par bloc (ajouts, retraits, quantites modifiees surlignees), tags ajoutes et retires (D233).
-  2. Button primary "Accepter" -> nouvelle revision (D05), Toast "Recette mise a jour". Button "Refuser" -> F-CONFIRMER avec Field motif optionnel ; rien n'est cree.
+  2. Button primary "Accepter" -> nouvelle revision (D05), Toast "Recette mise a jour" ; au-dessus, la case non cochee "Laisser Lea modifier mes recettes dans Famille sans demander" (P19, D235). Button "Refuser" -> F-CONFIRMER avec Field motif optionnel ; rien n'est cree.
   3. Si la recette a change depuis (base de revision depassee) : bandeau "La recette a ete modifiee depuis cette suggestion" ; accepter reste possible, les differences sont recalculees sur la version actuelle.
 - **Apres refus** : le suggereur recoit "Ta suggestion a ete refusee" avec le motif et un Button "En faire mon adaptation" (D04, D17).
 - **Historique** : E-HISTORIQUE (ActionMenu "Historique") liste les revisions ; l'auteur peut restaurer (cree une nouvelle revision).
@@ -150,9 +150,10 @@ Conventions :
   7. Verrouiller : ActionMenu "Verrouiller" (cadenas sur le MealSlot) ; la generation ne le touche pas.
   8. PullToRefresh sur E-PLANNING pour voir les modifications des autres membres.
   9. Button "Courses" de la barre (module Courses actif et droit de modifier la liste) : F-DEPUIS-PLANNING sur la semaine affichee (P18, D228).
+  10. Idees de repas (D237) : E-PROFILS-GENERATION, "Ajouter une regle" -> "Les idees" (proposee si le profil propose les idees) : reglages d'une regle de tag sans delai de recette, "Jours entre deux idees" ; ligne "Idees de repas" (pastille "Idees"), endormie "Idees desactivees : regle ignoree" quand l'interrupteur est eteint. Une idee placee ("Garder ce planning", "Garder" d'un seul repas) sort de la liste d'E-IDEES vers la section repliee "Deja planifiees (N)" ("Prevue le ..."). Repas vide, remplace ou change de texte : l'idee revient seule. "Remettre dans les idees" la fait revenir, son repas reste au planning en texte.
 - **Droits** : modification selon le role minimal regle par l'espace (F-MPL-3, matrice B2) ; sinon lecture seule avec mention.
 - **Notifications** : activite "X a genere le planning" et notification "X a genere le planning de Famille" (ouvre la semaine generee) ; repas modifie par un autre membre : une seule notification regroupee par espace sur 24 h ("X et 2 autres ont modifie le planning"), categorie Planning.
-- **Decisions** : D11, F-MPL-1 a F-MPL-5, D69, D180, D181, D186, D204.
+- **Decisions** : D11, F-MPL-1 a F-MPL-5, D69, D180, D181, D186, D204, D237.
 
 ## P11 - Mode cuisine
 
@@ -240,6 +241,37 @@ Conventions :
 - **Notifications** : activite "X a ajoute N articles a la liste depuis le planning" (une ligne par ajout, pas par coche) ; pas de notification.
 - **Decisions** : F-SHP-0 a F-SHP-5, D125, D126, D141, D209, D228, D231.
 
+## P19 - Laisser un membre modifier ses recettes
+
+- **Declencheur** : E-MEMBRES d'un espace de groupe (module Recettes actif), ActionMenu "..." d'un autre membre, quel que soit son role et le mien ; ou, cote auteur, la case d'E-SUGGESTION (P07).
+- **Ecrans** : E-MEMBRES -> F-LAISSER-MODIFIER ; cote personne : notification -> liste des recettes -> E-RECETTE-EDITION.
+- **Etapes (auteur)** :
+  1. ActionMenu "Laisser modifier mes recettes" -> F-LAISSER-MODIFIER "Laisser Camille modifier tes recettes" : toutes mes recettes visibles dans cet espace, presentes et a venir (contenu, tags et photo) ; partout ou elles sont partagees ; l'historique garde chaque version, une photo remplacee est perdue ; supprimer, partager et trancher les suggestions me restent. Button primary "Laisser modifier" ; Toast "Camille peut modifier tes recettes dans Le Nid".
+  2. Sous le nom de Camille : "Peut modifier tes recettes". Cote Camille, sous mon nom : "Tu peux modifier ses recettes". Le droit n'est pas reciproque ; les autres membres ne le voient pas.
+  3. Retirer : meme menu, "Ne plus laisser modifier mes recettes", immediat ; Toast "Camille ne peut plus modifier tes recettes" avec "Annuler".
+  4. En acceptant une suggestion de Camille (E-SUGGESTION, espace de groupe, Camille encore membre et sans le droit) : case non cochee "Laisser Camille modifier mes recettes dans Le Nid sans demander" au-dessus des boutons ; sans effet sur un refus.
+- **Etapes (personne)** : sur une recette de l'auteur ouverte depuis cet espace, "Modifier" apparait ; E-RECETTE-EDITION rappelle en tete "Tu modifies la recette de Matthias : tes changements valent partout ou elle est partagee" quand la recette est visible ailleurs (aussi pour un moderateur). Supprimer, partager, retirer et trancher restent absents. Droit retire pendant la modification : "Enregistrer" est refuse, le brouillon reste (D68).
+- **Hors ligne** : donner et retirer desactives avec la raison (D106).
+- **Notifications** (categorie "Suggestions et partages") : a la personne, "Matthias te laisse modifier ses recettes dans Le Nid" (ouvre la liste des recettes ; rien au retrait) ; a l'auteur, "Camille a modifie ta recette Curry" (une par recette tant qu'elle est non lue, ouvre l'historique) ou "a change la photo de ta recette" (ouvre la recette).
+- **Fin** : depart ou exclusion de l'un des deux, suppression de l'espace ou du compte ; revenir ne rend pas le droit.
+- **Decisions** : D18, D57, D106, D216, D235.
+
+## P20 - Accueil d'un groupe
+
+- **Declencheur** : choisir un espace de groupe (SpaceRail, F-ESPACES) ; onglet "Accueil" de ModuleNav / TabBar, le premier par defaut. Ouvrir l'app reprend toujours le dernier ecran (D60).
+- **Ecrans** : E-ACCUEIL-ESPACE -> F-PERSONNALISER-ACCUEIL (vue "Raccourcis" dans la meme feuille) -> F-CONFIRMER ("Proposer a tout l'espace").
+- **Etapes** :
+  1. E-ACCUEIL-ESPACE : "En attente pour moi" en tete quand il y a quelque chose (suggestions a examiner -> E-SUGGESTION ; demandes de partage -> F-DEMANDE-PARTAGE), absent sinon. Puis, par defaut : Raccourcis, Prochains repas, Liste de courses ("N a acheter", sections en pastilles), Recemment ajoutees. Un widget dont le module est inactif n'est pas propose.
+  2. Raccourcis : tuiles 4 par ligne (moins de 4 se partagent la largeur), pastilles en bureau ; par defaut "Nouvelle recette" (F-AJOUT-RECETTE), "Remplir la liste" (F-DEPUIS-PLANNING), "Generer le planning" (F-GENERER), plus "Inviter" (F-INVITER) tant qu'on est seul.
+  3. Widgets : l'en-tete entier ouvre le module (titre, compteur, chevron). En option : Les plus cuisinees, Idees de repas (les 3 dernieres, "Proposer une idee" ouvre le formulaire d'E-IDEES), Que cuisiner ? (une recette au hasard, hors bases ; "Une autre" ; rien n'est ecrit au planning), Activite (5 derniers evenements).
+  4. "Personnaliser l'accueil" -> F-PERSONNALISER-ACCUEIL : Switch par widget, Monter / Descendre, chaque changement enregistre (D115). Ligne "Raccourcis" ("N sur 8") : le crayon ouvre la vue "Raccourcis" de la meme feuille, avec "Retour" : choisis (Monter, Descendre, Retirer), "Ajouter une action", "Ajouter une page" (Membres, Activite, Idees de repas, Profils, Reglages), "Ajouter un tag" (liste par famille ; le tag ouvre E-RECETTES filtre). "Retablir par defaut" revient au depart de l'espace, sinon au defaut de l'application.
+  5. OWNER : "Proposer a tout l'espace" (si son accueil differe du depart, ou qu'un depart existe) -> confirmation "Les membres qui n'ont rien change le verront tout de suite ; les autres gardent le leur" ; Toast "Accueil propose a tout l'espace". Quand un depart existe, la meme feuille propose "Retirer l'accueil propose".
+  6. Accueil descendu ou eteint dans E-MODULES : le premier module actif s'ouvre en entrant ; l'Accueil compte parmi les 4 onglets (D131). L'espace perso garde E-ACCUEIL, "Mon accueil" dans F-ESPACES.
+- **Temps reel** : un changement d'un module de l'espace (suggestion, article, repas) met l'accueil a jour sans recharger ; "Que cuisiner ?" ne change pas sous les yeux.
+- **Hors ligne** : la derniere version se lit ; "Personnaliser l'accueil" et "Une autre" desactives avec la raison (D106).
+- **Droits** : regler son accueil = tout membre ; proposer = OWNER ; raccourcis et widgets selon les droits de ce qu'ils ouvrent (Permissions, "Accueil d'un espace"). Quitter l'espace ou supprimer son compte efface le reglage.
+- **Decisions** : D60, D106, D115, D131, D193, D236.
+
 ---
 
 ## Decisions
@@ -271,67 +303,70 @@ Toutes tranchees : QP1 par D60, QP2 par D61, QP3 par D64, QP4 par D69, QP5 par D
 
 ## Inventaire des ecrans (entree des maquettes B5)
 
-| Id                      | Type    | Titre                            | Parcours           |
-| ----------------------- | ------- | -------------------------------- | ------------------ |
-| E-ACCUEIL-PUBLIC        | Ecran   | Presentation, non connecte       | P01, P15           |
-| E-INSCRIPTION           | Ecran   | Creer un compte                  | P01, P03           |
-| E-CONNEXION             | Ecran   | Se connecter                     | P01, P03           |
-| E-VERIF-EMAIL           | Ecran   | Confirme ton adresse (SMTP)      | P01                |
-| E-MDP-OUBLIE            | Ecran   | Mot de passe oublie (SMTP)       | P01                |
-| E-MDP-NOUVEAU           | Ecran   | Nouveau mot de passe (SMTP)      | P01                |
-| E-BIENVENUE             | Ecran   | Bienvenue, 3 choix               | P01                |
-| E-ACCUEIL               | Ecran   | Accueil a widgets (espace perso) | D60                |
-| E-REJOINDRE             | Ecran   | Rejoindre un espace par lien     | P03                |
-| F-INVITATION            | Feuille | Accepter une invitation par nom  | P03                |
-| F-CREER-ESPACE          | Feuille | Creer un espace                  | P01, P02           |
-| F-INVITER               | Feuille | Inviter (lien / nom)             | P02                |
-| F-ESPACES               | Feuille | Changer d'espace, mobile (D130)  | Tous               |
-| E-MEMBRES               | Ecran   | Membres et roles                 | P02, P08           |
-| E-REGLAGES-ESPACE       | Ecran   | Reglages de l'espace             | P08, P09, P12, P14 |
-| F-QUITTER               | Feuille | Quitter l'espace                 | P08                |
-| F-TRANSFERER            | Feuille | Transferer la propriete          | P08, P15           |
-| E-MODULES               | Ecran   | Modules de l'espace              | P09                |
-| F-DEMANDE-MODULE        | Feuille | Demander l'acces a un module     | P09                |
-| E-ADMIN-DEMANDES        | Ecran   | Admin : demandes d'acces         | P09                |
-| E-RECETTES              | Ecran   | Liste des recettes de l'espace   | P01, P02, P04, P16 |
-| E-RECETTE               | Ecran   | Detail d'une recette             | P04 a P07, P11     |
-| E-RECETTE-EDITION       | Ecran   | Creer / modifier une recette     | P04, P05, P06      |
-| F-AJOUT-RECETTE         | Feuille | Nouvelle recette : 4 choix       | P01, P04           |
-| F-IMPORT-EXPORT         | Feuille | Reimport d'un export, a cocher   | P04, P12           |
-| F-IMPORT-URL            | Feuille | Importer depuis un lien          | P04                |
-| F-IMPORT-TEXTE          | Feuille | Coller un texte                  | P04                |
-| F-AJOUT-BLOC            | Feuille | Ajouter un bloc                  | P05                |
-| F-LIER-RECETTE          | Feuille | Lier une recette                 | P05                |
-| F-PARTAGER              | Feuille | Partager dans des espaces        | P06                |
-| F-DEMANDE-PARTAGE       | Feuille | Demande de partage recue (D101)  | P06, P17           |
-| F-ADAPTER               | Feuille | Adapter pour un espace           | P06                |
-| E-COMPARER-ORIGINAL     | Ecran   | Comparer avec l'original         | P06                |
-| E-SUGGESTION-EDITION    | Ecran   | Rediger une suggestion           | P07                |
-| E-SUGGESTION            | Ecran   | Examiner une suggestion          | P07, P08           |
-| E-HISTORIQUE            | Ecran   | Historique des revisions         | P07                |
-| F-ACTIONS               | Feuille | Menu d'actions (ActionMenu)      | P06, P07           |
-| F-CONFIRMER             | Feuille | Confirmation generique           | P04, P07, P10      |
-| E-MODE-CUISINE          | Ecran   | Mode cuisine                     | P11                |
-| F-INGREDIENTS           | Feuille | Ingredients a cocher             | P11                |
-| E-PLANNING              | Ecran   | Planning (jour / semaine)        | P10                |
-| F-REGLAGES-PLANNING     | Feuille | Reglages du planning (D180)      | P10                |
-| F-REPAS                 | Feuille | Modifier un repas                | P10                |
-| F-GENERER               | Feuille | Generer le planning + rapport    | P10                |
-| E-PROFILS-GENERATION    | Ecran   | Profils de generation et regles  | P10                |
-| E-IDEES                 | Ecran   | Idees de repas                   | P10                |
-| F-EXPORT                | Feuille | Exporter                         | P12, P14, P15      |
-| E-PROFIL                | Ecran   | Profil                           | P12, P13, P15      |
-| E-APPARENCE             | Ecran   | Apparence (ambiance, mode)       | P13                |
-| F-SUPPRIMER-ESPACE      | Feuille | Supprimer l'espace               | P14                |
-| E-ESPACE-EN-SUPPRESSION | Ecran   | Espace en suppression, restaurer | P14                |
-| F-SUPPRIMER-COMPTE      | Feuille | Supprimer mon compte             | P15                |
-| F-RECHERCHE             | Feuille | Recherche globale (Ctrl K)       | P16                |
-| E-NOTIFICATIONS         | Ecran   | Notifications                    | P17                |
-| E-NOTIF-PREFERENCES     | Ecran   | Preferences de notifications     | P17                |
-| E-COURSES               | Ecran   | Liste de courses de l'espace     | P18                |
-| F-ARTICLE               | Feuille | Detail d'un article              | P18                |
-| F-DEPUIS-PLANNING       | Feuille | Ajouter depuis le planning       | P10, P18           |
-| F-SECTIONS              | Feuille | Gerer les sections               | P18                |
-| F-REGLAGES-COURSES      | Feuille | Reglages des courses             | P18                |
+| Id                      | Type    | Titre                                   | Parcours           |
+| ----------------------- | ------- | --------------------------------------- | ------------------ |
+| E-ACCUEIL-PUBLIC        | Ecran   | Presentation, non connecte              | P01, P15           |
+| E-INSCRIPTION           | Ecran   | Creer un compte                         | P01, P03           |
+| E-CONNEXION             | Ecran   | Se connecter                            | P01, P03           |
+| E-VERIF-EMAIL           | Ecran   | Confirme ton adresse (SMTP)             | P01                |
+| E-MDP-OUBLIE            | Ecran   | Mot de passe oublie (SMTP)              | P01                |
+| E-MDP-NOUVEAU           | Ecran   | Nouveau mot de passe (SMTP)             | P01                |
+| E-BIENVENUE             | Ecran   | Bienvenue, 3 choix                      | P01                |
+| E-ACCUEIL               | Ecran   | Accueil a widgets (espace perso)        | D60                |
+| E-ACCUEIL-ESPACE        | Ecran   | Accueil d'un groupe (D236)              | P02, P03, P20      |
+| F-PERSONNALISER-ACCUEIL | Feuille | Personnaliser l'accueil, raccourcis     | P20                |
+| E-REJOINDRE             | Ecran   | Rejoindre un espace par lien            | P03                |
+| F-INVITATION            | Feuille | Accepter une invitation par nom         | P03                |
+| F-CREER-ESPACE          | Feuille | Creer un espace                         | P01, P02           |
+| F-INVITER               | Feuille | Inviter (lien / nom)                    | P02                |
+| F-ESPACES               | Feuille | Changer d'espace, mobile (D130)         | Tous               |
+| E-MEMBRES               | Ecran   | Membres et roles                        | P02, P08, P19      |
+| F-LAISSER-MODIFIER      | Feuille | Laisser un membre modifier ses recettes | P19                |
+| E-REGLAGES-ESPACE       | Ecran   | Reglages de l'espace                    | P08, P09, P12, P14 |
+| F-QUITTER               | Feuille | Quitter l'espace                        | P08                |
+| F-TRANSFERER            | Feuille | Transferer la propriete                 | P08, P15           |
+| E-MODULES               | Ecran   | Modules de l'espace                     | P09                |
+| F-DEMANDE-MODULE        | Feuille | Demander l'acces a un module            | P09                |
+| E-ADMIN-DEMANDES        | Ecran   | Admin : demandes d'acces                | P09                |
+| E-RECETTES              | Ecran   | Liste des recettes de l'espace          | P01, P02, P04, P16 |
+| E-RECETTE               | Ecran   | Detail d'une recette                    | P04 a P07, P11     |
+| E-RECETTE-EDITION       | Ecran   | Creer / modifier une recette            | P04, P05, P06, P19 |
+| F-AJOUT-RECETTE         | Feuille | Nouvelle recette : 4 choix              | P01, P04, P20      |
+| F-IMPORT-EXPORT         | Feuille | Reimport d'un export, a cocher          | P04, P12           |
+| F-IMPORT-URL            | Feuille | Importer depuis un lien                 | P04                |
+| F-IMPORT-TEXTE          | Feuille | Coller un texte                         | P04                |
+| F-AJOUT-BLOC            | Feuille | Ajouter un bloc                         | P05                |
+| F-LIER-RECETTE          | Feuille | Lier une recette                        | P05                |
+| F-PARTAGER              | Feuille | Partager dans des espaces               | P06                |
+| F-DEMANDE-PARTAGE       | Feuille | Demande de partage recue (D101)         | P06, P17, P20      |
+| F-ADAPTER               | Feuille | Adapter pour un espace                  | P06                |
+| E-COMPARER-ORIGINAL     | Ecran   | Comparer avec l'original                | P06                |
+| E-SUGGESTION-EDITION    | Ecran   | Rediger une suggestion                  | P07                |
+| E-SUGGESTION            | Ecran   | Examiner une suggestion                 | P07, P08, P19, P20 |
+| E-HISTORIQUE            | Ecran   | Historique des revisions                | P07                |
+| F-ACTIONS               | Feuille | Menu d'actions (ActionMenu)             | P06, P07           |
+| F-CONFIRMER             | Feuille | Confirmation generique                  | P04, P07, P10      |
+| E-MODE-CUISINE          | Ecran   | Mode cuisine                            | P11                |
+| F-INGREDIENTS           | Feuille | Ingredients a cocher                    | P11                |
+| E-PLANNING              | Ecran   | Planning (jour / semaine)               | P10                |
+| F-REGLAGES-PLANNING     | Feuille | Reglages du planning (D180)             | P10                |
+| F-REPAS                 | Feuille | Modifier un repas                       | P10                |
+| F-GENERER               | Feuille | Generer le planning + rapport           | P10                |
+| E-PROFILS-GENERATION    | Ecran   | Profils de generation et regles         | P10                |
+| E-IDEES                 | Ecran   | Idees de repas                          | P10, P20           |
+| F-EXPORT                | Feuille | Exporter                                | P12, P14, P15      |
+| E-PROFIL                | Ecran   | Profil                                  | P12, P13, P15      |
+| E-APPARENCE             | Ecran   | Apparence (ambiance, mode)              | P13                |
+| F-SUPPRIMER-ESPACE      | Feuille | Supprimer l'espace                      | P14                |
+| E-ESPACE-EN-SUPPRESSION | Ecran   | Espace en suppression, restaurer        | P14                |
+| F-SUPPRIMER-COMPTE      | Feuille | Supprimer mon compte                    | P15                |
+| F-RECHERCHE             | Feuille | Recherche globale (Ctrl K)              | P16                |
+| E-NOTIFICATIONS         | Ecran   | Notifications                           | P17                |
+| E-NOTIF-PREFERENCES     | Ecran   | Preferences de notifications            | P17                |
+| E-COURSES               | Ecran   | Liste de courses de l'espace            | P18                |
+| F-ARTICLE               | Feuille | Detail d'un article                     | P18                |
+| F-DEPUIS-PLANNING       | Feuille | Ajouter depuis le planning              | P10, P18           |
+| F-SECTIONS              | Feuille | Gerer les sections                      | P18                |
+| F-REGLAGES-COURSES      | Feuille | Reglages des courses                    | P18                |
 
 Hors parcours mais a maquetter (administration plateforme, reprise V1) : tableau de bord admin, referentiels (ingredients, unites, rayons, tags globaux), catalogue des modules, espaces, moderation des recettes, changelog, journal d'audit, connexion admin 2FA.

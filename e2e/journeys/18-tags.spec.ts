@@ -15,10 +15,27 @@ test("parcours 18 : creer un tag, le ranger dans une famille, filtrer la liste",
   });
   await loginAs(page, lea);
   const gratin = await createRecipe(page, space.id, { title: "Gratin savoyard" });
-  await createRecipe(page, space.id, { title: "Salade verte" });
+  await createRecipe(page, space.id, {
+    title: "Salade verte",
+    ingredients: [
+      [1, "piece", "Oignon"],
+      [1, "piece", "Oignon nouveau"],
+      [1, "piece", "Oignon rouge"],
+    ],
+  });
+
+  // Editeur, derniere ligne : les propositions depassent du bloc sans etre coupees.
+  await page.goto(`/s/${space.id}/recipes/${gratin.id}/edit`);
+  const ingredient = page
+    .getByRole("group", { name: "Ingrédient 2" })
+    .getByRole("combobox", { name: "Ingrédient" });
+  await ingredient.fill("oignon");
+  const options = page.getByRole("option", { name: /^oignon/i });
+  await expect(options).toHaveCount(3);
+  for (const option of await options.all()) await expect(option).toBeInViewport({ ratio: 1 });
+  await ingredient.fill("");
 
   // Editeur : une section Tags ; le tag "Raclette" n'existe pas, il est cree dans Famille.
-  await page.goto(`/s/${space.id}/recipes/${gratin.id}/edit`);
   const tags = page.getByRole("group", { name: "Tags" });
   await tags.getByRole("button", { name: "Ajouter des tags" }).click();
   const sheet = page.getByRole("dialog", { name: "Tags de la recette" });

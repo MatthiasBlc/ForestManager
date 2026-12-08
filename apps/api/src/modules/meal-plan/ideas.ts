@@ -1,6 +1,8 @@
 // Idees de repas [D182] : un nom et un commentaire, sans lien vers une recette.
 // Ajout par tout membre ; modification et suppression par l'auteur ou les
 // moderateurs ; retrait (soft delete) une fois transformee en recette [F-MPL-4].
+// Une idee liee a un repas est "deja planifiee" (date du repas le plus tardif) ;
+// "Remettre dans les idees" detache ses repas, ouvert a tout membre [D237].
 import type { ConvertMealIdeaBody, MealIdea, mealIdeaBodySchema } from "@fm/shared";
 import type { z } from "zod";
 
@@ -8,6 +10,7 @@ import type { Context } from "../../core/context.ts";
 import type { Db, Prisma } from "../../core/db/client.ts";
 import { AppError } from "../../core/http/errors.ts";
 import { requiredService } from "../services.ts";
+import { toIsoDate } from "./meals.ts";
 
 type IdeaInput = z.output<typeof mealIdeaBodySchema>;
 
@@ -23,6 +26,7 @@ const ideaSelect = {
   comment: true,
   createdAt: true,
   createdBy: { select: { id: true, username: true } },
+  meals: { select: { date: true }, orderBy: { date: "desc" }, take: 1 },
 } as const;
 
 type IdeaRow = Prisma.MealIdeaGetPayload<{ select: typeof ideaSelect }>;
@@ -36,6 +40,7 @@ function present(row: IdeaRow, viewer: IdeaViewer): MealIdea {
     comment: row.comment,
     author: row.createdBy,
     createdAt: row.createdAt.toISOString(),
+    plannedOn: row.meals[0] ? toIsoDate(row.meals[0].date) : null,
     can: { edit: allowed, delete: allowed },
   };
 }
@@ -121,6 +126,12 @@ export async function convertIdea(
     throw new AppError("RECIPE_001");
   }
   await retire(ctx.db, ideaId);
+}
+
+/** "Remettre dans les idees" : ses repas restent au planning, en texte, sans lien. */
+export async function restoreIdea(db: Db, spaceId: string, ideaId: string): Promise<void> {
+  await findIdea(db, spaceId, ideaId);
+  await db.mealSlot.updateMany({ where: { spaceId, ideaId }, data: { ideaId: null } });
 }
 
 async function retire(db: Db, ideaId: string): Promise<void> {

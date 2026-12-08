@@ -11,6 +11,7 @@ describe("seed", () => {
     await seed(db);
     const modules = await db.module.findMany({ orderBy: { sortOrder: "asc" } });
     expect(modules.map((m) => [m.code, m.status, m.isDefault])).toEqual([
+      ["home", "AVAILABLE", true],
       ["recipes", "AVAILABLE", true],
       // Le statut appartient au super admin : le seed ne l'ecrase pas.
       ["meal-plan", "BETA", false],
@@ -29,6 +30,19 @@ describe("fabriques", () => {
     expect(space.kind).toBe("PERSONAL");
     expect(space.memberships).toMatchObject([{ userId: user.id, role: "OWNER" }]);
     expect(space.modules).toMatchObject([{ moduleCode: "recipes", enabled: true }]);
+  });
+
+  it("creent un groupe avec l'accueil puis Recettes, actifs (D236)", async () => {
+    const owner = await createUser();
+    const space = await createSpace(owner.id);
+    const modules = await db.spaceModule.findMany({
+      where: { spaceId: space.id },
+      orderBy: { sortOrder: "asc" },
+    });
+    expect(modules.map((m) => [m.moduleCode, m.enabled, m.sortOrder])).toEqual([
+      ["home", true, 0],
+      ["recipes", true, 1],
+    ]);
   });
 
   it("accordent un module", async () => {

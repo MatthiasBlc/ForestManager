@@ -4,7 +4,7 @@ import { recordActivity } from "../../core/activity/service.ts";
 import type { Context } from "../../core/context.ts";
 import { activeMembers } from "../../core/notifications/recipients.ts";
 import { markTargetRead, notify } from "../../core/notifications/service.ts";
-import { authorIsActiveMember } from "./service.ts";
+import { authorIsActiveMember, isActiveMember, type RecipeActor } from "./service.ts";
 
 const MODULE = "recipes";
 
@@ -204,5 +204,46 @@ export async function recipeAdapted(
     targetType: "recipe",
     targetId: original.id,
     data: { recipeId: original.id, title: original.title, spaceName: target.name },
+  });
+}
+
+/**
+ * Recette modifiee par quelqu'un d'autre que son auteur [D235] : une notification
+ * par recette tant qu'elle est non lue, dans l'espace ou elle a ete modifiee.
+ * Rien si l'auteur a quitte cet espace.
+ */
+export async function recipeEdited(
+  ctx: Context,
+  actor: RecipeActor,
+  recipe: { id: string; title: string; authorId: string },
+  photo = false
+): Promise<void> {
+  if (recipe.authorId === actor.userId) return;
+  if (!(await isActiveMember(ctx.db, actor.spaceId, recipe.authorId))) return;
+  await notify(ctx, {
+    type: "recipes.recipe.edited",
+    recipients: [recipe.authorId],
+    spaceId: actor.spaceId,
+    moduleCode: MODULE,
+    actorId: actor.userId,
+    targetType: "recipe",
+    targetId: recipe.id,
+    data: { recipeId: recipe.id, title: recipe.title, photo },
+    groupKey: `recipes.recipe.edited:${recipe.id}`,
+  });
+}
+
+/** Droit d'edition donne [D235] ; donne de nouveau avant lecture : la meme notification. */
+export async function editorGranted(
+  ctx: Context,
+  grant: { spaceId: string; authorId: string; editorId: string }
+): Promise<void> {
+  await notify(ctx, {
+    type: "recipes.editors.granted",
+    recipients: [grant.editorId],
+    spaceId: grant.spaceId,
+    moduleCode: MODULE,
+    actorId: grant.authorId,
+    groupKey: `recipes.editors.granted:${grant.spaceId}:${grant.authorId}`,
   });
 }

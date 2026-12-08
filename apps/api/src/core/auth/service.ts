@@ -146,7 +146,7 @@ export async function createAccount(ctx: Context, account: NewAccount): Promise<
           memberships: { create: { userId: created.id, role: "OWNER" } },
         },
       });
-      await grantDefaultModules(tx, space.id);
+      await grantDefaultModules(tx, space, ctx.modules);
       return created;
     });
     if (!account.emailVerified) {

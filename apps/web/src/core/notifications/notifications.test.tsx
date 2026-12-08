@@ -95,7 +95,10 @@ describe("cloche et centre de notifications (P17, F-NOT-1)", () => {
     server.use(
       http.get("/api/v1/spaces/:spaceId/members", () => HttpResponse.json({ data: [] })),
       http.get("/api/v1/spaces/:spaceId/transfer", () => HttpResponse.json({ transfer: null })),
-      http.get("/api/v1/spaces/:spaceId/invitations", () => HttpResponse.json({ data: [] }))
+      http.get("/api/v1/spaces/:spaceId/invitations", () => HttpResponse.json({ data: [] })),
+      http.get("/api/v1/spaces/:spaceId/recipes/editors", () =>
+        HttpResponse.json({ granted: [], grantedBy: [] })
+      )
     );
     const { user } = renderWithProviders(<App />, { route: "/notifications" });
 
@@ -373,6 +376,31 @@ describe("messages des modules (C6.5)", () => {
           data: { recipeId, title: "Gratin", spaceName: "Colloc" },
         }),
         buildNotification({
+          type: "recipes.recipe.edited",
+          category: "recipes.sharing",
+          space,
+          data: { recipeId, title: "Soupe", photo: false },
+        }),
+        buildNotification({
+          type: "recipes.recipe.edited",
+          category: "recipes.sharing",
+          space,
+          data: { recipeId, title: "Tarte", photo: true },
+        }),
+        // Contenu puis photo : l'historique montre le contenu.
+        buildNotification({
+          type: "recipes.recipe.edited",
+          category: "recipes.sharing",
+          space,
+          count: 2,
+          data: { recipeId, title: "Flan", photo: true },
+        }),
+        buildNotification({
+          type: "recipes.editors.granted",
+          category: "recipes.sharing",
+          space,
+        }),
+        buildNotification({
           type: "meal-plan.meal.changed",
           category: "meal-plan.planning",
           space,
@@ -390,6 +418,21 @@ describe("messages des modules (C6.5)", () => {
     expect(
       await screen.findByRole("link", { name: /propose une modification de « Gratin »/ })
     ).toHaveAttribute("href", `/s/${famille.id}/recipes/${recipeId}`);
+    const recipePath = `/s/${famille.id}/recipes/${recipeId}`;
+    expect(screen.getByRole("link", { name: /a modifié ta recette « Soupe »/ })).toHaveAttribute(
+      "href",
+      `${recipePath}/history`
+    );
+    expect(
+      screen.getByRole("link", { name: /a changé la photo de ta recette « Tarte »/ })
+    ).toHaveAttribute("href", recipePath);
+    expect(screen.getByRole("link", { name: /a modifié ta recette « Flan »/ })).toHaveAttribute(
+      "href",
+      `${recipePath}/history`
+    );
+    expect(
+      screen.getByRole("link", { name: /te laisse modifier ses recettes dans Famille/ })
+    ).toHaveAttribute("href", `/s/${famille.id}/recipes`);
     expect(
       screen.getByRole("link", { name: /voudrait partager ta recette « Gratin » dans Amis/ })
     ).toHaveAttribute("href", `/s/${famille.id}/recipes`);

@@ -85,6 +85,8 @@ model User {
   shareRequestsDecided RecipeShareRequest[]     @relation("ShareRequestDecider")
   suggestions          RecipeSuggestion[]       @relation("SuggestionProposer")
   suggestionsDecided   RecipeSuggestion[]       @relation("SuggestionDecider")
+  editGrantsGiven      RecipeEditGrant[]        @relation("EditGrantAuthor")
+  editGrantsReceived   RecipeEditGrant[]        @relation("EditGrantEditor")
   mealSlotsUpdated     MealSlot[]
   mealIdeas            MealIdea[]
   notifications        Notification[]           @relation("NotificationRecipient")
@@ -162,6 +164,8 @@ model Space {
   updatedAt      DateTime  @updatedAt
   deletedAt      DateTime? // suppression demandee : espace masque [D22]
   purgeAfter     DateTime? // deletedAt + 30 jours ; restaurable avant [D22]
+  /// Accueil de depart propose par l'OWNER [D236] : `{ widgets, shortcuts }` ; null = defaut de l'application.
+  homeLayout     Json?
 
   personalUser       User?                    @relation("PersonalSpace", fields: [personalUserId], references: [id])
   memberships        Membership[]
@@ -178,6 +182,7 @@ model Space {
   shareRequestsIn    RecipeShareRequest[]     @relation("ShareRequestTarget")
   shareRequestsFrom  RecipeShareRequest[]     @relation("ShareRequestSource")
   suggestions        RecipeSuggestion[]
+  editGrants         RecipeEditGrant[]
   moderationAccesses ModerationAccess[]
   mealSettings       MealPlanSettings?
   mealSlots          MealSlot[]
@@ -214,6 +219,8 @@ model Membership {
   /// Place de l'espace dans le rail et le selecteur de cette personne [D218] ;
   /// null = pas encore range (apres les autres, par nom).
   sortOrder           Int?
+  /// Accueil de cet espace choisi par la personne [D236] ; null = suivre l'accueil de depart.
+  homeLayout          Json?
 
   space Space @relation(fields: [spaceId], references: [id])
   user  User  @relation(fields: [userId], references: [id])
@@ -807,6 +814,23 @@ model RecipeShareRequest {
   @@index([targetSpaceId, status])
 }
 
+/// Droit d'edition donne a une personne [D235] : dans cet espace commun, `editor`
+/// modifie les recettes de `author` visibles ici. Retirer = supprimer la ligne.
+model RecipeEditGrant {
+  id        String   @id @default(uuid())
+  spaceId   String
+  authorId  String
+  editorId  String
+  createdAt DateTime @default(now())
+
+  space  Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  author User  @relation("EditGrantAuthor", fields: [authorId], references: [id], onDelete: Cascade)
+  editor User  @relation("EditGrantEditor", fields: [editorId], references: [id], onDelete: Cascade)
+
+  @@unique([spaceId, authorId, editorId])
+  @@index([spaceId, editorId])
+}
+
 // =============================================================================
 // ADMIN (reduit en C1 : seulement ce qu'exigent les relations du socle ; C4 complete)
 // =============================================================================
@@ -977,17 +1001,21 @@ model MealSlot {
   comment     String?
   servings    Int? // null = defaultServings de l'espace
   locked      Boolean      @default(false) // la generation ne le remplace pas ; suit le repas a l'echange [D184]
+  /// TEXT ecrit a partir d'une idee : l'idee est "deja planifiee" tant que le lien tient [D237].
+  ideaId      String?
   updatedById String?
   updatedAt   DateTime     @updatedAt
 
-  space     Space   @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  recipe    Recipe? @relation(fields: [recipeId], references: [id], onDelete: SetNull)
-  updatedBy User?   @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+  space     Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  recipe    Recipe?   @relation(fields: [recipeId], references: [id], onDelete: SetNull)
+  idea      MealIdea? @relation(fields: [ideaId], references: [id], onDelete: SetNull)
+  updatedBy User?     @relation(fields: [updatedById], references: [id], onDelete: SetNull)
 
   shoppingSources ShoppingItemSource[]
 
   @@unique([spaceId, date, mealTime])
   @@index([recipeId, date]) // compteurs "fois planifiee", "derniere fois" [D39]
+  @@index([ideaId])
 }
 
 /// Idee de repas : nom et commentaire, retiree une fois convertie en recette [F-MPL-4, D182].
@@ -1001,8 +1029,9 @@ model MealIdea {
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
 
-  space     Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  createdBy User? @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  space     Space      @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  createdBy User?      @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  meals     MealSlot[]
 
   @@index([spaceId, deletedAt])
 }
@@ -1044,14 +1073,15 @@ enum FrequencyPer {
   PER_PERIOD // periode generee
 }
 
-/// Regle de generation : sur un tag (global ou de l'espace) OU sur une recette,
-/// jamais les deux (CHECK SQL).
+/// Regle de generation : sur un tag (global ou de l'espace), une recette ou les
+/// idees de repas [D237], exactement un des trois (CHECK SQL).
 model MealGenerationRule {
   id                 String        @id @default(uuid())
   profileId          String
   position           Int           @default(0) // ordre de declaration (conflits de minimums)
   tagId              String?
   recipeId           String?
+  ideas              Boolean       @default(false) // regle "Idees de repas" [D237]
   weight             Float         @default(1) // 0 a 2 : paliers ou mode avance [D184]
   mealTime           MealTime? // null = tous les repas
   frequencyMin       Int?

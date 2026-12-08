@@ -124,6 +124,7 @@ const B2_MIN_ROLE: Record<RecipeKey, SpaceRole> = {
 /** Garde de chaque route : les droits fins (auteur, decideur) sont ceux des services. */
 const B2_ROUTES: Record<string, RecipeKey> = {
   "GET /": "recipes.view",
+  "GET /what-to-cook": "recipes.view",
   "POST /import": "recipes.create",
   "POST /import/image": "recipes.create",
   "POST /import-export/preview": "recipes.create",
@@ -137,6 +138,9 @@ const B2_ROUTES: Record<string, RecipeKey> = {
   "POST /share-requests/:requestId/reject": "recipes.view",
   "GET /suggestions": "recipes.view",
   "GET /leave-preview": "recipes.view",
+  "GET /editors": "recipes.view",
+  "PUT /editors/:userId": "recipes.view",
+  "DELETE /editors/:userId": "recipes.view",
   "GET /tags": "recipes.view",
   "POST /tags": "recipes.tags.create",
   "PATCH /tags/:tagId": "recipes.tags.moderate",
@@ -259,6 +263,7 @@ type Call = (c: Client, s: Scenario) => Promise<Response>;
 
 const CALLS: Record<string, Call> = {
   "GET /": (c, s) => c.get(s.base),
+  "GET /what-to-cook": (c, s) => c.get(`${s.base}/what-to-cook`),
   "POST /import": (c, s) => c.post(`${s.base}/import`, { url: "https://example.org/soupe" }),
   "POST /import/image": (c, s) =>
     c.post(`${s.base}/import/image`, { url: "https://example.org/soupe.jpg" }),
@@ -278,6 +283,9 @@ const CALLS: Record<string, Call> = {
     c.post(`${s.base}/share-requests/${await pendingShareRequest(s)}/reject`, {}),
   "GET /suggestions": (c, s) => c.get(`${s.base}/suggestions`),
   "GET /leave-preview": (c, s) => c.get(`${s.base}/leave-preview`),
+  "GET /editors": (c, s) => c.get(`${s.base}/editors`),
+  "PUT /editors/:userId": (c, s) => c.put(`${s.base}/editors/${s.f.extra.id}`, {}),
+  "DELETE /editors/:userId": (c, s) => c.delete(`${s.base}/editors/${s.f.extra.id}`),
   "GET /tags": (c, s) => c.get(`${s.base}/tags`),
   "POST /tags": (c, s) => c.post(`${s.base}/tags`, { name: "Rapide" }),
   "PATCH /tags/:tagId": async (c, s) =>

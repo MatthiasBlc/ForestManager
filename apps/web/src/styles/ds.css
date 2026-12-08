@@ -529,6 +529,10 @@ textarea.fm-input {
   gap: var(--space-2);
   padding: var(--space-2) var(--space-2) var(--space-2) var(--space-5);
 }
+/* Vue secondaire : le bouton "Retour" s'aligne sur la croix [D236]. */
+.fm-sheet-head-back {
+  padding-left: var(--space-2);
+}
 .fm-sheet-head h2 {
   margin: 0;
   flex: 1;

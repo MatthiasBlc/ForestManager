@@ -1,7 +1,9 @@
 // E-IDEES [P10, D182] : idees de repas de l'espace en texte libre. Tout membre en
 // ajoute ; l'auteur et les moderateurs les modifient ou les suppriment ;
 // "Transformer en recette" ouvre l'editeur pre-rempli, l'idee est retiree une
-// fois la recette enregistree [F-MPL-4].
+// fois la recette enregistree [F-MPL-4]. Une idee liee a un repas passe dans la
+// section repliee "Deja planifiees" ; "Remettre dans les idees" (tout membre)
+// detache ses repas [D237].
 import { MEAL_COMMENT_MAX, MEAL_IDEA_NAME_MAX, mealIdeaSchema, type MealIdea } from "@fm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -11,6 +13,7 @@ import { FormAlert } from "../../core/access/auth-layout.tsx";
 import { spaceQuery } from "../../core/session/queries.ts";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
+import { useUrlFlag } from "../../lib/use-url-flag.ts";
 import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { ActionMenu } from "../../ui/action-menu.tsx";
 import { Button, IconButton } from "../../ui/button.tsx";
@@ -20,7 +23,8 @@ import { Icon } from "../../ui/icon.tsx";
 import { Sheet, SheetFooter } from "../../ui/sheet.tsx";
 import { useToast } from "../../ui/use-toast.ts";
 import type { RecipePrefill } from "../recipes/prefill.ts";
-import { ideasQuery } from "./queries.ts";
+import { dayLabel } from "./dates.ts";
+import { ideasQuery, mealsKey } from "./queries.ts";
 
 /** Feuille ouverte : nouvelle idee, ou modification d'une idee. */
 type Editing = { idea: MealIdea | null } | null;
@@ -108,12 +112,15 @@ function IdeaCard({
   onEdit,
   onDelete,
   onConvert,
+  onRestore,
 }: {
   idea: MealIdea;
   canConvert: boolean;
   onEdit: () => void;
   onDelete: () => void;
   onConvert: () => void;
+  /** Idee deja planifiee : la remettre dans la liste. */
+  onRestore?: () => void;
 }) {
   const guard = useWriteGuard();
   const headingId = `idea-${idea.id}`;
@@ -142,6 +149,11 @@ function IdeaCard({
           <span className="text-xs text-ink-muted">
             {idea.author ? `Proposée par ${idea.author.username}` : "Auteur parti"}
           </span>
+          {idea.plannedOn ? (
+            <span className="text-xs text-ink-muted">
+              Prévue le {dayLabel(idea.plannedOn).toLowerCase()}
+            </span>
+          ) : null}
         </div>
         {items.length > 0 ? (
           <ActionMenu
@@ -156,18 +168,33 @@ function IdeaCard({
           />
         ) : null}
       </div>
-      {canConvert ? (
-        <Button
-          variant="ghost"
-          size="sm"
-          icon="chef-hat"
-          className="self-start"
-          disabled={guard.disabled}
-          aria-describedby={guard["aria-describedby"]}
-          onClick={onConvert}
-        >
-          Transformer en recette
-        </Button>
+      {onRestore || canConvert ? (
+        <div className="flex flex-wrap gap-1">
+          {onRestore ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon="undo"
+              disabled={guard.disabled}
+              aria-describedby={guard["aria-describedby"]}
+              onClick={onRestore}
+            >
+              Remettre dans les idées
+            </Button>
+          ) : null}
+          {canConvert ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              icon="chef-hat"
+              disabled={guard.disabled}
+              aria-describedby={guard["aria-describedby"]}
+              onClick={onConvert}
+            >
+              Transformer en recette
+            </Button>
+          ) : null}
+        </div>
       ) : null}
     </article>
   );
@@ -182,6 +209,8 @@ export function IdeasPage() {
   // Relue a chaque ouverture : une idee a pu etre transformee depuis l'editeur.
   const ideas = useQuery({ ...ideasQuery(spaceId), refetchOnMount: "always" });
   const [editing, setEditing] = useState<Editing>(null);
+  // "Proposer une idee" de l'accueil d'un groupe (`?new=1`) [D236] : tout membre en ajoute.
+  const [newFlag, setNewFlag] = useUrlFlag("new", true);
   const guard = useWriteGuard();
   const remove = useMutation({
     mutationFn: (idea: MealIdea) => api.delete(`/spaces/${spaceId}/meal-plan/ideas/${idea.id}`),
@@ -193,6 +222,22 @@ export function IdeasPage() {
       toast(errorMessage(error), { tone: "danger" });
     },
   });
+  const restore = useMutation({
+    mutationFn: (idea: MealIdea) =>
+      api.post(`/spaces/${spaceId}/meal-plan/ideas/${idea.id}/restore`),
+    onSuccess: async (_, idea) => {
+      // Ses repas restent au planning, en texte, sans lien.
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ideasQuery(spaceId).queryKey }),
+        queryClient.invalidateQueries({ queryKey: mealsKey(spaceId) }),
+      ]);
+      toast(`« ${idea.name} » remise dans les idées`, { tone: "success" });
+    },
+    onError: (error) => {
+      toast(errorMessage(error), { tone: "danger" });
+    },
+  });
+  const [plannedOpen, setPlannedOpen] = useState(false);
   const canConvert = space.data?.modules.some((m) => m.code === "recipes") ?? false;
 
   const convert = (idea: MealIdea) => {
@@ -243,25 +288,74 @@ export function IdeasPage() {
       </EmptyState>
     );
   } else {
+    const card = (idea: MealIdea) => (
+      <IdeaCard
+        key={idea.id}
+        idea={idea}
+        canConvert={canConvert}
+        onEdit={() => {
+          setEditing({ idea });
+        }}
+        onDelete={() => {
+          remove.mutate(idea);
+        }}
+        onConvert={() => {
+          convert(idea);
+        }}
+        onRestore={
+          idea.plannedOn
+            ? () => {
+                restore.mutate(idea);
+              }
+            : undefined
+        }
+      />
+    );
+    const listed = ideas.data.filter((idea) => !idea.plannedOn);
+    // Le repas le plus tardif d'abord.
+    const planned = ideas.data
+      .filter((idea) => idea.plannedOn)
+      .sort((a, b) => (b.plannedOn ?? "").localeCompare(a.plannedOn ?? ""));
     content = (
       <>
         {addButton("self-start")}
-        {ideas.data.map((idea) => (
-          <IdeaCard
-            key={idea.id}
-            idea={idea}
-            canConvert={canConvert}
-            onEdit={() => {
-              setEditing({ idea });
-            }}
-            onDelete={() => {
-              remove.mutate(idea);
-            }}
-            onConvert={() => {
-              convert(idea);
-            }}
-          />
-        ))}
+        {listed.length > 0 ? (
+          listed.map(card)
+        ) : (
+          <p className="m-0 text-sm text-ink-muted">Toutes les idées sont au planning.</p>
+        )}
+        {planned.length > 0 ? (
+          <section aria-labelledby="ideas-planned" className="fm-stack gap-2">
+            <h2 className="m-0">
+              <button
+                id="ideas-planned"
+                type="button"
+                className="fm-option w-full text-left"
+                aria-expanded={plannedOpen}
+                aria-controls="ideas-planned-list"
+                onClick={() => {
+                  setPlannedOpen(!plannedOpen);
+                }}
+              >
+                <span className="fm-option-icon">
+                  <Icon name="calendar" />
+                </span>
+                <span className="fm-option-text">
+                  <b>Déjà planifiées ({planned.length})</b>
+                </span>
+                <Icon
+                  name={plannedOpen ? "chevron-down" : "chevron-right"}
+                  className="fm-option-go"
+                />
+              </button>
+            </h2>
+            {plannedOpen ? (
+              <div id="ideas-planned-list" className="fm-stack gap-2">
+                {planned.map(card)}
+              </div>
+            ) : null}
+          </section>
+        ) : null}
       </>
     );
   }
@@ -284,19 +378,21 @@ export function IdeasPage() {
       </p>
       {content}
       <Sheet
-        open={editing !== null}
+        open={editing !== null || newFlag}
         onClose={() => {
           setEditing(null);
+          setNewFlag(false);
         }}
         title={editing?.idea ? "Modifier l'idée" : "Nouvelle idée"}
       >
         {/* Remonte a chaque ouverture : le formulaire repart de l'idee enregistree. */}
-        {editing ? (
+        {editing || newFlag ? (
           <IdeaForm
             spaceId={spaceId}
-            idea={editing.idea}
+            idea={editing?.idea ?? null}
             onDone={() => {
               setEditing(null);
+              setNewFlag(false);
             }}
           />
         ) : null}

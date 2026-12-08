@@ -46,6 +46,8 @@ export const catalogModuleSchema = z.object({
   code: z.string(),
   status: moduleStatusSchema,
   isDefault: z.boolean(),
+  /** Toujours actif : pas d'interrupteur dans E-MODULES (Recettes [D91]) ; l'accueil se coupe [D236]. */
+  alwaysOn: z.boolean(),
   granted: z.boolean(),
   enabled: z.boolean(),
   sortOrder: z.number().int(),

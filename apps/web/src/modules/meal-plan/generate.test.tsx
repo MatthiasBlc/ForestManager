@@ -70,7 +70,7 @@ function previewFor(profileId: string, over: Partial<GenerationPreview> = {}): G
     warnings: [
       {
         code: "MIN_NOT_MET",
-        tag: { id: FISH, name: "Poisson" },
+        subject: { kind: "TAG", id: FISH, name: "Poisson" },
         required: 2,
         actual: 1,
         from: "2026-11-09",
@@ -393,6 +393,8 @@ describe("proposer un autre repas", () => {
           text: "Raclette",
           comment: "Chez Léa",
           locked: false,
+          // Le repas garde le lien : l'idee passe dans "Deja planifiees" [D237].
+          ideaId: IDEA,
         },
       ]);
     });

@@ -1,6 +1,8 @@
 // Calendrier continu [D180] : une ligne par repas rempli ou marque, une case vide
 // n'a pas de ligne. Repas recette / texte / "Pas de repas" [D181], verrou qui suit
 // le repas a l'echange, dernier titre connu d'une recette devenue invisible [D184].
+// Un repas en texte ecrit a partir d'une idee garde le lien vers elle tant que son
+// texte ne change pas ; le lien suit le repas a l'echange [D237].
 import type { Meal, MealCell, PutMealBody, SwapMealsBody } from "@fm/shared";
 
 import type { Context } from "../../core/context.ts";
@@ -41,7 +43,7 @@ export type MealRow = Prisma.MealSlotGetPayload<{ select: typeof mealSelect }>;
 /** Contenu deplace par un echange : tout sauf la case. */
 type MealContent = Pick<
   Prisma.MealSlotUncheckedCreateInput,
-  "kind" | "recipeId" | "text" | "comment" | "servings" | "locked"
+  "kind" | "recipeId" | "text" | "comment" | "servings" | "locked" | "ideaId"
 >;
 
 export const cellWhere = (spaceId: string, cell: MealCell) => ({
@@ -101,6 +103,32 @@ export async function listMeals(
 
 const blank = (comment: string | null | undefined) => (comment ? comment : null);
 
+/**
+ * Lien d'un repas en texte vers son idee [D237] : l'idee donnee (vivante, de
+ * l'espace), sinon le lien actuel du repas tant que son texte ne change pas.
+ */
+async function ideaLink(
+  ctx: Context,
+  spaceId: string,
+  cell: MealCell,
+  text: string,
+  ideaId: string | undefined
+): Promise<string | null> {
+  if (ideaId) {
+    const idea = await ctx.db.mealIdea.findFirst({
+      where: { id: ideaId, spaceId, deletedAt: null },
+      select: { id: true },
+    });
+    if (!idea) throw new AppError("MEAL_002");
+    return idea.id;
+  }
+  const current = await ctx.db.mealSlot.findUnique({
+    where: cellWhere(spaceId, cell),
+    select: { kind: true, text: true, ideaId: true },
+  });
+  return current?.kind === "TEXT" && current.text === text ? current.ideaId : null;
+}
+
 export async function putMeal(
   ctx: Context,
   spaceId: string,
@@ -123,6 +151,7 @@ export async function putMeal(
       comment: blank(body.comment),
       servings: body.servings ?? null,
       locked: body.locked ?? false,
+      ideaId: null,
     };
   } else if (body.kind === "TEXT") {
     content = {
@@ -132,6 +161,7 @@ export async function putMeal(
       comment: blank(body.comment),
       servings: body.servings ?? null,
       locked: body.locked ?? false,
+      ideaId: await ideaLink(ctx, spaceId, cell, body.text, body.ideaId),
     };
   } else {
     content = {
@@ -141,6 +171,7 @@ export async function putMeal(
       comment: null,
       servings: null,
       locked: false,
+      ideaId: null,
     };
   }
   const row = await ctx.db.mealSlot.upsert({
@@ -200,6 +231,7 @@ export async function swapMeals(
             comment: source.comment,
             servings: source.servings,
             locked: source.locked,
+            ideaId: source.ideaId,
             updatedById: userId,
           },
           select: mealSelect,

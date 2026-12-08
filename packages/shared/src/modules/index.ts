@@ -12,6 +12,7 @@ import {
   type NotificationTypeDefinition,
 } from "../notifications/core.ts";
 import { CORE_PERMISSIONS, type ModulePermission } from "../permissions/index.ts";
+import type { SpaceKind } from "../schemas/common.ts";
 
 export const MODULE_STATUSES = ["AVAILABLE", "BETA", "COMING_SOON", "RETIRED"] as const;
 export const moduleStatusSchema = z.enum(MODULE_STATUSES);
@@ -28,6 +29,11 @@ export interface ModuleDefinition {
   readonly code: ModuleCode;
   /** Toujours actif : l'OWNER ne peut pas le desactiver (Recettes [D91]). */
   readonly alwaysOn?: boolean;
+  /**
+   * Types d'espace ou le module existe ; absent = tous. L'accueil d'espace est reserve
+   * aux groupes [D236] : jamais accorde, ni au catalogue, ni demandable ailleurs.
+   */
+  readonly kinds?: readonly SpaceKind[];
   /** Cles prefixees par le code du module : `recipes.create`. */
   readonly permissions: Readonly<Record<string, ModulePermission>>;
   /** Categories de notification du module (preferences F-NOT-2) : `recipes.sharing`. */
@@ -36,6 +42,11 @@ export interface ModuleDefinition {
   readonly notificationTypes?: Readonly<Record<string, NotificationTypeDefinition>>;
   /** Types d'evenements du fil d'activite. */
   readonly activityTypes?: readonly string[];
+}
+
+/** Vrai si le module existe pour ce type d'espace [D236]. */
+export function moduleFitsKind(module: Pick<ModuleDefinition, "kinds">, kind: SpaceKind): boolean {
+  return module.kinds === undefined || module.kinds.includes(kind);
 }
 
 /**

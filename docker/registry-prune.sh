@@ -13,7 +13,11 @@
 # - un digest encore pointe par un tag garde n'est jamais supprime (un DELETE
 #   par digest retire tous les tags qui le pointent) ;
 # - PROTECT_TAG (le tag qui vient d'etre deploye) est toujours garde ;
-# - DRY_RUN=1 affiche sans supprimer.
+# - DRY_RUN=1 affiche sans supprimer ;
+# - chaque appel au registry abandonne vite (connexion 10 s, appel 30 s) et
+#   recommence 3 fois sur une erreur passagere, 60 s au plus en tout : un registry
+#   injoignable fait echouer le job en une minute environ, sans le bloquer
+#   (echec du 2026-11-25, `curl` 28 apres 134 s).
 # Les blobs ne sont liberes que par le `garbage-collect` du registry (cote
 # serveur) ; ce script ne fait que retirer les manifests.
 set -euo pipefail
@@ -33,7 +37,9 @@ if [ -n "${REGISTRY_USERNAME:-}" ]; then
 fi
 
 api() {
-  curl -fsS "${AUTH[@]}" "$@"
+  curl -fsS --connect-timeout 10 --max-time 30 \
+    --retry 3 --retry-delay 5 --retry-max-time 60 --retry-connrefused \
+    "${AUTH[@]}" "$@"
 }
 
 # Digest du manifest pointe par un tag.

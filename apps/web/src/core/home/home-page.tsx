@@ -12,6 +12,7 @@ import { useNavigate } from "react-router";
 
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { SpaceIcon } from "../../patterns/space-icon.tsx";
 import { Button } from "../../ui/button.tsx";
 import { Skeleton } from "../../ui/display.tsx";
@@ -20,7 +21,7 @@ import { meQuery, spacesQuery } from "../session/queries.ts";
 import { CustomizeSheet } from "./customize-sheet.tsx";
 import { refreshAfterJoin } from "../spaces/queries.ts";
 import { homeQuery } from "./queries.ts";
-import { HOME_WIDGETS } from "./widgets.ts";
+import { WidgetList } from "./widget-list.tsx";
 
 const invitationsQuery = {
   queryKey: ["me", "invitations"],
@@ -46,6 +47,7 @@ export function HomePage() {
   const transfers = useQuery(transfersQuery);
   const home = useQuery(homeQuery);
   const [customizing, setCustomizing] = useState(false);
+  const guard = useWriteGuard();
   const onError = (error: Error) => toast(errorMessage(error), { tone: "danger" });
 
   const respond = useMutation({
@@ -175,29 +177,11 @@ export function HomePage() {
         </section>
       ) : null}
       {home.isPending ? <Skeleton kind="row" count={3} /> : null}
-      <div className="fm-home-widgets">
-        {home.data?.widgets.map((widget) => {
-          const view = HOME_WIDGETS[widget.key];
-          if (!view) return null;
-          const id = `widget-${widget.key.replace(".", "-")}`;
-          return (
-            <section
-              key={widget.key}
-              aria-labelledby={id}
-              className="fm-stack rounded-lg border border-line bg-surface-raised p-4"
-            >
-              <h2 id={id} className="m-0 font-display text-base font-semibold">
-                {view.title}
-              </h2>
-              <view.Component data={widget.data} />
-            </section>
-          );
-        })}
-      </div>
       {home.data ? (
         <>
+          <WidgetList widgets={home.data.widgets} scope="all" />
           <div>
-            <Button icon="settings" onClick={() => setCustomizing(true)}>
+            <Button icon="settings" {...guard} onClick={() => setCustomizing(true)}>
               Personnaliser l'accueil
             </Button>
           </div>
@@ -205,6 +189,12 @@ export function HomePage() {
             open={customizing}
             onClose={() => setCustomizing(false)}
             home={home.data}
+            chosen={home.data.widgets.map((widget) => widget.key)}
+            scope="all"
+            onSave={async (homeWidgets) => {
+              await api.patch("/me/preferences", { homeWidgets });
+              await queryClient.invalidateQueries({ queryKey: homeQuery.queryKey });
+            }}
           />
         </>
       ) : null}

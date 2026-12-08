@@ -22,7 +22,7 @@ export interface MealSlotProps {
   /** Portions affichees quand elles different du defaut de l'espace. */
   servings?: number | null;
   locked?: boolean;
-  /** "Mardi 10, midi" : debut du nom accessible. */
+  /** "Mardi 10, midi" : debut du nom accessible, ou sa fin quand il est affiche. */
   when: string;
   placeholder?: string;
   /** Repas en attente d'echange (mode echange). */
@@ -62,10 +62,12 @@ export function MealSlot({
   swapped = false,
 }: MealSlotProps) {
   const label = kind === "empty" ? placeholder : kind === "off" ? "Pas de repas" : (title ?? "");
+  // Affiche a droite, le moment suit le titre dans le nom, comme a l'ecran (WCAG 2.5.3).
   const name = [
-    `${when} : ${label}`,
+    showWhen ? label : `${when} : ${label}`,
     servings ? `${servings} pers.` : null,
     locked ? "verrouillé" : null,
+    showWhen ? when : null,
   ]
     .filter(Boolean)
     .join(", ");
@@ -83,7 +85,13 @@ export function MealSlot({
       {compact && kind === "empty" ? null : <span>{label}</span>}
       {servings && kind !== "empty" && kind !== "off" ? <small>{servings} p.</small> : null}
       {locked ? <Icon name="lock" /> : null}
-      {showWhen ? <small className="fm-slot-when">{when}</small> : null}
+      {/* L'espace separe le titre du moment dans le texte lu (WCAG 2.5.3) ; en flex, rien ne change a l'ecran. */}
+      {showWhen ? (
+        <>
+          {" "}
+          <small className="fm-slot-when">{when}</small>
+        </>
+      ) : null}
     </>
   );
   if (href || onMenu) {

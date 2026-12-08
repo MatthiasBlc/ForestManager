@@ -3,6 +3,7 @@ import {
   ingredientSchema,
   listSchema,
   recipeComparisonSchema,
+  recipeEditorsSchema,
   recipeLeavePreviewSchema,
   recipeRevisionSchema,
   recipeSchema,
@@ -14,6 +15,7 @@ import {
   tagCatalogSchema,
   tagSchema,
   unitSchema,
+  whatToCookSchema,
   type RecipeSort,
 } from "@fm/shared";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
@@ -144,6 +146,14 @@ export function shareRequestsQuery(spaceId: string) {
   });
 }
 
+/** Droit d'edition dans l'espace [D235] : donne par moi, recu par moi. */
+export function editorsQuery(spaceId: string) {
+  return queryOptions({
+    queryKey: [...recipesKey(spaceId), "editors"],
+    queryFn: () => api.get(`/spaces/${spaceId}/recipes/editors`, recipeEditorsSchema),
+  });
+}
+
 export function leavePreviewQuery(spaceId: string) {
   return queryOptions({
     queryKey: [...recipesKey(spaceId), "leave-preview"],
@@ -209,4 +219,21 @@ export function recipeFailure(query: {
   if (!query.isError) return null;
   if (!isNetworkError(query.error)) return "gone";
   return query.data === undefined ? "network" : null;
+}
+
+/**
+ * "Que cuisiner ?" de l'accueil d'un groupe [D236] : hors de `["spaces", id, ...]`, pour
+ * que le temps reel ne change pas la recette sous les yeux ; gardee pour la visite.
+ * Chaque tirage a sa cle (`draw`) : une meme liste d'exclusion retire au hasard.
+ */
+export function whatToCookQuery(spaceId: string, draw: number, exclude: readonly string[]) {
+  return queryOptions({
+    queryKey: ["what-to-cook", spaceId, draw],
+    queryFn: () =>
+      api.get(
+        `/spaces/${spaceId}/recipes/what-to-cook${exclude.length > 0 ? `?exclude=${exclude.join(",")}` : ""}`,
+        whatToCookSchema
+      ),
+    staleTime: Infinity,
+  });
 }
