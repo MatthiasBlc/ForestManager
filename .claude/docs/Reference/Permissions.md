@@ -159,6 +159,7 @@ Un meme utilisateur est MEM, MOD ou OWN selon l'espace. "Auteur" se cumule avec 
 | Ajouter une idee de repas                                                              |  -  |  -  |  Oui  | Oui | Oui |  -  |  -  | CDC S4.6      |                                                            |
 | Modifier, supprimer une idee                                                           |  -  |  -  | Cond. | Oui | Oui |  -  |  -  | CDC S4.6      | Membre : seulement ses propres idees.                      |
 | Convertir une idee en recette                                                          |  -  |  -  |  Oui  | Oui | Oui |  -  |  -  | F-MPL-4, D182 | Auteur : celui qui convertit ; l'idee est ensuite retiree. |
+| Remettre une idee deja planifiee dans les idees                                        |  -  |  -  |  Oui  | Oui | Oui |  -  |  -  | D237          | Ses repas restent au planning, en texte, sans lien.        |
 
 ## Liste de courses
 

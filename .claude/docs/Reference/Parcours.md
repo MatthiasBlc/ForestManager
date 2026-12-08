@@ -150,9 +150,10 @@ Conventions :
   7. Verrouiller : ActionMenu "Verrouiller" (cadenas sur le MealSlot) ; la generation ne le touche pas.
   8. PullToRefresh sur E-PLANNING pour voir les modifications des autres membres.
   9. Button "Courses" de la barre (module Courses actif et droit de modifier la liste) : F-DEPUIS-PLANNING sur la semaine affichee (P18, D228).
+  10. Idees de repas (D237) : E-PROFILS-GENERATION, "Ajouter une regle" -> "Les idees" (proposee si le profil propose les idees) : reglages d'une regle de tag sans delai de recette, "Jours entre deux idees" ; ligne "Idees de repas" (pastille "Idees"), endormie "Idees desactivees : regle ignoree" quand l'interrupteur est eteint. Une idee placee ("Garder ce planning", "Garder" d'un seul repas) sort de la liste d'E-IDEES vers la section repliee "Deja planifiees (N)" ("Prevue le ..."). Repas vide, remplace ou change de texte : l'idee revient seule. "Remettre dans les idees" la fait revenir, son repas reste au planning en texte.
 - **Droits** : modification selon le role minimal regle par l'espace (F-MPL-3, matrice B2) ; sinon lecture seule avec mention.
 - **Notifications** : activite "X a genere le planning" et notification "X a genere le planning de Famille" (ouvre la semaine generee) ; repas modifie par un autre membre : une seule notification regroupee par espace sur 24 h ("X et 2 autres ont modifie le planning"), categorie Planning.
-- **Decisions** : D11, F-MPL-1 a F-MPL-5, D69, D180, D181, D186, D204.
+- **Decisions** : D11, F-MPL-1 a F-MPL-5, D69, D180, D181, D186, D204, D237.
 
 ## P11 - Mode cuisine
 

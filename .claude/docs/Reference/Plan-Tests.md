@@ -55,7 +55,7 @@ Regle : un comportement se teste au niveau **le plus bas** qui le prouve. Les E2
 ### Module Planning
 
 - Repas configurables par espace [D11], grille, verrouillage, echange, idees de repas et conversion en recette.
-- Generation : regles par tag et par recette, poids, frequences, cooldowns, exclusions, epinglages ; une recette "base" n'est jamais proposee seule [D24] ; grille ponctuelle par date, qui remplace celle du profil pour une generation, choisie dans l'accordeon "Choisir les repas" (disposition telephone et grand ecran) [D230]. **Tests unitaires deterministes** de l'algorithme (graine aleatoire fixee) en plus de l'integration.
+- Generation : regles par tag et par recette, poids, frequences, cooldowns, exclusions, epinglages ; une recette "base" n'est jamais proposee seule [D24] ; grille ponctuelle par date, qui remplace celle du profil pour une generation, choisie dans l'accordeon "Choisir les repas" (disposition telephone et grand ecran) [D230] ; regle "Idees de repas" (cible a part, comptee comme un tag) et repas lies a une idee [D237]. **Tests unitaires deterministes** de l'algorithme (graine aleatoire fixee) en plus de l'integration.
 - Gestes d'un repas [D230] : toucher ouvre F-REPAS, appui long ou clic droit la recette aux portions du repas (parcours 9 et tests du calendrier).
 
 ### Module Liste de courses
@@ -103,6 +103,7 @@ Chaque parcours tourne en **mobile** (projet par defaut) ; ceux marques (D) tour
 21. Liste de courses [D228] : "Depuis le planning" (de demain a dimanche, un ingredient de deux recettes additionne), un ingredient decoche, article a la main (champ vide, focus garde) ; un second membre, dans un autre navigateur, voit la liste suivre sans recharger et coche ; "Retirer les achetes", Annuler, puis retrait garde au rechargement.
 22. Droit d'edition [D235] : l'autrice laisse un membre modifier ses recettes depuis les membres (feuille, ligne sous le nom des deux cotes) ; le membre est prevenu en direct, modifie une recette perso partagee (rappel en tete de l'editeur), l'autrice est prevenue et la notification ouvre l'historique ; le droit retire pendant une seconde modification, l'enregistrement est refuse et le brouillon reste.
 23. Accueil d'un groupe [D236] : accueil par defaut (raccourcis sans "Inviter" a deux, "N a acheter", recemment ajoutees) ; un membre suggere et ajoute un article, l'accueil de l'OWNER suit sans recharger ("En attente pour moi" en tete, compteur) ; la suggestion s'ouvre depuis l'accueil ; l'OWNER active "Que cuisiner ?" et "Idees de repas", ajoute le raccourci Membres et propose son accueil a tout l'espace ; le membre, qui n'a rien change, le voit et n'a pas "Proposer" ; "Proposer une idee" et "Nouvelle recette" ouvrent leur formulaire. (D)
+24. Idees de repas dans la generation [D237] : regle "Les idees" ajoutee au profil (2 fois par semaine), endormie quand l'interrupteur est eteint ; la generation place les deux idees, qui passent dans "Deja planifiees" ; le repas d'une idee vide, elle revient ; "Remettre dans les idees" fait revenir l'autre, son repas reste au planning.
 
 ## 5. Donnees de test [D79]
 

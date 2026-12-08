@@ -114,11 +114,15 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
     - [x] Web : widgets, compteur d'en-tete, "En attente" en tete (feuille de demande de partage), "Proposer une idee", "Une autre" (hors ligne) (2026-12-07)
   - [x] Etape 6 : E2E (parcours 23, mobile et bureau), revue dans Chrome, docs (Parcours P20, Permissions, Plan de tests) (2026-12-07)
 - [x] Etude des idees de repas dans la generation : choix au selecteur le 2026-12-07 [D237], `9-Etude-Idees.md`
-- [ ] Idees de repas dans la generation : realisation en TDD (3 etapes, fin de `9-Etude-Idees.md`)
+- [x] Idees de repas dans la generation : realisation en TDD (3 etapes, fin de `9-Etude-Idees.md`) (2026-12-08)
   - [x] Etape 1 : API (migration, regle "Idees de repas", lien du repas, liste et "Remettre", tirage, widget, temps reel)
   - [x] Etape 2 : web (feuille et ligne de regle, page Idees "Deja planifiees", "Garder" d'un seul repas) (2026-12-08)
-  - [ ] Etape 3 : E2E, revue dans Chrome, docs (Parcours, Permissions, Plan de tests)
+  - [x] Etape 3 : E2E (parcours 24), revue dans Chrome, docs (Parcours P10, Permissions, Plan de tests) (2026-12-08)
 - [x] Autre contenu du lot : idees de repas dans la generation [D237] (choisi le 2026-12-07) ; le lot se ferme ensuite
+- [ ] Fermeture du lot : `Developement` fusionne dans le lot, `npm test`, `npm run e2e`, lint et typecheck au vert ; PR `lot/v2.4.0` -> `Developement`
+- [ ] Preprod : PR `Developement` -> `master`, verification pas a pas avec le proprietaire (migrations `space_home` et `meal_idea_link`)
+- [ ] Prod `v2.4.0` : fusion, tag, changelog publie
+- [ ] Suppression de la branche `lot/v2.4.0`, apres avoir repris ses derniers commits de docs dans le lot suivant
 
 ## Releases suivantes (version a fixer a l'ouverture du lot)
 
