@@ -115,6 +115,8 @@ export function mealPlanServer({
     ideas: [...ideas],
     ideaBodies: [] as MealIdeaBody[],
     conversions: [] as (ConvertMealIdeaBody & { ideaId: string })[],
+    /** Idees remises dans la liste ("Remettre dans les idees", D237). */
+    restored: [] as string[],
     profiles: profiles ?? [buildProfile({ name: "Standard", isDefault: true })],
     profilePatches: [] as (UpdateGenerationProfileBody & { profileId: string })[],
     ruleBodies: [] as RuleBody[],
@@ -228,6 +230,13 @@ export function mealPlanServer({
       const body = (await request.json()) as ConvertMealIdeaBody;
       state.conversions.push({ ideaId: String(params.ideaId), ...body });
       state.ideas = state.ideas.filter((idea) => idea.id !== params.ideaId);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.post(`${base}/ideas/:ideaId/restore`, ({ params }) => {
+      state.restored.push(String(params.ideaId));
+      state.ideas = state.ideas.map((idea) =>
+        idea.id === params.ideaId ? { ...idea, plannedOn: null } : idea
+      );
       return new HttpResponse(null, { status: 204 });
     }),
     ...profileHandlers(base, state, tags),
@@ -348,7 +357,9 @@ function profileHandlers(base: string, state: ProfileState, tags: readonly Tag[]
       target:
         body.target.kind === "TAG"
           ? { kind: "TAG", tag: tagOf(body.target.tagId) }
-          : { kind: "RECIPE", recipe: { id: body.target.recipeId, title: "Recette" } },
+          : body.target.kind === "RECIPE"
+            ? { kind: "RECIPE", recipe: { id: body.target.recipeId, title: "Recette" } }
+            : { kind: "IDEAS" },
       weight: body.weight ?? 1,
       mealTime: body.mealTime ?? null,
       frequencyMin: body.frequencyMin ?? null,
@@ -451,6 +462,7 @@ export function buildIdea(over: Partial<MealIdea> & Pick<MealIdea, "name">): Mea
     comment: null,
     author: { id: uuid(), username: "lea" },
     createdAt: NOW,
+    plannedOn: null,
     can: { edit: true, delete: true },
     ...over,
   };

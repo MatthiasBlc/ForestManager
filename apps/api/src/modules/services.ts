@@ -98,9 +98,32 @@ export interface RecipeIngredients {
   ): Promise<Map<string, ShoppingRecipe>>;
 }
 
+/** Tag de recettes vu depuis un espace : son nom dans la langue de l'application. */
+export interface TagRef {
+  id: string;
+  name: string;
+  /** Faux s'il est supprime : le raccourci se cache, et revient s'il est restaure. */
+  live: boolean;
+}
+
+/** Fourni par Recettes : tags designes par un raccourci d'accueil [D236]. */
+export interface RecipeTagRefs {
+  /**
+   * Parmi `ids`, ceux qui designent un tag global ou de cet espace, supprime ou non
+   * (un reglage garde ses raccourcis caches).
+   */
+  known(spaceId: string, ids: readonly string[]): Promise<Set<string>>;
+  /**
+   * Tag designe, par id demande, fusions suivies (un tag fusionne donne sa cible) ;
+   * absent s'il est inconnu ou d'un autre espace.
+   */
+  follow(spaceId: string, ids: readonly string[]): Promise<Map<string, TagRef>>;
+}
+
 export interface ModuleServices {
   "recipes.catalog": RecipeCatalog;
   "recipes.ingredients": RecipeIngredients;
+  "recipes.tags": RecipeTagRefs;
   "meal-plan.recipeStats": MealPlanStats;
   "meal-plan.period": MealPlanPeriod;
 }

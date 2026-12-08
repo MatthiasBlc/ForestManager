@@ -124,6 +124,9 @@ test("parcours 14 : clavier seul et palette Ctrl K @desktop", async ({ page, sce
   );
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(new RegExp(`/s/${space.id}/`));
+  // Accueil du groupe [D236] verifie seul : palette ouverte, il est masque et voile.
+  await expect(page.getByRole("region", { name: "Prochains repas" })).toBeVisible();
+  await expectNoA11yViolations(page);
   await page.keyboard.press("Control+k");
   await page.keyboard.type("pom");
   const recipes = palette(page).getByRole("listbox", { name: "Recettes" });
@@ -131,7 +134,7 @@ test("parcours 14 : clavier seul et palette Ctrl K @desktop", async ({ page, sce
   const ingredients = palette(page).getByRole("listbox", { name: "Ingrédients" });
   const potato = ingredients.getByRole("option", { name: /^pomme de terre 1 recette · Famille/ });
   await expect(potato).toBeVisible();
-  await expectNoA11yViolations(page);
+  await expectNoA11yViolations(page, '[role="dialog"]');
   for (let i = 0; i < 10; i += 1) {
     if ((await potato.getAttribute("aria-selected")) === "true") break;
     await page.keyboard.press("ArrowDown");

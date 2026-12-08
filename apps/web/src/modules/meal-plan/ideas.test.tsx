@@ -45,6 +45,20 @@ describe("E-IDEES", () => {
     expect(screen.getAllByRole("button", { name: "Nouvelle idée" }).length).toBeGreaterThan(0);
   });
 
+  it("'?new=1' (accueil d'un groupe, D236) ouvre le formulaire ; le fermer retire le parametre", async () => {
+    const s = mealPlanServer({ ideas: [RACLETTE] });
+    const { user } = renderWithProviders(<App />, {
+      route: `/s/${s.space.id}/meal-plan/ideas?new=1`,
+    });
+    const sheet = await screen.findByRole("dialog", { name: "Nouvelle idée" });
+    expect(within(sheet).getByLabelText("Nom")).toHaveValue("");
+    await user.keyboard("{Escape}");
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Nouvelle idée" })).toBeNull();
+    });
+    expect(await screen.findByRole("heading", { name: "Raclette" })).toBeInTheDocument();
+  });
+
   it("ajoute une idee avec un commentaire", async () => {
     const s = mealPlanServer();
     const { user } = openIdeas(s);
@@ -116,6 +130,48 @@ describe("E-IDEES", () => {
     expect(
       screen.queryByRole("button", { name: "Transformer en recette" })
     ).not.toBeInTheDocument();
+  });
+});
+
+describe("Deja planifiees (D237)", () => {
+  const FONDUE = buildIdea({ name: "Fondue", plannedOn: "2026-11-10" });
+
+  it("une idee liee a un repas sort de la liste, dans une section repliee avec sa date", async () => {
+    const s = mealPlanServer({ ideas: [RACLETTE, FONDUE] });
+    const { user, container } = openIdeas(s);
+    expect(await screen.findByRole("article", { name: "Raclette" })).toBeInTheDocument();
+    expect(screen.queryByRole("article", { name: "Fondue" })).not.toBeInTheDocument();
+    const toggle = screen.getByRole("button", { name: "Déjà planifiées (1)" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    const card = screen.getByRole("article", { name: "Fondue" });
+    expect(card).toHaveTextContent("Prévue le mardi 10 novembre");
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it("toutes planifiees : pas d'etat vide, la section reste", async () => {
+    const s = mealPlanServer({ ideas: [FONDUE] });
+    openIdeas(s);
+    expect(await screen.findByText("Toutes les idées sont au planning.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Nouvelle idée" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Déjà planifiées (1)" })).toBeInTheDocument();
+  });
+
+  it("'Remettre dans les idees' la fait revenir dans la liste", async () => {
+    const s = mealPlanServer({ ideas: [RACLETTE, FONDUE] });
+    const { user } = openIdeas(s);
+    await user.click(await screen.findByRole("button", { name: "Déjà planifiées (1)" }));
+    const card = screen.getByRole("article", { name: "Fondue" });
+    await user.click(within(card).getByRole("button", { name: "Remettre dans les idées" }));
+    await waitFor(() => {
+      expect(s.plan.restored).toEqual([FONDUE.id]);
+    });
+    expect(await screen.findByText("« Fondue » remise dans les idées")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByRole("button", { name: /^Déjà planifiées/ })).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole("article", { name: "Fondue" })).toBeInTheDocument();
   });
 });
 

@@ -20,7 +20,7 @@ import { useLocation, useNavigate, useParams } from "react-router";
 import { FormAlert } from "../../core/access/auth-layout.tsx";
 import { PageChrome } from "../../core/shell/page-chrome.tsx";
 import { useRecipeBack } from "../../core/shell/return-to.ts";
-import { spaceQuery } from "../../core/session/queries.ts";
+import { meQuery, spaceQuery } from "../../core/session/queries.ts";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
 import { uploadImage } from "../../lib/upload.ts";
@@ -228,8 +228,11 @@ function BlockEditor({
           ) : null}
         </div>
       ) : null}
-      <section className="overflow-hidden rounded-md border border-line bg-surface-raised">
-        <h2 className="bg-surface px-3 py-2 font-display text-base font-semibold">Ingrédients</h2>
+      {/* Sans `overflow-hidden` : la liste des propositions depasse du bloc. */}
+      <section className="rounded-md border border-line bg-surface-raised">
+        <h2 className="rounded-t-[inherit] bg-surface px-3 py-2 font-display text-base font-semibold">
+          Ingrédients
+        </h2>
         <div className="fm-ing-drop flex flex-col gap-2 p-3" {...reorder.target(block.key)}>
           {block.lines.map((line, i) => (
             <QuantityInput
@@ -434,6 +437,11 @@ function PhotoField({
   );
 }
 
+/** La recette se voit dans un autre espace que celui-ci (nee ailleurs, ou partagee). */
+function visibleElsewhere(recipe: Recipe, spaceId: string): boolean {
+  return recipe.homeSpaceId !== spaceId || recipe.shareCount > 0;
+}
+
 function Editor({
   spaceId,
   spaceName,
@@ -455,6 +463,7 @@ function Editor({
   suggest?: boolean;
 }) {
   const toast = useToast();
+  const me = useQuery(meQuery);
   const [message, setMessage] = useState("");
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -729,6 +738,17 @@ function Editor({
           </p>
         ) : null}
         <FormAlert message={failure} />
+        {!suggest &&
+        recipe &&
+        me.data &&
+        recipe.author.id !== me.data.id &&
+        visibleElsewhere(recipe, spaceId) ? (
+          // Pas l'auteur (droit donne ou moderateur) : la modification vaut partout [D235].
+          <p role="status" className="m-0 rounded-md bg-second-soft px-3 py-2 text-second-text">
+            Tu modifies la recette de {recipe.author.username} : tes changements valent partout où
+            elle est partagée.
+          </p>
+        ) : null}
         {suggest && recipe ? (
           <>
             {/* Information, pas une alerte : couleur secondaire, pas l'accent (rouge en Potager) [R11]. */}
@@ -969,6 +989,10 @@ export function RecipeEditorPage({ suggest = false }: { suggest?: boolean }) {
     : (location.state as { imported?: ImportedRecipe; prefill?: RecipePrefill } | null);
   const imported = state?.imported;
   const prefill = state?.prefill;
+  // Le droit compte a l'ouverture : retire en direct, il ne ferme pas l'editeur ;
+  // l'enregistrement sera refuse (SPACE_002) et le brouillon reste a l'ecran [D235].
+  const [openedFor, setOpenedFor] = useState<string>();
+  if (recipe.data?.can.edit && openedFor !== recipe.data.id) setOpenedFor(recipe.data.id);
   const failure = recipeId ? recipeFailure(recipe) : null;
   if (failure) {
     return (
@@ -981,7 +1005,7 @@ export function RecipeEditorPage({ suggest = false }: { suggest?: boolean }) {
   }
   if (!space.data || !units.data || (recipeId && !recipe.data)) return <Skeleton />;
   // Modifier : le droit de modifier ; suggerer : tout membre sauf l'auteur (API, RECIPE_012).
-  if (recipe.data && !suggest && !recipe.data.can.edit) {
+  if (recipe.data && !suggest && !recipe.data.can.edit && openedFor !== recipe.data.id) {
     return <RecipeReadOnly spaceId={spaceId} recipe={recipe.data} />;
   }
   return (

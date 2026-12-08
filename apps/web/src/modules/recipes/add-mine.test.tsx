@@ -75,6 +75,14 @@ describe("feuille Ajouter une recette (F-AJOUT-RECETTE, D208)", () => {
     ).toBeInTheDocument();
   });
 
+  // Raccourci "Nouvelle recette" de l'accueil d'un espace [D236] : tous les choix, pas l'editeur vide.
+  it("?add=1 ouvre la feuille d'ajout", async () => {
+    const s = recipeServer();
+    renderWithProviders(<App />, { route: `/s/${s.space.id}/recipes?add=1` });
+    const sheet = await screen.findByRole("dialog", { name: "Ajouter une recette dans Famille" });
+    expect(within(sheet).getByRole("button", { name: /Depuis mes recettes/ })).toBeInTheDocument();
+  });
+
   it("dans l'espace perso : Nouvelle recette, sans Depuis mes recettes", async () => {
     const s = recipeServer();
     const { user } = renderWithProviders(<App />, { route: `/s/${s.personal.id}/recipes` });

@@ -124,13 +124,11 @@ describe("widgets d'accueil (E-ACCUEIL)", () => {
     expect(within(meals).getByText("Famille")).toBeInTheDocument();
     // Repas-recette : ouvre la recette aux portions du repas [D204, D230] ; repas texte :
     // ouvre le planning du jour.
-    expect(within(meals).getByRole("link", { name: "Demain, midi : Gratin" })).toHaveAttribute(
+    expect(within(meals).getByRole("link", { name: "Gratin, Demain, midi" })).toHaveAttribute(
       "href",
       `/s/${famille.id}/recipes/${RECIPE_ID}?servings=6`
     );
-    expect(
-      within(meals).getByRole("button", { name: "Demain, soir : Restes" })
-    ).toBeInTheDocument();
+    expect(within(meals).getByRole("button", { name: "Restes, Demain, soir" })).toBeInTheDocument();
     // Lien vers le planning de chaque espace, qu'il y ait des repas ou non.
     expect(within(meals).getByRole("link", { name: "Planning de Famille" })).toHaveAttribute(
       "href",

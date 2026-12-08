@@ -245,6 +245,16 @@ a.fm-slot {
   color: var(--ink-muted);
   white-space: nowrap;
 }
+/* Le moment est une information : sans l'attenuation des petits textes d'une case
+   (`.fm-slot small`), qui le fait passer sous 4,5:1. Sur le fond teinte d'un
+   repas-recette, le gris y tombe aussi en theme sombre (3,8 a 4,3 en Braise) : la
+   couleur du titre, dont le contraste est garanti. */
+.fm-slot .fm-slot-when {
+  opacity: 1;
+}
+.fm-slot-recipe .fm-slot-when {
+  color: inherit;
+}
 .fm-slot-compact.fm-slot-empty {
   align-items: center;
   align-content: center;
@@ -497,6 +507,45 @@ a.fm-slot {
   gap: var(--space-4);
   align-items: start;
 }
+/* En-tete d'un widget dans un groupe : toute la ligne ouvre le module, cible de 44 px [D236]. */
+.fm-widget-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 44px;
+  margin-block: -10px;
+}
+/* Compteur de l'en-tete ("14 a acheter"), pousse a droite contre le chevron. */
+.fm-widget-count {
+  margin-left: auto;
+  color: var(--ink-muted);
+  font: 500 13px/18px var(--font-sans);
+}
+/* Widget "Liste de courses" : sections et leurs restes en pastilles, sur une ou deux lignes. */
+.fm-shop-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fm-shop-counts li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-full);
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 14px;
+}
+.fm-shop-counts b {
+  color: var(--ink-muted);
+  font-weight: 600;
+}
 /* Deux cartes par ligne sur telephone, davantage quand le widget est large [R15]. */
 .fm-home-cards {
   display: grid;
@@ -507,9 +556,112 @@ a.fm-slot {
   .fm-home-widgets {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  /* Nombre impair : le dernier widget prend toute la largeur, pas de colonne vide [R15]. */
-  .fm-home-widgets > :last-child:nth-child(odd) {
+  /* Bloc sans en-tete, ou dernier d'une suite impaire : toute la largeur, pas de colonne vide [R15]. */
+  .fm-home-wide {
     grid-column: 1 / -1;
+  }
+}
+.fm-home-wide:empty {
+  display: none;
+}
+
+/* Precision sous l'interrupteur d'une ligne de "Personnaliser l'accueil" ("3 sur 8"). */
+.fm-switch-hint {
+  display: block;
+  margin: -10px 0 4px calc(44px + var(--space-3));
+  color: var(--ink-muted);
+  font-size: 12.5px;
+}
+
+/* Raccourcis d'un accueil de groupe [D236] : tuiles sur telephone (4 par ligne, moins
+   de 4 se partagent la largeur, libelle sur 2 lignes au plus), pastilles en bureau. */
+.fm-shortcuts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fm-shortcuts-few {
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+}
+.fm-shortcut {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 72px;
+  height: 100%;
+  padding: var(--space-2) 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: 600 12.5px/1.2 var(--font-sans);
+  text-align: center;
+  text-decoration: none;
+}
+.fm-shortcut span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.fm-shortcut .fm-icon {
+  width: 21px;
+  height: 21px;
+  color: var(--accent-text);
+}
+.fm-shortcut:hover {
+  border-color: var(--line-strong);
+}
+/* Choix des raccourcis : lignes des choisis, titres des ajouts, pastilles de 44 px. */
+.fm-shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  border-top: 1px solid var(--line);
+}
+.fm-shortcut-row:first-child {
+  border-top: 0;
+}
+.fm-shortcut-group {
+  margin: var(--space-3) 0 0;
+  color: var(--ink-muted);
+  font: 600 13px/18px var(--font-sans);
+}
+.fm-chip-add {
+  min-height: 44px;
+}
+.fm-chip-add .fm-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--accent-text);
+}
+.fm-chip-add:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+@media (min-width: 768px) {
+  .fm-shortcuts,
+  .fm-shortcuts-few {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .fm-shortcut {
+    flex-direction: row;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 13px;
+    font-size: 14px;
+  }
+  .fm-shortcut .fm-icon {
+    width: 18px;
+    height: 18px;
   }
 }
 

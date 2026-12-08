@@ -1,9 +1,17 @@
 // Registre web des modules [D71] : un manifeste par module, liste statique dans
 // `modules/index.ts`. Le shell ne connait aucun module : il lit leurs entrees de
 // navigation et monte leurs routes sous /s/:spaceId/<code>/*.
-import type { ActivityEvent, Notification, SearchItem, SpaceDetail, SpaceKind } from "@fm/shared";
-import type { ComponentType, LazyExoticComponent } from "react";
+import type {
+  ActivityEvent,
+  Member,
+  Notification,
+  SearchItem,
+  SpaceDetail,
+  SpaceKind,
+} from "@fm/shared";
+import type { ComponentType, LazyExoticComponent, ReactNode } from "react";
 
+import type { ActionItem } from "../ui/action-menu.tsx";
 import type { IconName } from "../ui/icon.tsx";
 
 export interface ModuleNavEntry {
@@ -78,9 +86,44 @@ export interface PaletteAction {
 }
 
 /** Widget d'accueil [D193] : donnees recues de `GET /me/home` (a valider par le widget). */
+/** Accueil qui affiche un widget : perso (tous ses espaces) ou d'un groupe [D236]. */
+export type HomeScope = "all" | "space";
+
 export interface WebWidget {
   title: string;
-  Component: ComponentType<{ data: Record<string, unknown> }>;
+  /** Sans en-tete ni carte, sur toute la largeur (raccourcis) ; rien quand vide [D236]. */
+  bare?: boolean;
+  /** Titre dans l'accueil d'un groupe, sans "dans tes espaces" ; `title` sinon. */
+  spaceTitle?: string;
+  /** Page du module ouverte par l'en-tete dans un groupe, relative a /s/:spaceId [D236]. */
+  path?: string;
+  /** Compteur de l'en-tete dans un groupe ("14 a acheter"), rien quand null [D236]. */
+  count?: (data: Record<string, unknown>) => string | null;
+  /** `scope` "space" : un seul espace, son nom n'est pas repete. */
+  Component: ComponentType<{ data: Record<string, unknown>; scope: HomeScope }>;
+}
+
+/**
+ * Raccourci d'un accueil de groupe [D236] : action ou page declaree par l'API (cle
+ * `<code>.<nom>`, `core.*` pour le socle), qui dit qui la voit ; le web n'a que ceci.
+ */
+export interface WebShortcut {
+  label: string;
+  icon: IconName;
+  /** Ecran ouvert, relatif a /s/:spaceId (lien d'ouverture compris : `recipes?add=1`). */
+  path: string;
+}
+
+/**
+ * Apport d'un module a E-MEMBRES [D235] : lignes sous le nom d'un membre, entrees
+ * de son menu "..." (identifiants prefixes par le code du module), feuilles.
+ */
+export interface MemberExtension {
+  lines: (member: Member) => readonly string[];
+  items: (member: Member) => readonly ActionItem[];
+  onSelect: (member: Member, id: string) => void;
+  /** Feuilles du module, rendues une fois dans la page. */
+  element?: ReactNode;
 }
 
 export interface WebModule {
@@ -106,6 +149,13 @@ export interface WebModule {
   actions?: (space: SpaceDetail) => readonly PaletteAction[];
   /** Widgets d'accueil du module, par cle `<code>.<nom>` de l'API. */
   widgets?: Readonly<Record<string, WebWidget>>;
+  /** Raccourcis d'accueil du module (actions et pages), par cle de l'API [D236]. */
+  shortcuts?: Readonly<Record<string, WebShortcut>>;
+  /**
+   * Hook appele a chaque rendu d'E-MEMBRES, que le module soit actif ou non (ordre
+   * des hooks stable) : null quand le module n'a rien a apporter [D235].
+   */
+  useMemberActions?: (space: SpaceDetail, selfId: string) => MemberExtension | null;
   /** Liens des reglages de l'espace (module actif), selon les droits connus [D216]. */
   settingsLinks?: (space: SpaceDetail) => readonly ModuleSettingsLink[];
 }

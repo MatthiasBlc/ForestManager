@@ -70,6 +70,43 @@ describe("shell d'un espace", () => {
     ).toHaveAttribute("href", `/s/${family.id}/members`);
   });
 
+  it("entrer dans un groupe ouvre son accueil quand il est en tete (D236)", async () => {
+    const me = buildMe();
+    const family = buildSpaceDetail({
+      name: "Famille",
+      modules: [
+        { code: "home", sortOrder: 0 },
+        { code: "recipes", sortOrder: 1 },
+      ],
+    });
+    mockSession({ me, spaces: [buildPersonalSpace(me), family] });
+    renderWithProviders(<App />, { route: `/s/${family.id}` });
+    const nav = await screen.findByRole("complementary", { name: "Modules de l'espace" });
+    await waitFor(() => {
+      expect(within(nav).getByRole("link", { name: "Accueil" })).toHaveAttribute(
+        "aria-current",
+        "page"
+      );
+    });
+    expect(within(nav).getByRole("link", { name: "Accueil" })).toHaveAttribute(
+      "href",
+      `/s/${family.id}/home`
+    );
+  });
+
+  it("l'accueil eteint d'un groupe renvoie au premier module (D236)", async () => {
+    const { family } = session();
+    renderWithProviders(<App />, { route: `/s/${family.id}/home` });
+    const nav = await screen.findByRole("complementary", { name: "Modules de l'espace" });
+    await waitFor(() => {
+      expect(within(nav).getByRole("link", { name: "Recettes" })).toHaveAttribute(
+        "aria-current",
+        "page"
+      );
+    });
+    expect(within(nav).queryByRole("link", { name: "Accueil" })).not.toBeInTheDocument();
+  });
+
   it("Plus ouvre les entrees restantes en feuille", async () => {
     const { family } = session();
     const { user } = renderWithProviders(<App />, { route: `/s/${family.id}/recipes` });
@@ -83,14 +120,15 @@ describe("shell d'un espace", () => {
     ).toEqual(["Membres", "Activité", "Réglages"]);
   });
 
-  it("le selecteur d'espaces mene a l'Accueil, en tete de liste (D206)", async () => {
+  it("le selecteur d'espaces mene a l'accueil perso, en tete de liste (D206, D236)", async () => {
     const { me, family } = session();
     const { user } = renderWithProviders(<App />, { route: `/s/${family.id}/recipes` });
     const banner = await screen.findByRole("banner");
     expect(within(banner).queryByRole("link", { name: "Accueil" })).not.toBeInTheDocument();
     await user.click(await screen.findByRole("button", { name: /^Famille.*changer d'espace/ }));
     const sheet = screen.getByRole("dialog", { name: "Espaces" });
-    const home = within(sheet).getByRole("button", { name: "Accueil" });
+    // "Mon accueil" : chaque groupe a desormais son propre accueil [D236].
+    const home = within(sheet).getByRole("button", { name: "Mon accueil" });
     const own = within(sheet).getByRole("button", { name: /^matthias/ });
     expect(home.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(home);

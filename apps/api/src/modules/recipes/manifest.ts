@@ -13,6 +13,7 @@ import {
   suggestionSummarySchema,
   approveShareRequestBodySchema,
   recipeComparisonSchema,
+  recipeEditorsSchema,
   createRecipeBodySchema,
   recipeLeavePreviewSchema,
   recipeSharesBodySchema,
@@ -22,9 +23,12 @@ import {
   shareRequestResultSchema,
   shareRequestSchema,
   listSchema,
+  memberParamsSchema,
   mergeTagBodySchema,
   mineRecipeListQuerySchema,
   recipeListQuerySchema,
+  whatToCookQuerySchema,
+  whatToCookSchema,
   recipeParamsSchema,
   recipeSchema,
   recipePageSchema,
@@ -65,11 +69,13 @@ import type { ApiModule } from "../../core/modules/registry.ts";
 import * as adaptation from "./adaptation.ts";
 import { recipeCatalog } from "./catalog.ts";
 import { recipeIngredients } from "./ingredients.ts";
+import { recipeTagRefs } from "./tag-refs.ts";
 import { provide } from "../services.ts";
 import { AppError } from "../../core/http/errors.ts";
-import { addableSql, authoredBySql, listRecipes } from "./list.ts";
+import { addableSql, authoredBySql, listRecipes, whatToCook } from "./list.ts";
 import { createRateLimiter } from "../../core/http/security.ts";
 import { importFromUrl, importImage } from "./import.ts";
+import * as editors from "./editors.ts";
 import * as photos from "./photos.ts";
 import { RECIPE_PERMISSIONS } from "./permissions.ts";
 import * as revisions from "./revisions.ts";
@@ -83,6 +89,7 @@ import * as tags from "./tags.ts";
 import { RECIPE_WIDGETS } from "./widgets.ts";
 
 const tagParamsSchema = spaceTagParamsSchema.pick({ tagId: true });
+const editorParamsSchema = memberParamsSchema.pick({ userId: true });
 const recipeIdSchema = recipeParamsSchema.pick({ recipeId: true });
 const requestIdSchema = shareRequestParamsSchema.pick({ requestId: true });
 const suggestionIdSchema = suggestionParamsSchema.pick({ recipeId: true, suggestionId: true });
@@ -96,7 +103,7 @@ function actorOf(req: Request): recipes.RecipeActor {
   };
 }
 
-/** Ajouter ses recettes n'a pas de sens dans l'espace perso : elles y sont deja. */
+/** Espace perso : ses recettes y sont deja, et personne a qui donner un droit. */
 function refusePersonal(req: Request): void {
   if (moduleRequest(req).access.space.kind === "PERSONAL") throw new AppError("SPACE_003");
 }
@@ -112,6 +119,20 @@ function recipesRouter(ctx: Context): Router {
     requirePermission("recipes.view"),
     handle({ query: recipeListQuerySchema }, async ({ query }, req, res) => {
       reply(res, recipePageSchema, await listRecipes(ctx, spaceOf(req), currentUserId(req), query));
+    })
+  );
+
+  // "Que cuisiner ?" de l'accueil d'un groupe [D236] : rien n'est ecrit.
+  router.get(
+    "/what-to-cook",
+    requirePermission("recipes.view"),
+    handle({ query: whatToCookQuerySchema }, async ({ query }, req, res) => {
+      const exclude = query.exclude ?? [];
+      reply(
+        res,
+        whatToCookSchema,
+        await whatToCook(ctx, spaceOf(req), currentUserId(req), exclude)
+      );
     })
   );
 
@@ -205,7 +226,7 @@ function recipesRouter(ctx: Context): Router {
 
   router.get("/share-requests", requirePermission("recipes.view"), async (req, res) => {
     const personal = moduleRequest(req).access.space.kind === "PERSONAL";
-    const data = await sharing.listShareRequests(ctx, actorOf(req), personal);
+    const data = await sharing.listShareRequests(ctx, actorOf(req), personal ? "personal" : "home");
     reply(res, listSchema(shareRequestSchema), { data });
   });
 
@@ -238,13 +259,50 @@ function recipesRouter(ctx: Context): Router {
   // Bandeau des suggestions a trancher [D166].
   router.get("/suggestions", requirePermission("recipes.view"), async (req, res) => {
     const personal = moduleRequest(req).access.space.kind === "PERSONAL";
-    const data = await suggestions.listSuggestionsToDecide(ctx, actorOf(req), personal);
+    const data = await suggestions.listSuggestionsToDecide(
+      ctx,
+      actorOf(req),
+      personal ? "personal" : "home"
+    );
     reply(res, listSchema(suggestionSummarySchema), { data });
   });
 
   router.get("/leave-preview", requirePermission("recipes.view"), async (req, res) => {
     reply(res, recipeLeavePreviewSchema, await sharing.leavePreview(ctx, actorOf(req)));
   });
+
+  // --- Droit d'edition donne a une personne [D235] ---
+
+  const grantOf = (req: Request, editorId: string) => ({
+    spaceId: spaceOf(req),
+    authorId: currentUserId(req),
+    editorId,
+  });
+
+  router.get("/editors", requirePermission("recipes.view"), async (req, res) => {
+    const data = await editors.listEditors(ctx, spaceOf(req), currentUserId(req));
+    reply(res, recipeEditorsSchema, data);
+  });
+
+  router.put(
+    "/editors/:userId",
+    requirePermission("recipes.view"),
+    handle({ params: editorParamsSchema }, async ({ params }, req, res) => {
+      refusePersonal(req);
+      await editors.addEditor(ctx, grantOf(req, params.userId));
+      res.status(204).end();
+    })
+  );
+
+  router.delete(
+    "/editors/:userId",
+    requirePermission("recipes.view"),
+    handle({ params: editorParamsSchema }, async ({ params }, req, res) => {
+      refusePersonal(req);
+      await editors.removeEditor(ctx, grantOf(req, params.userId));
+      res.status(204).end();
+    })
+  );
 
   // --- Tags d'espace [D08, D19] et familles [D216] ---
 
@@ -558,7 +616,7 @@ function recipesRouter(ctx: Context): Router {
           actorOf(req),
           params.recipeId,
           params.suggestionId,
-          body.revision
+          body
         );
         reply(res, recipeSchema, recipe);
       }
@@ -665,6 +723,8 @@ export const recipesModule: ApiModule = {
     "recipes.share-request.approved": { category: "recipes.sharing" },
     "recipes.share-request.rejected": { category: "recipes.sharing" },
     "recipes.recipe.adapted": { category: "recipes.sharing" },
+    "recipes.recipe.edited": { category: "recipes.sharing" },
+    "recipes.editors.granted": { category: "recipes.sharing" },
     "recipes.recipe.created": { category: "recipes.new" },
   },
   activityTypes: ["recipes.recipe.created", "recipes.recipe.shared", "recipes.recipes.added"],
@@ -677,6 +737,12 @@ export const recipesModule: ApiModule = {
   provides: {
     "recipes.catalog": provide("recipes.catalog", recipeCatalog),
     "recipes.ingredients": provide("recipes.ingredients", recipeIngredients),
+    "recipes.tags": provide("recipes.tags", recipeTagRefs),
   },
   widgets: RECIPE_WIDGETS,
+  // Accueil d'un espace [D236] : "Nouvelle recette" ouvre le choix d'ajout (D203).
+  shortcuts: {
+    "recipes.add": { kind: "action", order: 20, permission: "recipes.create" },
+    "recipes.add-mine": { kind: "action", order: 21, permission: "recipes.create" },
+  },
 };

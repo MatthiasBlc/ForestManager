@@ -203,6 +203,24 @@ describe("Depuis le planning, depuis la liste", () => {
     await screen.findByRole("checkbox", { name: "Avocats" });
     expect(screen.queryByRole("button", { name: "Depuis le planning" })).not.toBeInTheDocument();
   });
+
+  // Raccourci "Remplir la liste" de l'accueil d'un espace [D236].
+  it("?fromPlan=1 ouvre la feuille, et la fermer retire le parametre", async () => {
+    const s = planServer();
+    const { user } = renderWithProviders(<App />, { route: `${route(s)}?fromPlan=1` });
+    const sheet = await screen.findByRole("dialog", { name: "Depuis le planning" });
+    await user.click(within(sheet).getByRole("button", { name: "Fermer" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog", { name: "Depuis le planning" })).toBeNull();
+    });
+  });
+
+  it("?fromPlan=1 sans le droit de modifier : rien ne s'ouvre", async () => {
+    const s = planServer({ myRole: "MEMBER", editRole: "MODERATOR" });
+    renderWithProviders(<App />, { route: `${route(s)}?fromPlan=1` });
+    await screen.findByRole("checkbox", { name: "Avocats" });
+    expect(screen.queryByRole("dialog", { name: "Depuis le planning" })).toBeNull();
+  });
 });
 
 describe("Depuis le planning, depuis la barre du planning", () => {

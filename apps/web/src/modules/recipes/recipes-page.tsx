@@ -401,6 +401,25 @@ export function RecipesPage() {
   const add = () => {
     setAddStep(group ? "root" : "create");
   };
+  // Raccourci "Nouvelle recette" de l'accueil (`?add=1`) [D236] : tous les choix d'ajout,
+  // une fois l'espace connu, puis l'adresse est nettoyee.
+  const addParam = params.get("add") === "1" && space.data !== undefined;
+  const [seenAdd, setSeenAdd] = useState(false);
+  if (addParam !== seenAdd) {
+    setSeenAdd(addParam);
+    if (addParam) setAddStep(group ? "root" : "create");
+  }
+  useEffect(() => {
+    if (!addParam) return;
+    setParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("add");
+        return next;
+      },
+      { replace: true }
+    );
+  }, [addParam, setParams]);
   const showActions = (recipe: RecipeSummary) => {
     setActionsFor({ spaceId: mine ? recipe.homeSpaceId : spaceId, recipe });
   };

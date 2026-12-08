@@ -14,7 +14,7 @@ import {
 
 import { recordActivity } from "../activity/service.ts";
 import type { Context } from "../context.ts";
-import type { Prisma } from "../db/client.ts";
+import { Prisma } from "../db/client.ts";
 import { AppError } from "../http/errors.ts";
 import type { MemberLeftReason, PendingCounts } from "../modules/hooks.ts";
 import { activeMembers, managersOf } from "../notifications/recipients.ts";
@@ -159,7 +159,7 @@ export async function createSpace(
         memberships: { create: { userId, role: "OWNER" } },
       },
     });
-    await grantDefaultModules(tx, space.id);
+    await grantDefaultModules(tx, space, ctx.modules);
     return space.id;
   });
 }
@@ -312,7 +312,13 @@ export async function endMembership(
   const now = new Date();
   await tx.membership.update({
     where: { spaceId_userId: { spaceId, userId } },
-    data: { leftAt: now, role: "MEMBER", excludedAt: reason === "EXCLUDED" ? now : null },
+    // Le reglage de l'accueil de l'espace part avec le membre [D236].
+    data: {
+      leftAt: now,
+      role: "MEMBER",
+      excludedAt: reason === "EXCLUDED" ? now : null,
+      homeLayout: Prisma.DbNull,
+    },
   });
   await tx.spaceOwnershipTransfer.updateMany({
     where: { spaceId, status: "PENDING", OR: [{ toUserId: userId }, { fromUserId: userId }] },

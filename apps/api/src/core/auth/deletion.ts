@@ -113,7 +113,7 @@ export async function deleteAccount(
     // Espaces groupe deja supprimes : plus personne pour les restaurer.
     await tx.membership.updateMany({
       where: { userId, leftAt: null, space: { kind: "GROUP" } },
-      data: { leftAt: now, role: "MEMBER" },
+      data: { leftAt: now, role: "MEMBER", homeLayout: Prisma.DbNull },
     });
     // Espace perso : purge a la prochaine tache horaire (crochets des modules [D83]).
     await tx.space.updateMany({

@@ -14,6 +14,7 @@ import {
 import type { Context } from "../../core/context.ts";
 import { Prisma } from "../../core/db/client.ts";
 import { AppError } from "../../core/http/errors.ts";
+import { clearEditGrants } from "./editors.ts";
 import { recipeShared, recipesAdded, shareDecided, shareRequested } from "./events.ts";
 import type { MemberLeftReason, PendingCounts } from "../../core/modules/hooks.ts";
 import { canModerate } from "./permissions.ts";
@@ -434,19 +435,32 @@ const requestSelect = {
  * Demandes que l'utilisateur tranche. Espace perso : toutes celles de ses
  * recettes ; groupe : celles des recettes nees dans cet espace.
  */
+/**
+ * Boite de ce que l'acteur tranche : ses recettes (`personal`, espace perso), les
+ * recettes nees dans l'espace (`home`, bandeaux), ou aussi ce qui vient de l'espace
+ * (`concerning`, En attente de l'accueil d'un groupe, D236).
+ */
+export type InboxScope = "personal" | "home" | "concerning";
+
+/** Filtre Prisma d'une boite ; `fromHere` : la demande vient de l'espace. */
+export function inboxWhere<T extends object>(scope: InboxScope, actor: RecipeActor, fromHere: T) {
+  const born = { recipe: { homeSpaceId: actor.spaceId } };
+  if (scope === "personal") return { AND: [{ recipe: { authorId: actor.userId } }] };
+  return { AND: [scope === "home" ? born : { OR: [born, fromHere] }] };
+}
+
+/** Demandes a trancher par l'acteur ; `scope` comme pour les suggestions. */
 export async function listShareRequests(
   ctx: Context,
   actor: RecipeActor,
-  personal: boolean
+  scope: InboxScope
 ): Promise<ShareRequest[]> {
   const rows = await ctx.db.recipeShareRequest.findMany({
     where: {
       status: "PENDING",
       targetSpace: { deletedAt: null },
-      recipe: {
-        deletedAt: null,
-        ...(personal ? { authorId: actor.userId } : { homeSpaceId: actor.spaceId }),
-      },
+      recipe: { deletedAt: null },
+      ...inboxWhere(scope, actor, { sourceSpaceId: actor.spaceId }),
     },
     orderBy: { createdAt: "asc" },
     select: requestSelect,
@@ -597,6 +611,7 @@ export async function onMemberLeft(
     where: { spaceId, userId },
     data: { allowMembersToShare: false },
   });
+  await clearEditGrants(tx, spaceId, userId);
   const suggestions = await tx.recipeSuggestion.count({
     where: { spaceId, status: "PENDING", recipe: { authorId: userId, deletedAt: null } },
   });

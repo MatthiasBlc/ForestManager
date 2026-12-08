@@ -76,6 +76,10 @@ describe("ce qui est garde hors ligne", () => {
     expect(isPersisted(["spaces", SPACE, "shopping", "settings"])).toBe(false);
   });
 
+  it("accueil d'un groupe : la derniere version se lit hors ligne (D236)", () => {
+    expect(isPersisted(["spaces", SPACE, "home"])).toBe(true);
+  });
+
   it("ni les listes, ni l'historique, ni les recherches", () => {
     expect(isPersisted(["spaces", SPACE, "recipes", "list", "space", ""])).toBe(false);
     expect(isPersisted(["spaces", SPACE, "recipes", "detail", RECIPE, "revisions"])).toBe(false);

@@ -1,6 +1,6 @@
 // F-TAGS [D216] : un seul composant de choix de tags (feuille, recherche, familles).
 import type { TagCatalog } from "@fm/shared";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { useState } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -100,6 +100,30 @@ describe("feuille de tags (F-TAGS)", () => {
     expect(screen.getByText("Aucun tag pour l'instant.")).toBeInTheDocument();
     await user.type(screen.getByRole("searchbox", { name: "Chercher un tag" }), "zz");
     expect(screen.getByText("Aucun tag ne correspond.")).toBeInTheDocument();
+  });
+
+  it("creation en cours : ni OK, ni fermeture, ni autre tag avant que le tag soit pose", async () => {
+    const onClose = vi.fn();
+    let created: () => void = () => undefined;
+    const create = () =>
+      new Promise<void>((resolve) => {
+        created = resolve;
+      });
+    const { user } = renderWithProviders(<Harness create={create} onClose={onClose} />);
+    await user.type(screen.getByRole("searchbox", { name: "Chercher un tag" }), "ver");
+    await user.click(screen.getByRole("button", { name: /^Créer le tag « ver »/ }));
+    expect(screen.getByRole("button", { name: "Hiver" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "OK" })).toBeDisabled();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Fermer" }));
+    expect(onClose).not.toHaveBeenCalled();
+
+    created();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "OK" })).toBeEnabled();
+    });
+    await user.click(screen.getByRole("button", { name: "OK" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it("recherche sans accents ni casse", async () => {

@@ -330,8 +330,11 @@ export function RemoveFromSpaceSheet({
   );
 }
 
-/** F-DEMANDE-PARTAGE : accepter (avec la confiance de l'auteur) ou refuser. */
-function ShareRequestSheet({
+/**
+ * F-DEMANDE-PARTAGE : accepter (avec la confiance de l'auteur) ou refuser. Ouverte
+ * par le bandeau et par "En attente pour moi" de l'accueil du groupe [D236].
+ */
+export function ShareRequestSheet({
   spaceId,
   request,
   onClose,
@@ -352,7 +355,10 @@ function ShareRequestSheet({
           )
         : api.post(`/spaces/${spaceId}/recipes/share-requests/${id}/reject`),
     onSuccess: async (_, { approve }) => {
-      await queryClient.invalidateQueries({ queryKey: shareRequestsQuery(spaceId).queryKey });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: shareRequestsQuery(spaceId).queryKey }),
+        queryClient.invalidateQueries({ queryKey: ["spaces", spaceId, "home"] }),
+      ]);
       toast(approve ? `Partagée dans ${request?.targetSpace.name ?? ""}` : "Demande refusée", {
         tone: approve ? "success" : "neutral",
       });

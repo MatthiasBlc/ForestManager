@@ -98,8 +98,10 @@ describe("membres (E-MEMBRES)", () => {
     });
   });
 
-  it("un MEMBER ne voit ni actions ni invitations", async () => {
+  it("un MEMBER ne voit ni actions de role ni invitations", async () => {
     const s = spaceServer({ myRole: "MEMBER" });
+    // Sans module, aucun menu ; les actions des modules sont testees avec eux [D235].
+    s.space.modules = [];
     renderWithProviders(<App />, { route: `/s/${s.space.id}/members` });
     await screen.findAllByRole("listitem", { name: /lea/ });
     expect(screen.queryByRole("button", { name: /Actions pour/ })).not.toBeInTheDocument();

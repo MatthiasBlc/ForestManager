@@ -76,7 +76,10 @@ export function TagSheet({
     }
     onChange(selected.includes(id) ? selected.filter((s) => s !== id) : [...selected, id]);
   };
+  // Pendant une creation, la feuille reste : fermee trop tot, le tag serait cree
+  // sans etre pose sur la recette.
   const close = () => {
+    if (creating) return;
     setSearch("");
     onClose();
   };
@@ -150,6 +153,7 @@ export function TagSheet({
                       type="button"
                       className="fm-chip"
                       aria-pressed={on}
+                      disabled={creating}
                       onClick={() => {
                         toggle(tag.id);
                       }}
@@ -179,7 +183,7 @@ export function TagSheet({
       {footer ??
         (mode === "multiple" ? (
           <SheetFooter>
-            <Button variant="primary" onClick={close}>
+            <Button variant="primary" disabled={creating} onClick={close}>
               OK
             </Button>
           </SheetFooter>

@@ -26,7 +26,7 @@ import { useToast } from "../../ui/use-toast.ts";
 import { addDays, periodLabel, todayIso, whenLabel } from "./dates.ts";
 import { reasonText, skippedText, warningText } from "./format.ts";
 import { MealsChoice, type MealsSelection } from "./generate-meals.tsx";
-import { mealsKey, profilesQuery } from "./queries.ts";
+import { ideasQuery, mealsKey, profilesQuery } from "./queries.ts";
 
 type Span = "this" | "next" | "both";
 
@@ -255,7 +255,11 @@ function Report({
       );
     },
     onSuccess: async (result) => {
-      await queryClient.invalidateQueries({ queryKey: mealsKey(spaceId) });
+      // Les idees placees sortent de la liste [D237].
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: mealsKey(spaceId) }),
+        queryClient.invalidateQueries({ queryKey: ideasQuery(spaceId).queryKey }),
+      ]);
       // Une case vue occupee au tirage (`seenUpdatedAt`) a ete remplacee, pas ajoutee.
       const occupied = new Set(
         picked.filter((p) => p.seenUpdatedAt !== null).map((p) => `${p.date}/${p.mealTime}`)

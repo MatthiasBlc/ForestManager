@@ -6,6 +6,7 @@
 // La recette a pu changer depuis : accepter applique les parties changees par la
 // suggestion sur la version actuelle et signale celles changees des deux cotes.
 import type {
+  acceptSuggestionBodySchema,
   createSuggestionBodySchema,
   DiffField,
   Recipe,
@@ -21,9 +22,10 @@ import { Prisma } from "../../core/db/client.ts";
 import { AppError } from "../../core/http/errors.ts";
 import { targetActor, viewsOf } from "./adaptation.ts";
 import { invalid, linksOf, resolveContent, snapshotOf } from "./content.ts";
+import { giveEditGrant, grantableSpace } from "./editors.ts";
 import { contentOf, snapshotAt, snapshotSchema, type Snapshot } from "./revisions.ts";
-import { suggestionClosed, suggestionCreated, suggestionDecided } from "./events.ts";
-import { decision } from "./sharing.ts";
+import { editorGranted, suggestionClosed, suggestionCreated, suggestionDecided } from "./events.ts";
+import { decision, inboxWhere, type InboxScope } from "./sharing.ts";
 import {
   createRecipe,
   findVisible,
@@ -222,6 +224,23 @@ async function findSuggestion(
   return { recipe, row, decides, mine };
 }
 
+/**
+ * Espace ou l'auteur qui tranche peut donner le droit d'edition au suggereur
+ * [D235] : celui de la suggestion ; null si ce n'est pas l'auteur qui tranche.
+ */
+async function trustSpaceOf(
+  ctx: Context,
+  { recipe, row, decides }: Awaited<ReturnType<typeof findSuggestion>>,
+  actor: RecipeActor
+): Promise<Suggestion["trustSpace"]> {
+  if (!decides || row.status !== "PENDING" || recipe.authorId !== actor.userId) return null;
+  return grantableSpace(ctx.db, {
+    spaceId: row.spaceId,
+    authorId: actor.userId,
+    editorId: row.proposerId,
+  });
+}
+
 /** En attente, plus les suggestions de l'utilisateur (pour lire un refus), recentes d'abord. */
 export async function listRecipeSuggestions(
   ctx: Context,
@@ -241,18 +260,21 @@ export async function listRecipeSuggestions(
  * Bandeau [D166] : suggestions que l'utilisateur tranche. Espace perso : toutes
  * celles de ses recettes ; groupe : celles des recettes nees dans cet espace.
  */
+/**
+ * Suggestions a trancher par l'acteur. `personal` : sur ses recettes (espace perso) ;
+ * `home` : recettes nees dans l'espace (bandeaux) ; `concerning` : aussi celles faites
+ * depuis l'espace (En attente de l'accueil d'un groupe, D236).
+ */
 export async function listSuggestionsToDecide(
   ctx: Context,
   actor: RecipeActor,
-  personal: boolean
+  scope: InboxScope
 ): Promise<SuggestionSummary[]> {
   const rows = await ctx.db.recipeSuggestion.findMany({
     where: {
       status: "PENDING",
-      recipe: {
-        deletedAt: null,
-        ...(personal ? { authorId: actor.userId } : { homeSpaceId: actor.spaceId }),
-      },
+      recipe: { deletedAt: null },
+      ...inboxWhere(scope, actor, { spaceId: actor.spaceId }),
     },
     orderBy: { createdAt: "asc" },
     select: suggestionSelect,
@@ -270,10 +292,12 @@ export async function getSuggestion(
   recipeId: string,
   suggestionId: string
 ): Promise<Suggestion> {
-  const { recipe, row, decides, mine } = await findSuggestion(ctx, actor, recipeId, suggestionId);
-  const [base, current] = await Promise.all([
+  const found = await findSuggestion(ctx, actor, recipeId, suggestionId);
+  const { recipe, row, decides, mine } = found;
+  const [base, current, trustSpace] = await Promise.all([
     snapshotAt(ctx.db, recipeId, row.baseRevision),
     snapshotAt(ctx.db, recipeId, recipe.currentRevision),
+    trustSpaceOf(ctx, found, actor),
   ]);
   const proposed = snapshotSchema.parse(row.proposed);
   const { result, conflicts } = mergeSuggestion(base, proposed, current);
@@ -293,6 +317,7 @@ export async function getSuggestion(
     result: resultView,
     conflicts,
     tags,
+    trustSpace,
     can: {
       decide: pending && decides,
       withdraw: pending && mine,
@@ -372,9 +397,10 @@ export async function acceptSuggestion(
   actor: RecipeActor,
   recipeId: string,
   suggestionId: string,
-  revision: number
+  { revision, trustProposer }: z.output<typeof acceptSuggestionBodySchema>
 ): Promise<Recipe> {
-  const { recipe, row, decides } = await findSuggestion(ctx, actor, recipeId, suggestionId);
+  const found = await findSuggestion(ctx, actor, recipeId, suggestionId);
+  const { recipe, row, decides } = found;
   if (!decides) throw new AppError("SPACE_002");
   if (row.status !== "PENDING") throw new AppError("RECIPE_014");
   const [base, current] = await Promise.all([
@@ -388,6 +414,13 @@ export async function acceptSuggestion(
     globalTagIds: globalTagsWith(recipe, changes),
     spaceTagIds: recipe.spaceTags.map((link) => link.tag.id),
   });
+  const trustSpace = trustProposer ? await trustSpaceOf(ctx, found, actor) : null;
+  const grant = trustSpace && {
+    spaceId: trustSpace.id,
+    authorId: actor.userId,
+    editorId: row.proposerId,
+  };
+  const outcome = { granted: false };
   // Liens deja valables (version actuelle ou suggestion verifiee a sa creation).
   const keepLinks = new Set([...linksOf(current.blocks), ...linksOf(proposed.blocks)]);
   await writeRevision(ctx, actor, recipeId, content, revision, "SUGGESTION", keepLinks, {
@@ -408,9 +441,11 @@ export async function acceptSuggestion(
         decidedById: actor.userId,
         decidedAt: new Date(),
       });
+      if (grant) outcome.granted = await giveEditGrant(tx, grant);
     },
   });
   await suggestionDecided(ctx, row, recipe, true, actor.userId);
+  if (grant && outcome.granted) await editorGranted(ctx, grant);
   return getRecipe(ctx, actor, recipeId);
 }
 

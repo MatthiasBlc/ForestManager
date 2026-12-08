@@ -9,10 +9,18 @@ export interface ActiveSpace {
   modules: Set<string>;
 }
 
-/** Espaces ou l'utilisateur est membre actif, avec leurs modules actifs. */
-export async function activeSpaces(ctx: Context, userId: string): Promise<ActiveSpace[]> {
+/** Espaces ou l'utilisateur est membre actif (ou ce seul espace), avec leurs modules actifs. */
+export async function activeSpaces(
+  ctx: Context,
+  userId: string,
+  spaceId?: string
+): Promise<ActiveSpace[]> {
   const rows = await ctx.db.space.findMany({
-    where: { deletedAt: null, memberships: { some: { userId, leftAt: null } } },
+    where: {
+      ...(spaceId ? { id: spaceId } : {}),
+      deletedAt: null,
+      memberships: { some: { userId, leftAt: null } },
+    },
     select: {
       id: true,
       name: true,

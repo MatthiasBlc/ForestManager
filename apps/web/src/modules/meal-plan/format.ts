@@ -5,6 +5,7 @@ import type {
   GenerationWarning,
   MealTime,
   Rule,
+  RuleSubject,
   SpaceRole,
   Weekday,
 } from "@fm/shared";
@@ -79,7 +80,11 @@ export function ruleDetail(rule: Rule): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
 
-const quoted = (tags: readonly { name: string }[]) => tags.map((t) => `« ${t.name} »`).join(", ");
+/** Nom d'un sujet de regle : un tag, ou les idees de repas [D237]. */
+const subjectName = (subject: RuleSubject) =>
+  subject.kind === "IDEAS" ? "Idées de repas" : subject.name;
+const quoted = (subjects: readonly RuleSubject[]) =>
+  subjects.map((s) => `« ${subjectName(s)} »`).join(", ");
 
 /** Pourquoi la generation laisse un repas vide [D113]. */
 export function reasonText(reason: EmptyReason): string {
@@ -89,11 +94,11 @@ export function reasonText(reason: EmptyReason): string {
     case "PIN":
       return `Aucune recette du tag « ${reason.tag.name} », épinglé sur ce repas.`;
     case "FREQUENCY_MAX":
-      return `${quoted(reason.tags)} a déjà atteint son maximum et les autres recettes sont écartées.`;
+      return `${quoted(reason.subjects)} a déjà atteint son maximum et les autres recettes sont écartées.`;
     case "COOLDOWN":
       return `Toutes les recettes ont été prévues il y a moins de ${String(reason.days)} jours.`;
     case "TAG_COOLDOWN":
-      return `Les recettes restantes (${quoted(reason.tags)}) reviendraient trop tôt.`;
+      return `Les recettes restantes (${quoted(reason.subjects)}) reviendraient trop tôt.`;
     case "WEIGHT_ZERO":
       return "Les règles du profil écartent toutes les recettes restantes.";
   }
@@ -109,9 +114,9 @@ const dayOf = (iso: string) => dayMonth.format(new Date(`${iso}T00:00:00Z`));
 /** Ecart du rapport : minimum non atteint, maximum depasse par un epinglage. */
 export function warningText(warning: GenerationWarning): string {
   if (warning.code === "MIN_NOT_MET") {
-    return `« ${warning.tag.name} » : ${String(warning.actual)} fois au lieu de ${String(warning.required)} au moins, semaine du ${dayOf(warning.from)}.`;
+    return `« ${subjectName(warning.subject)} » : ${String(warning.actual)} fois au lieu de ${String(warning.required)} au moins, semaine du ${dayOf(warning.from)}.`;
   }
-  return `« ${warning.tag.name} » : ${String(warning.actual)} fois pour ${String(warning.max)} au plus, à cause d'un épinglage (semaine du ${dayOf(warning.from)}).`;
+  return `« ${subjectName(warning.subject)} » : ${String(warning.actual)} fois pour ${String(warning.max)} au plus, à cause d'un épinglage (semaine du ${dayOf(warning.from)}).`;
 }
 
 /** Repas du rapport que la generation n'a pas touches, ou null s'il n'y en a pas. */

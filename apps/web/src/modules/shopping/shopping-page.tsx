@@ -13,6 +13,7 @@ import { useParams } from "react-router";
 import { spaceQuery } from "../../core/session/queries.ts";
 import { errorMessage } from "../../i18n/index.ts";
 import { useOnline } from "../../pwa/use-online.ts";
+import { useUrlFlag } from "../../lib/use-url-flag.ts";
 import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { ActionMenu } from "../../ui/action-menu.tsx";
 import { IconButton } from "../../ui/button.tsx";
@@ -184,6 +185,11 @@ export function ShoppingPage() {
   const space = useQuery(spaceQuery(spaceId));
   const withPlan = canEdit && !!space.data?.modules.some((m) => m.code === "meal-plan");
   const planSettings = useQuery({ ...planSettingsQuery(spaceId), enabled: withPlan });
+  // Raccourci "Remplir la liste" de l'accueil (`?fromPlan=1`) [D236], une fois le droit connu.
+  const [fromPlanFlag, setFromPlanFlag] = useUrlFlag(
+    "fromPlan",
+    list.data && space.data ? withPlan : undefined
+  );
 
   let content;
   if (list.isError && !list.data) {
@@ -332,12 +338,13 @@ export function ShoppingPage() {
           }}
         />
       ) : null}
-      {sheet === "from-plan" && planSettings.data ? (
+      {(sheet === "from-plan" || fromPlanFlag) && planSettings.data ? (
         <FromPlanSheet
           spaceId={spaceId}
           period={planPeriod(tomorrow, weekStart(tomorrow, planSettings.data.weekStartsOn))}
           onClose={() => {
             setSheet(null);
+            setFromPlanFlag(false);
           }}
         />
       ) : null}

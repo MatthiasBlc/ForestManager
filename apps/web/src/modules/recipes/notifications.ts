@@ -46,6 +46,17 @@ export const RECIPE_NOTIFICATIONS: Record<string, NotificationRenderer> = {
     text: `a adapté ta recette ${title(n)} dans ${text(n.data, "spaceName")}.`,
     to: recipePath(n),
   }),
+  // Plusieurs changements regroupes (contenu, photo...) : l'historique [D235].
+  "recipes.recipe.edited": (n) => {
+    const path = recipePath(n);
+    return n.data?.photo === true && n.count === 1
+      ? { text: `a changé la photo de ta recette ${title(n)}.`, to: path }
+      : { text: `a modifié ta recette ${title(n)}.`, to: path && `${path}/history` };
+  },
+  "recipes.editors.granted": (n) => ({
+    text: `te laisse modifier ses recettes dans ${n.space?.name ?? ""}.`,
+    to: n.space ? `/s/${n.space.id}/recipes` : null,
+  }),
   "recipes.recipe.created": (n) =>
     n.count > 1
       ? {

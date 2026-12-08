@@ -1,5 +1,9 @@
 // Noms et descriptions des modules : textes de l'interface (le module est du code), pas des donnees.
 export const MODULE_INFO: Record<string, { name: string; description: string }> = {
+  home: {
+    name: "Accueil",
+    description: "Les raccourcis et les nouvelles de l'espace, que chacun règle à son goût.",
+  },
   recipes: {
     name: "Recettes",
     description: "Les recettes de l'espace, leurs partages et adaptations.",

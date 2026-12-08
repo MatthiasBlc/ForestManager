@@ -50,6 +50,7 @@ import {
   reorderSections,
 } from "./sections.ts";
 import { ensureInitialized, readEditRole, saveEditRole } from "./settings.ts";
+import { SHOPPING_WIDGETS } from "./widgets.ts";
 
 const sectionParamsSchema = z.object({ sectionId: z.uuid() });
 const itemParamsSchema = z.object({ itemId: z.uuid() });
@@ -231,7 +232,17 @@ export const shoppingModule: ApiModule = {
   activityTypes: ["shopping.list.generated"],
   router: shoppingRouter,
   requires: ["recipes.ingredients"],
+  widgets: SHOPPING_WIDGETS,
   roleOverrides: async (db, spaceId) => ({
     "shopping.edit": await readEditRole(db, spaceId),
   }),
+  // Accueil d'un espace [D236] : "Remplir la liste" lit le planning.
+  shortcuts: {
+    "shopping.from-plan": {
+      kind: "action",
+      order: 40,
+      permission: "shopping.edit",
+      requires: ["meal-plan"],
+    },
+  },
 };

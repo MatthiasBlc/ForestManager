@@ -6,6 +6,7 @@ import {
   type Me,
   type Member,
   type OwnershipTransfer,
+  type RecipeEditors,
   type SpaceDetail,
   type SpaceRole,
 } from "@fm/shared";
@@ -48,6 +49,8 @@ export function spaceServer({
     links: [] as InviteLink[],
     invitations: [buildInvitation({ invitee: { id: uuid(), username: "hugo", avatarUrl: null } })],
     transfer: null as OwnershipTransfer | null,
+    /** Droit d'edition des recettes [D235] : donne par moi, recu par moi. */
+    editors: { granted: [], grantedBy: [] } as RecipeEditors,
     bodies: {} as Record<string, unknown>,
     calls: [] as string[],
   };
@@ -71,6 +74,18 @@ export function spaceServer({
     http.delete(`${base}/members/:userId`, ({ params }) => {
       record("exclude", params.userId);
       state.members = state.members.filter((m) => m.user.id !== params.userId);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.get(`${base}/recipes/editors`, () => HttpResponse.json(state.editors)),
+    http.put(`${base}/recipes/editors/:userId`, ({ params }) => {
+      const userId = String(params.userId);
+      record("grantEditor", userId);
+      if (!state.editors.granted.includes(userId)) state.editors.granted.push(userId);
+      return new HttpResponse(null, { status: 204 });
+    }),
+    http.delete(`${base}/recipes/editors/:userId`, ({ params }) => {
+      record("revokeEditor", String(params.userId));
+      state.editors.granted = state.editors.granted.filter((id) => id !== params.userId);
       return new HttpResponse(null, { status: 204 });
     }),
     http.get(`${base}/invite-links`, () => HttpResponse.json({ data: state.links })),

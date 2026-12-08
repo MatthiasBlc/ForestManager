@@ -1,6 +1,7 @@
-// Regle d'un profil de generation [D184] : sur un tag (global ou de l'espace) ou
-// une recette visible ; repas concerne ; poids en cinq paliers, ou "Reglage fin"
-// de 0 a 200 % par pas de 5 % ; pour un tag, frequence et delai entre deux.
+// Regle d'un profil de generation [D184] : sur un tag (global ou de l'espace), une
+// recette visible ou les idees de repas [D237] ; repas concerne ; poids en cinq
+// paliers, ou "Reglage fin" de 0 a 200 % par pas de 5 % ; pour un tag et les
+// idees, frequence et delai entre deux ; pour un tag, delai propre a ses recettes.
 import {
   MAX_COOLDOWN_DAYS,
   MAX_FREQUENCY,
@@ -32,7 +33,7 @@ import { useDebounced } from "../../lib/use-debounced.ts";
 import { WEIGHT_STEP_LABELS } from "./format.ts";
 import { profilesKey } from "./queries.ts";
 
-type TargetKind = "TAG" | "RECIPE";
+type TargetKind = Rule["target"]["kind"];
 type MealChoice = "ALL" | MealTime;
 
 const isStep = (weight: number) => (WEIGHT_STEPS as readonly number[]).includes(weight);
@@ -154,11 +155,14 @@ function RuleForm({
   spaceId,
   profileId,
   rule,
+  useIdeas,
   onDone,
 }: {
   spaceId: string;
   profileId: string;
   rule: Rule | null;
+  /** Interrupteur des idees du profil : eteint, la cible n'est plus proposee [D237]. */
+  useIdeas: boolean;
   onDone: () => void;
 }) {
   const queryClient = useQueryClient();
@@ -199,16 +203,20 @@ function RuleForm({
     onSuccess: done,
   });
 
+  // Frequences et delai entre deux : un tag ou les idees [D237].
+  const counted = kind !== "RECIPE";
   const submit = () => {
     const target =
       kind === "TAG"
         ? tagId && { kind: "TAG" as const, tagId }
-        : recipe && { kind: "RECIPE" as const, recipeId: recipe.id };
+        : kind === "RECIPE"
+          ? recipe && { kind: "RECIPE" as const, recipeId: recipe.id }
+          : { kind: "IDEAS" as const };
     if (!target) {
       setProblem(kind === "TAG" ? "Choisis un tag." : "Choisis une recette.");
       return;
     }
-    if (kind === "TAG" && min > 0 && max > 0 && min > max) {
+    if (counted && min > 0 && max > 0 && min > max) {
       setProblem("Le minimum dépasse le maximum.");
       return;
     }
@@ -218,31 +226,43 @@ function RuleForm({
       target,
       weight,
       mealTime: meal === "ALL" ? null : meal,
-      frequencyMin: tag && min > 0 ? min : null,
-      frequencyMax: tag && max > 0 ? max : null,
-      frequencyPer: tag && (min > 0 || max > 0) ? per : null,
-      tagCooldownDays: tag && cooldown > 0 ? cooldown : null,
+      frequencyMin: counted && min > 0 ? min : null,
+      frequencyMax: counted && max > 0 ? max : null,
+      frequencyPer: counted && (min > 0 || max > 0) ? per : null,
+      tagCooldownDays: counted && cooldown > 0 ? cooldown : null,
       recipeCooldownDays: tag && ownWait ? wait : null,
     });
   };
 
   const failure = save.error ?? remove.error;
+  const gapLabel =
+    kind === "IDEAS" ? "Jours entre deux idées" : "Jours entre deux recettes de ce tag";
   return (
     <div className="fm-stack">
       <FormAlert message={problem ?? (failure ? errorMessage(failure) : undefined)} />
       <SegmentedControl
         label="La règle porte sur"
         options={[
-          { value: "TAG", label: "Un tag" },
-          { value: "RECIPE", label: "Une recette" },
+          { value: "TAG" as const, label: "Un tag" },
+          { value: "RECIPE" as const, label: "Une recette" },
+          // Une regle endormie garde sa cible a l'ouverture [D237].
+          ...(useIdeas || rule?.target.kind === "IDEAS"
+            ? [{ value: "IDEAS" as const, label: "Les idées" }]
+            : []),
         ]}
         value={kind}
         onChange={setKind}
       />
       {kind === "TAG" ? (
         <TagChoice spaceId={spaceId} value={tagId} onChange={setTagId} />
-      ) : (
+      ) : kind === "RECIPE" ? (
         <RecipeChoice spaceId={spaceId} value={recipe} onChange={setRecipe} />
+      ) : (
+        <p className="m-0 text-sm text-ink-muted">
+          {useIdeas
+            ? "S'applique à toutes les idées de repas de la liste."
+            : "Le profil ne propose pas les idées de repas : la règle est ignorée."}
+        </p>
       )}
       <div className="flex flex-col gap-1">
         <span className="fm-label">Repas</span>
@@ -308,7 +328,7 @@ function RuleForm({
           }}
         />
       </div>
-      {kind === "TAG" ? (
+      {counted ? (
         <>
           <div className="flex flex-col gap-2">
             <span className="fm-label">Fréquence</span>
@@ -349,9 +369,9 @@ function RuleForm({
             ) : null}
           </div>
           <div className="flex flex-col gap-1">
-            <span className="fm-label">Jours entre deux recettes de ce tag</span>
+            <span className="fm-label">{gapLabel}</span>
             <Stepper
-              label="Jours entre deux recettes de ce tag"
+              label={gapLabel}
               min={0}
               max={MAX_COOLDOWN_DAYS}
               value={cooldown}
@@ -359,25 +379,27 @@ function RuleForm({
               onChange={setCooldown}
             />
           </div>
-          <div className="flex flex-col gap-2">
-            <Switch label="Délai propre à ses recettes" checked={ownWait} onChange={setOwnWait} />
-            {ownWait ? (
-              <div className="flex flex-col gap-1">
-                <span className="text-sm text-ink-muted">
-                  Remplace le délai du profil pour les recettes de ce tag.
-                </span>
-                <Stepper
-                  label="Jours avant de reproposer une de ses recettes"
-                  min={0}
-                  max={MAX_COOLDOWN_DAYS}
-                  value={wait}
-                  format={(days) => (days === 0 ? "Aucun" : `${String(days)} j`)}
-                  onChange={setWait}
-                />
-              </div>
-            ) : null}
-          </div>
         </>
+      ) : null}
+      {kind === "TAG" ? (
+        <div className="flex flex-col gap-2">
+          <Switch label="Délai propre à ses recettes" checked={ownWait} onChange={setOwnWait} />
+          {ownWait ? (
+            <div className="flex flex-col gap-1">
+              <span className="text-sm text-ink-muted">
+                Remplace le délai du profil pour les recettes de ce tag.
+              </span>
+              <Stepper
+                label="Jours avant de reproposer une de ses recettes"
+                min={0}
+                max={MAX_COOLDOWN_DAYS}
+                value={wait}
+                format={(days) => (days === 0 ? "Aucun" : `${String(days)} j`)}
+                onChange={setWait}
+              />
+            </div>
+          ) : null}
+        </div>
       ) : null}
       {/* Pas de `block` : deux boutons pleine largeur sur la ligne du pied debordent. */}
       <SheetFooter>
@@ -411,17 +433,25 @@ export function RuleSheet({
   spaceId,
   profileId,
   rule,
+  useIdeas,
 }: {
   open: boolean;
   onClose: () => void;
   spaceId: string;
   profileId: string;
   rule: Rule | null;
+  useIdeas: boolean;
 }) {
   return (
     <Sheet open={open} onClose={onClose} title={rule ? "Modifier la règle" : "Nouvelle règle"}>
       {open ? (
-        <RuleForm spaceId={spaceId} profileId={profileId} rule={rule} onDone={onClose} />
+        <RuleForm
+          spaceId={spaceId}
+          profileId={profileId}
+          rule={rule}
+          useIdeas={useIdeas}
+          onDone={onClose}
+        />
       ) : null}
     </Sheet>
   );

@@ -100,6 +100,11 @@ export const putMealBodySchema = z.discriminatedUnion("kind", [
     comment: mealCommentSchema,
     servings: servingsSchema.nullable().optional(),
     locked: z.boolean().optional(),
+    /**
+     * Repas ecrit a partir d'une idee : l'idee passe dans "Deja planifiees" [D237].
+     * Absent : le lien existant tient tant que le texte ne change pas.
+     */
+    ideaId: z.uuid().optional(),
   }),
   z.strictObject({ kind: z.literal("SKIPPED"), locked: z.literal(false).optional() }),
 ]);
@@ -152,6 +157,8 @@ export const mealIdeaSchema = z.object({
   /** null : compte supprime [D20]. */
   author: z.object({ id: z.uuid(), username: z.string() }).nullable(),
   createdAt: z.iso.datetime(),
+  /** Date du repas lie le plus tardif ("Deja planifiees") ; null : dans la liste [D237]. */
+  plannedOn: planDateSchema.nullable(),
   /** Auteur ou moderateurs ; transformer en recette est ouvert a tout membre. */
   can: z.object({ edit: z.boolean(), delete: z.boolean() }),
 });
@@ -218,13 +225,16 @@ export const deleteGenerationProfileBodySchema = z.strictObject({ defaultId: z.u
 const ruleTargetBodySchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("TAG"), tagId: z.uuid() }),
   z.strictObject({ kind: z.literal("RECIPE"), recipeId: z.uuid() }),
+  /** Regle "Idees de repas" [D237]. */
+  z.strictObject({ kind: z.literal("IDEAS") }),
 ]);
 
 const frequencySchema = z.int().min(1).max(MAX_FREQUENCY).nullable().default(null);
 
 /**
- * Regle sur un tag ou une recette. Frequences et delai de tag : regles de tag
- * seulement. Une frequence sans periode compte par semaine (comme la V1).
+ * Regle sur un tag, une recette ou les idees de repas [D237]. Frequences et delai
+ * entre deux : regles de tag et "Idees de repas" ; delai de recette : regles de
+ * tag seulement. Une frequence sans periode compte par semaine (comme la V1).
  */
 export const ruleBodySchema = z
   .strictObject({
@@ -241,12 +251,13 @@ export const ruleBodySchema = z
   })
   .refine(
     (rule) =>
-      rule.target.kind === "TAG" ||
-      (rule.frequencyMin === null &&
-        rule.frequencyMax === null &&
-        rule.tagCooldownDays === null &&
-        rule.recipeCooldownDays === null),
-    "frequency and cooldowns apply to tag rules only"
+      rule.target.kind !== "RECIPE" ||
+      (rule.frequencyMin === null && rule.frequencyMax === null && rule.tagCooldownDays === null),
+    "frequency and cooldowns apply to tag and ideas rules only"
+  )
+  .refine(
+    (rule) => rule.target.kind === "TAG" || rule.recipeCooldownDays === null,
+    "recipe cooldown applies to tag rules only"
   )
   .refine(
     (rule) =>
@@ -281,6 +292,8 @@ export const ruleSchema = z.object({
         title: z.string().nullable(),
       }),
     }),
+    /** Interrupteur des idees eteint : la regle dort [D237]. */
+    z.object({ kind: z.literal("IDEAS") }),
   ]),
   weight: z.number(),
   mealTime: mealTimeSchema.nullable(),
@@ -393,13 +406,20 @@ export type GenerateBody = z.input<typeof generateBodySchema>;
 
 const namedTagSchema = z.object({ id: z.uuid(), name: z.string() });
 
+/** Sujet d'une raison ou d'un avertissement : un tag, ou les idees de repas [D237]. */
+export const ruleSubjectSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("TAG"), id: z.uuid(), name: z.string() }),
+  z.object({ kind: z.literal("IDEAS") }),
+]);
+export type RuleSubject = z.infer<typeof ruleSubjectSchema>;
+
 /** Pourquoi une case reste vide [D113] : la premiere contrainte qui a vide le choix. */
 export const emptyReasonSchema = z.discriminatedUnion("code", [
   z.object({ code: z.literal("NO_RECIPE") }),
   z.object({ code: z.literal("PIN"), tag: namedTagSchema }),
-  z.object({ code: z.literal("FREQUENCY_MAX"), tags: z.array(namedTagSchema) }),
+  z.object({ code: z.literal("FREQUENCY_MAX"), subjects: z.array(ruleSubjectSchema) }),
   z.object({ code: z.literal("COOLDOWN"), days: z.int() }),
-  z.object({ code: z.literal("TAG_COOLDOWN"), tags: z.array(namedTagSchema) }),
+  z.object({ code: z.literal("TAG_COOLDOWN"), subjects: z.array(ruleSubjectSchema) }),
   z.object({ code: z.literal("WEIGHT_ZERO") }),
 ]);
 export type EmptyReason = z.infer<typeof emptyReasonSchema>;
@@ -425,7 +445,7 @@ export type Proposal = z.infer<typeof proposalSchema>;
 export const generationWarningSchema = z.discriminatedUnion("code", [
   z.object({
     code: z.literal("MIN_NOT_MET"),
-    tag: namedTagSchema,
+    subject: ruleSubjectSchema,
     required: z.int(),
     actual: z.int(),
     from: planDateSchema,
@@ -433,7 +453,7 @@ export const generationWarningSchema = z.discriminatedUnion("code", [
   }),
   z.object({
     code: z.literal("MAX_EXCEEDED"),
-    tag: namedTagSchema,
+    subject: ruleSubjectSchema,
     max: z.int(),
     actual: z.int(),
     from: planDateSchema,

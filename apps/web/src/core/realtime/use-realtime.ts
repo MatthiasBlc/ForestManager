@@ -57,6 +57,8 @@ export function useRealtime(enabled: boolean): void {
       invalidate(["me", "home"]);
       if (data.module) {
         invalidate(["spaces", data.spaceId, data.module]);
+        // L'accueil de l'espace montre les widgets des modules [D236].
+        invalidate(["spaces", data.spaceId, "home"]);
       } else {
         invalidate(["spaces", data.spaceId]);
         invalidate(["spaces"], true);

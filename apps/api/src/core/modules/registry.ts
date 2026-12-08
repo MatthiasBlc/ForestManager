@@ -14,7 +14,7 @@ import type { Router } from "express";
 import type { Context } from "../context.ts";
 import type { Db } from "../db/client.ts";
 import type { ModuleExport } from "../exports/types.ts";
-import type { ApiWidget } from "../home/types.ts";
+import type { ApiShortcut, ApiWidget } from "../home/types.ts";
 import type { ModuleSearch } from "../search/types.ts";
 import type { LifecycleHooks } from "./hooks.ts";
 
@@ -55,6 +55,8 @@ export interface ApiModule extends ModuleDefinition {
   readonly exportData?: ModuleExport;
   /** Widgets d'accueil, cles `<code>.<nom>` [D193]. */
   readonly widgets?: Readonly<Record<string, ApiWidget>>;
+  /** Raccourcis de l'accueil d'un espace (actions et pages), cles `<code>.<nom>` [D236]. */
+  readonly shortcuts?: Readonly<Record<string, ApiShortcut>>;
 }
 
 /** Segments deja pris par le socle sous /spaces/:spaceId. */
@@ -90,6 +92,16 @@ export function assertValidModules(modules: readonly ApiModule[]): void {
         problems.push(
           `widget "${key}" of module "${module.code}" must start with "${module.code}."`
         );
+      }
+    }
+    for (const [key, shortcut] of Object.entries(module.shortcuts ?? {})) {
+      if (!key.startsWith(`${module.code}.`)) {
+        problems.push(
+          `shortcut "${key}" of module "${module.code}" must start with "${module.code}."`
+        );
+      }
+      if (!Object.hasOwn(module.permissions, shortcut.permission)) {
+        problems.push(`shortcut "${key}" uses unknown permission "${shortcut.permission}"`);
       }
     }
   }

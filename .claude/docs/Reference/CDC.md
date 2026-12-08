@@ -64,7 +64,7 @@ Regles :
 
 - Un espace GROUP a toujours **exactement un OWNER**. Il ne peut pas partir sans transferer la propriete (ou supprimer l'espace).
 - Le dernier membre qui part supprime l'espace (soft delete) apres confirmation explicite.
-- Modifier la recette d'un autre : MOD et OWNER de l'espace d'origine ; dans un espace ou elle est seulement partagee, ils peuvent seulement la retirer [D57].
+- Modifier la recette d'un autre : MOD et OWNER de l'espace d'origine ; dans un espace ou elle est seulement partagee, ils peuvent seulement la retirer [D57]. Un membre peut laisser une personne modifier ses recettes visibles dans un espace commun, photo comprise (E-MEMBRES, ou case non cochee en acceptant une de ses suggestions) ; supprimer, partager et trancher restent a l'auteur, prevenu des modifications [D235].
 - Un moderateur n'exclut jamais un autre moderateur [D53].
 - Les droits des modules (ex : qui peut editer le planning) se reglent par module, sur la base de ces 3 roles.
 
@@ -155,6 +155,7 @@ Reprend la V1 (grille jours x repas, repas recette / texte libre / vide, verroui
 - F-MPL-2 Deux repas par jour, midi et soir ; chaque espace choisit de planifier l'un, l'autre ou les deux (les deux par defaut). Ni petit-dejeuner ni gouter [D11].
 - F-MPL-3 Droit de modifier un repas par role minimal, MEMBER par defaut, reglable par l'OWNER ; generer et regler le planning : moderateurs et OWNER [D58].
 - F-MPL-4 Une idee de repas (nom et commentaire) peut etre convertie en recette : elle ouvre l'editeur de recette pre-rempli, puis l'idee est retiree [D133, D182].
+- F-MPL-4b Une idee placee par la generation sort de la liste dans une section repliee "Deja planifiees" ("Remettre dans les idees") ; son repas retire, remplace ou reecrit, elle revient seule. Une regle de profil "Idees de repas" regle leur place (poids, midi ou soir, frequences, delai entre deux) [D237].
 - F-MPL-5 Un slot peut pointer vers n'importe quelle recette visible dans l'espace (origine ou partagee).
 - La generation (regles par tag ou recette, poids, frequences, cooldowns, exclusions, epinglages) est conservee telle quelle fonctionnellement ; son UI est refaite :
   - elle produit un apercu ; rien n'est enregistre avant "Garder ce planning" [D110] ;
@@ -225,6 +226,7 @@ Reprise de la V1 (page utilisateur, gestion admin), generation revue [D187] :
 - **Zone de contenu** : liste / detail, avec panneau de detail lateral sur grand ecran et page pleine sur mobile.
 - **En-tete** : recherche, notifications, profil.
 - Dashboard d'accueil fait de **widgets** que l'utilisateur choisit et ordonne (prochains repas, recettes les plus cuisinees, recemment ajoutees, activite des groupes), dans une feuille "Personnaliser l'accueil" ; invitations et transferts en attente toujours en tete [D193]. "Prochains repas" : un repas-recette ouvre la recette, un repas texte le planning du jour, lien "Planning" a cote du nom de chaque espace [D204].
+- **Accueil d'un espace de groupe** (a venir, `v2.4.0`) [D236] : onglet "Accueil" active et range dans E-MODULES (actif et premier par defaut) ; widgets de cet espace et raccourcis (actions, tags, pages), regles par chacun et par espace, a partir d'un depart propose par l'OWNER. L'accueil perso reste la vue de tous les espaces.
 
 ### 5.3 Design system
 
@@ -233,7 +235,7 @@ Reprise de la V1 (page utilisateur, gestion admin), generation revue [D187] :
 - **Ambiances** [D32] : **Braise** en signature (charbon, ardoise, accent ambre) ; **Sous-bois** et **Potager** en alternatives dans Profil > Apparence. Polices communes, seules les couleurs changent. Chaque ambiance existe en clair et en sombre ; par defaut l'app suit le reglage du systeme.
 - **Personnalisable** : ambiance, mode clair / sombre / systeme, densite (confortable / compacte), taille du texte, et **couleur d'accent par espace** (chaque espace a sa teinte, adaptee a l'ambiance, appliquee quand on y entre). L'ambiance se choisit avec un apercu reel et s'applique immediatement [D115].
 - Teinte Cendre (Braise) : les remplissages pleins (bouton principal, interrupteur, case, pastille) reprennent la teinte 1 de l'ambiance pour ne pas paraitre desactives ; la navigation et les elements actifs gardent Cendre [D139].
-- **Navigation** : rail des espaces a gauche facon Discord. Sur mobile, le selecteur d'espaces commence par une ligne "Accueil" ; pas d'accueil propre a chaque espace [D206]. Hors espace (profil, notifications, nouveautes), le mobile n'affiche que l'en-tete avec retour, sans bande d'espaces ; le bureau garde le rail [D209].
+- **Navigation** : rail des espaces a gauche facon Discord. Sur mobile, le selecteur d'espaces commence par une ligne "Accueil" [D206]. Hors espace (profil, notifications, nouveautes), le mobile n'affiche que l'en-tete avec retour, sans bande d'espaces ; le bureau garde le rail [D209].
 - Icones : un seul jeu (Lucide, livre avec shadcn). daisyUI et react-icons sont retires.
 - Accessibilite : focus visible, navigation clavier complete (Radix), contraste AA, cibles tactiles de 44px.
 - Un **catalogue de composants** vivant (page interne `/design` [D29]) sert de reference. Ajouts issus des maquettes : composant de choix (radio, nuancier) et etat "en suppression" du rail [D96], QuantityInput [D108], icones arrow-left et wifi-off [D109], TopBar en mode edition ("Annuler", titre, action principale) pour tous les editeurs [D136], RadioGroup avec apercu en pastilles de couleur [D137]. Detail : `10-Design-System/project/README.md`.

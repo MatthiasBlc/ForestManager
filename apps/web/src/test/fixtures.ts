@@ -151,6 +151,8 @@ export function buildCatalogModule(over: Partial<CatalogModule> = {}): CatalogMo
     code: "recipes",
     status: "AVAILABLE",
     isDefault: true,
+    // Seul Recettes est toujours actif [D91] ; l'accueil, fourni aussi, se coupe [D236].
+    alwaysOn: (over.code ?? "recipes") === "recipes",
     granted: true,
     enabled: true,
     sortOrder: 0,
@@ -347,6 +349,7 @@ export function buildSuggestion(recipe: Recipe, over: Partial<Suggestion> = {}):
     result: proposed,
     conflicts: [],
     tags: { added: [], removed: [] },
+    trustSpace: null,
     can: { decide: true, withdraw: false, convert: false },
     ...over,
   });

@@ -90,7 +90,10 @@ describe("creer, lister, lire, modifier", () => {
       tintIndex: 3,
       myRole: "OWNER",
       memberCount: 1,
-      modules: [{ code: "recipes", sortOrder: 0 }],
+      modules: [
+        { code: "home", sortOrder: 0 },
+        { code: "recipes", sortOrder: 1 },
+      ],
     });
     const list = await client.get("/spaces");
     expect(list.body.data.map((s: { kind: string }) => s.kind)).toEqual(["PERSONAL", "GROUP"]);

@@ -80,18 +80,49 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [x] Tag global "Long" cree en prod (famille Pratique, 2026-11-30)
 - [x] Verification complete (2034 tests, E2E 26 passes et 1 saute, lint, typecheck) et revue dans Chrome sur la dev
 - [x] Prod, admin : les 3 nouveaux ingredients revus (2026-11-30 ; detail : `5-Revue-Ingredients.md`)
-- [ ] Le proprietaire pousse `hotfix/retours-usage`, PR -> `Developement`, fusion
-- [ ] Preprod : PR `Developement` -> `master`, verification pas a pas
-- [ ] Prod `v2.3.2` : fusion, tag, changelog
-- [ ] `Developement` fusionne dans `lot/v2.4.0`, `hotfix/retours-usage` supprimee
+- [x] Le proprietaire pousse `hotfix/retours-usage`, PR #47 -> `Developement`, fusion (2026-11-30, CI verte)
+- [x] Preprod : PR #48 `Developement` -> `master`, CI verte, preprod en `2.3.2` (2026-11-30) ; verifiee dans Chrome (Testperso) et a deux comptes de test (navigateur separe, ecran tactile emule) ; pas vu sur un vrai telephone
+- [x] Prod `v2.3.2` (2026-11-30) : fusion de la PR #48, CI et `registry-prune` verts, tag ; changelog "Retours d'usage" (2 nouveautes, 4 ameliorations) publie, visible sans connexion, notification a tous
+- [x] `Developement` fusionne dans `lot/v2.4.0` (2026-11-30)
+- [x] `hotfix/retours-usage` supprimee (local et GitHub, 2026-11-30)
 
 ## `v2.4.0` (branche `lot/v2.4.0`, contenu a choisir)
 
 - [x] Ouvrir la branche `lot/v2.4.0` depuis `Developement`, y reprendre les docs de `lot/v2.3.0` (2026-11-25, poussee)
-- [ ] `docker/registry-prune.sh` : delai de connexion court et nouvelles tentatives sur les appels au registry (`--connect-timeout`, `--retry`), pour qu'un registry momentanement injoignable ne bloque pas le job plus de 2 minutes (echec du 2026-11-25)
-- [ ] Etude, prochaine etape apres `v2.3.2` (choix du proprietaire, 2026-11-30) : accueil par espace : chacun y regle ses widgets et raccourcis, par espace (aujourd'hui l'espace widgets est personnel et commun a tous les espaces) ; D206 (pas d'accueil par espace) a amender ; idee du proprietaire a la maquette C9 (2026-11-18)
-- [ ] Droit d'edition sur ses recettes, donne a une personne dans un espace commun [D235] : details au selecteur, puis TDD (petite migration)
-- [ ] Autre contenu du lot : a choisir parmi les idees ci-dessous (etude et decision pour chacune)
+- [x] `docker/registry-prune.sh` : delai de connexion court et nouvelles tentatives sur les appels au registry (`--connect-timeout`, `--retry`), pour qu'un registry momentanement injoignable ne bloque pas le job plus de 2 minutes (echec du 2026-11-25) : fait le 2026-12-07 (connexion 10 s, appel 30 s, 3 reprises, 60 s au plus ; job limite a 10 min)
+- [x] Editeur de recette : la liste de suggestions d'ingredients est coupee par le bas du bloc sur la derniere ligne (`overflow-hidden` de la carte dans `recipe-editor-page.tsx`, depuis C3.2 ; vu en preprod le 2026-11-30, la troisieme proposition etait invisible). En TDD, carte Etapes a verifier aussi : corrige en TDD le 2026-11-30
+- [x] Editeur de recette, tags : un tag cree dans la feuille puis "OK" et "Enregistrer" aussitot est cree mais pas pose sur la recette (`create` de `recipe-tags-field.tsx` ne l'ajoute qu'apres plusieurs allers-retours ; vu en preprod par un script, anterieur a `v2.3.2`) : attendre la fin avant de fermer ou d'enregistrer : corrige en TDD le 2026-11-30
+- [x] Glisser d'un ingredient [D233] : la ligne soulevee montre "-" a la place de l'unite (le clone ne reprend pas la valeur du `select`, `makeGhost` de `use-pointer-drag.ts`) ; visuel seulement : corrige en TDD le 2026-11-30
+- [x] Etude de l'accueil par espace : choix au selecteur le 2026-11-30 [D236], `6-Etude-Accueil.md`
+- [x] Accueil par espace : maquette `7-Maquette-Accueil.html` et details valides apres revue (2026-11-30)
+- [x] Etude du droit d'edition donne a une personne : details au selecteur le 2026-11-30 [D235], `8-Etude-Droit-Edition.md`
+- [x] Droit d'edition : realisation en TDD (5 etapes, fin de `8-Etude-Droit-Edition.md`), avant l'accueil par espace
+  - [x] Etape 1 : table `RecipeEditGrant`, droit (`rightsOf`), tests du droit (2026-11-30)
+  - [x] Etape 2 : routes `editors`, nettoyage (`onMemberLeft`), `trustProposer` et `trustSpace` (2026-11-30)
+  - [x] Etape 3 : notifications (API et messages web) (2026-11-30)
+  - [x] Etape 4 : web (E-MEMBRES, E-SUGGESTION, rappel de l'editeur) (2026-12-07)
+  - [x] Etape 5 : E2E a deux comptes (parcours 22), docs (2026-12-07)
+- [x] Accueil par espace : realisation en TDD (6 etapes, fin de `6-Etude-Accueil.md`) (2026-12-07)
+  - [x] Etape 1 : shared (`kinds`, `alwaysOn`), migration `20261207100000_space_home`, module `home`, E-MODULES, navigation et arrivee (2026-12-07)
+  - [x] Etape 2 : API de l'accueil d'un espace (reglage, depart, quatre widgets limites a l'espace), matrice de permissions, temps reel
+  - [x] Etape 3 : web (page, "Personnaliser l'accueil", "Proposer a tout l'espace", hors ligne) (2026-12-07)
+  - [x] Etape 4 : raccourcis (API puis web, liens d'ouverture) (2026-12-07)
+    - [x] API : registre, droits, tags, widget `home.shortcuts` (2026-12-07)
+    - [x] Web : tuiles et pastilles, feuille de choix (retour, tags), liens `recipes?add=1` et `shopping?fromPlan=1` (2026-12-07)
+  - [x] Etape 5 : widgets neufs (En attente, Courses, Idees, Que cuisiner ?) (2026-12-07)
+    - [x] API : `shopping.list`, `meal-plan.ideas`, `recipes.pending` (fixe en tete), `recipes.what-to-cook` et sa route (2026-12-07)
+    - [x] Web : widgets, compteur d'en-tete, "En attente" en tete (feuille de demande de partage), "Proposer une idee", "Une autre" (hors ligne) (2026-12-07)
+  - [x] Etape 6 : E2E (parcours 23, mobile et bureau), revue dans Chrome, docs (Parcours P20, Permissions, Plan de tests) (2026-12-07)
+- [x] Etude des idees de repas dans la generation : choix au selecteur le 2026-12-07 [D237], `9-Etude-Idees.md`
+- [x] Idees de repas dans la generation : realisation en TDD (3 etapes, fin de `9-Etude-Idees.md`) (2026-12-08)
+  - [x] Etape 1 : API (migration, regle "Idees de repas", lien du repas, liste et "Remettre", tirage, widget, temps reel)
+  - [x] Etape 2 : web (feuille et ligne de regle, page Idees "Deja planifiees", "Garder" d'un seul repas) (2026-12-08)
+  - [x] Etape 3 : E2E (parcours 24), revue dans Chrome, docs (Parcours P10, Permissions, Plan de tests) (2026-12-08)
+- [x] Autre contenu du lot : idees de repas dans la generation [D237] (choisi le 2026-12-07) ; le lot se ferme ensuite
+- [x] Fermeture du lot : `Developement` fusionne dans le lot, `npm test`, `npm run e2e`, lint et typecheck au vert ; PR `lot/v2.4.0` -> `Developement` (2026-12-08)
+- [ ] Preprod : PR `Developement` -> `master`, verification pas a pas avec le proprietaire (migrations `space_home` et `meal_idea_link`)
+- [ ] Prod `v2.4.0` : fusion, tag, changelog publie
+- [ ] Suppression de la branche `lot/v2.4.0`, apres avoir repris ses derniers commits de docs dans le lot suivant
 
 ## Releases suivantes (version a fixer a l'ouverture du lot)
 

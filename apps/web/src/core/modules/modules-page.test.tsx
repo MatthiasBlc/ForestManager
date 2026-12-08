@@ -13,18 +13,26 @@ function catalogServer(myRole: "OWNER" | "MEMBER" = "OWNER") {
   const s = spaceServer({ myRole });
   let catalog: CatalogModule[] = [
     buildCatalogModule({
+      code: "home",
+      isDefault: true,
+      alwaysOn: false,
+      granted: true,
+      enabled: true,
+      sortOrder: 0,
+    }),
+    buildCatalogModule({
       code: "recipes",
       isDefault: true,
       granted: true,
       enabled: true,
-      sortOrder: 0,
+      sortOrder: 1,
     }),
     buildCatalogModule({
       code: "meal-plan",
       isDefault: false,
       granted: true,
       enabled: false,
-      sortOrder: 1,
+      sortOrder: 2,
     }),
     buildCatalogModule({
       code: "shopping",
@@ -102,6 +110,11 @@ describe("modules de l'espace (E-MODULES)", () => {
     expect(within(row("films")).getByText("Bientôt")).toBeInTheDocument();
     expect(within(row("films")).queryByRole("button")).not.toBeInTheDocument();
     expect(within(row("Recettes")).queryByRole("switch")).not.toBeInTheDocument();
+    // L'accueil est fourni comme Recettes mais se coupe [D236].
+    expect(within(row("Accueil")).getByText("Inclus")).toBeInTheDocument();
+    expect(
+      within(row("Accueil")).getByRole("switch", { name: "Actif pour les membres" })
+    ).toBeChecked();
   });
 
   it("l'OWNER demande l'acces avec un message, puis peut annuler", async () => {
@@ -162,7 +175,7 @@ describe("modules de l'espace (E-MODULES)", () => {
     });
     await user.click(within(plan).getByRole("button", { name: "Monter Planning des repas" }));
     await waitFor(() => {
-      expect(s.bodies.order).toEqual({ codes: ["meal-plan", "recipes"] });
+      expect(s.bodies.order).toEqual({ codes: ["home", "meal-plan", "recipes"] });
     });
   });
 
