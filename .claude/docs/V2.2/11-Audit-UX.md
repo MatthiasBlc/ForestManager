@@ -71,14 +71,16 @@ Tranche au selecteur le 2026-12-29 [D240], avec une consigne : pas de labyrinthe
 
 ## 6. Complement : autres profils
 
-Mesures automatiques seulement, sans suggestion en attente ; les captures n'ont pas ete relues a l'oeil.
+Mesures automatiques et captures relues, sans suggestion en attente (le cas de B1).
 
 - **Membre, moderateur, bureau (1280 px)** : aucun debordement, aucun defaut axe serieux ou critique.
 - **Espace perso avec Planning et Courses** : deja 5 onglets (Accueil, Mes recettes, Planning, Courses, Reglages). Avec D240, Reglages passe dans la feuille de l'espace : films et series prend la cinquieme place, sans "Plus".
 - **Clavier (bureau, 6 pages)** : focus toujours visible et a l'ecran.
 
-| #   | Constat                                                                                                           | Classe    | Suite                                |
-| --- | ----------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------ |
-| C1  | Hors ligne, page Membres : contenu toujours en chargement apres 4 s, alors que la page avait ete ouverte en ligne | A classer | Cause a chercher                     |
-| C2  | Hors ligne, boutons encore actifs : Inviter, Generer, Quitter, Supprimer, Transferer, Exporter                    | A classer | Voir si leur feuille bloque l'action |
-| C3  | Clavier : 11 a 13 tabulations avant le contenu, pas de lien d'evitement                                           | Detail    | A choisir                            |
+| #   | Constat                                                                                                                                                                                                                                                                | Classe   | Choix                                                                                 |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ------------------------------------------------------------------------------------- |
+| C1  | Hors ligne, page Membres en chargement sans fin. Cause : donnee non gardee sur l'appareil, lecture mise en pause par TanStack Query ; meme risque sur toute page non gardee (Modules, Nouveautes...)                                                                   | Genant   | "Pas disponible hors ligne" a la place du chargement, correction commune              |
+| C2  | Hors ligne, une action lancee depuis un ecran sans garde (supprimer ou quitter l'espace, inviter, exporter...) reste en attente sans message, puis s'execute seule au retour du reseau si l'app est restee ouverte. Contraire a la regle "pas de file d'attente" [D35] | Bloquant | Corrige d'office : refus immediat avec le message prevu, et boutons desactives [D106] |
+| C3  | Clavier : 11 a 13 tabulations avant le contenu                                                                                                                                                                                                                         | Detail   | Lien "Aller au contenu", visible au clavier                                           |
+
+C2, preuve : comportement par defaut des mutations de TanStack Query (`networkMode` "online"), reproduit hors de l'app avec la version du projet (5.104.5) ; avec `networkMode` "always", l'action echoue tout de suite et ne repart pas. "Generer" (planning) n'est pas concerne : le bouton de sa feuille est deja garde.
