@@ -231,3 +231,34 @@ test("parcours 14 : palette plein ecran sur mobile, puis reprise", async ({
   await page.goto("/");
   await expect(page).toHaveURL(new RegExp(`/s/${space.id}/members$`));
 });
+
+test("parcours 14 : tablette, la barre d'onglets et la feuille de l'espace restent @desktop", async ({
+  page,
+  scenario,
+}, info) => {
+  test.skip(Boolean(info.project.use.isMobile), "largeur de tablette");
+  const { space } = await setUp(page, scenario);
+  const tabs = page.getByRole("navigation", { name: "Navigation" });
+  const modules = page.getByRole("complementary", { name: "Modules de l'espace" });
+
+  // Entre 768 et 1023 px, la barre du module n'est pas encore la [D240].
+  for (const width of [768, 1023]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`/s/${space.id}/recipes`);
+    await expect(modules).toBeHidden();
+    await tabs.getByRole("link", { name: "Planning" }).click();
+    await expect(page).toHaveURL(new RegExp(`/s/${space.id}/meal-plan`));
+    await expect(tabs).toBeInViewport({ ratio: 1 });
+    await page.getByRole("button", { name: /^Famille.*menu de l'espace/ }).click();
+    await page
+      .getByRole("dialog", { name: "Famille" })
+      .getByRole("link", { name: "Membres" })
+      .click();
+    await expect(page.getByRole("heading", { name: "Membres de Famille" })).toBeVisible();
+    await expectNoA11yViolations(page);
+  }
+
+  await page.setViewportSize({ width: 1024, height: 900 });
+  await expect(modules).toBeVisible();
+  await expect(tabs).toBeHidden();
+});

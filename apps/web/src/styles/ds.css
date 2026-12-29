@@ -1053,15 +1053,11 @@ textarea.fm-input {
 @container (min-width: 768px) {
   .fm-shell-grid {
     grid-template-columns: var(--size-rail) minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
   }
   .fm-shell-grid > .fm-rail,
   .fm-shell-grid > * > .fm-rail {
     grid-row: 1 / -1;
-  }
-  .fm-shell-grid > .fm-tabbar,
-  .fm-shell-grid > * > .fm-tabbar {
-    display: none;
   }
   .fm-shell-grid > .fm-top,
   .fm-shell-grid > * > .fm-top,
@@ -1090,6 +1086,11 @@ textarea.fm-input {
 @container (min-width: 1024px) {
   .fm-shell-grid {
     grid-template-columns: var(--size-rail) var(--size-sidebar) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .fm-shell-grid > .fm-tabbar,
+  .fm-shell-grid > * > .fm-tabbar {
+    display: none;
   }
   .fm-shell-grid > .fm-nav,
   .fm-shell-grid > * > .fm-nav {
@@ -1796,7 +1797,8 @@ textarea.fm-input {
 }
 @container (min-width: 768px) {
   .fm-shell-grid {
-    grid-template-areas: "rail top" "rail main";
+    /* Tablette : les onglets restent tant que la barre du module n'est pas la. */
+    grid-template-areas: "rail top" "rail main" "rail tabbar";
   }
   .fm-shell-grid > .fm-rail,
   .fm-shell-grid > * > .fm-rail,
@@ -1813,13 +1815,13 @@ textarea.fm-input {
   .fm-shell-grid > * > .fm-shell-main {
     grid-area: main;
   }
-  .fm-top-space {
-    display: none;
-  }
 }
 @container (min-width: 1024px) {
   .fm-shell-grid {
     grid-template-areas: "rail nav top" "rail nav main";
+  }
+  .fm-top-space {
+    display: none;
   }
   .fm-shell-grid > .fm-nav,
   .fm-shell-grid > * > .fm-nav {

@@ -1,6 +1,6 @@
 /* Complements propres a l'application (le design system ne les fournit pas). */
 
-/* Pile des toasts : en bas, au-dessus de la barre d'onglets sur mobile. */
+/* Pile des toasts : en bas, au-dessus de la barre d'onglets (telephone, tablette). */
 .fm-toasts {
   position: fixed;
   left: 50%;
@@ -16,7 +16,7 @@
   list-style: none;
   outline: none;
 }
-@media (min-width: 768px) {
+@media (min-width: 1024px) {
   .fm-toasts {
     bottom: var(--space-6);
   }
