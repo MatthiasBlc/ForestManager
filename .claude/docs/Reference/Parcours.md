@@ -7,7 +7,7 @@ Conventions :
 - **Mobile first** : chaque parcours est decrit au telephone (375px). Les differences a partir de 768px / 1024px sont notees "Desktop".
 - **Ecrans** : identifiants stables, repris par les maquettes (B5). `E-...` = ecran plein, `F-...` = feuille (Sheet : feuille du bas sur mobile, dialogue centre en desktop). La liste complete est en fin de document.
 - **Composants** : noms du design system (Button, Field, Sheet, ActionMenu, Toast, CommandPalette, SpaceRail, ModuleNav, TabBar, TopBar, AppShell, RecipeCard, RecipeBlock, IngredientRow, MealSlot, PullToRefresh, EmptyState, Stepper, Chip, Badge, Switch, SegmentedControl, Avatar).
-- **Etats communs** a tous les ecrans de liste : chargement (squelettes de cartes, pas de spinner plein ecran), vide (EmptyState avec l'action pour commencer), erreur (message + "Reessayer"), hors ligne (bandeau, D68). Ils ne sont repetes que lorsqu'ils ont un contenu propre au parcours.
+- **Etats communs** a tous les ecrans de liste : chargement (squelettes de cartes, pas de spinner plein ecran), vide (EmptyState avec l'action pour commencer), erreur (message + "Reessayer"), hors ligne (bandeau, D68 ; "Pas disponible hors ligne" si rien n'est garde sur l'appareil, D240). Ils ne sont repetes que lorsqu'ils ont un contenu propre au parcours.
 
 ---
 
