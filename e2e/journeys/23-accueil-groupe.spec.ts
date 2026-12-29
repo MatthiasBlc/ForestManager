@@ -152,3 +152,46 @@ test(
     await expect(add.getByRole("button", { name: /Depuis mes recettes/ })).toBeVisible();
   }
 );
+
+// Un titre long sur une seule ligne (suggestion en attente) ne doit pas elargir l'accueil :
+// raccourcis et cartes sortaient de l'ecran, sans defilement possible.
+test("parcours 23 : accueil sans debordement a 360 px, titres d'en-tete entiers", async ({
+  page,
+  scenario,
+  otherPage,
+}) => {
+  const {
+    owner: lea,
+    space,
+    members: [tom],
+  } = await scenario("group", {
+    spaceName: "Famille",
+    ownerName: "lea",
+    members: ["MEMBER"],
+    modules: ["meal-plan", "shopping"],
+  });
+  if (!tom) throw new Error("scenario group: member missing");
+  await page.setViewportSize({ width: 360, height: 740 });
+  await loginAs(page, lea);
+  const title = "Gratin dauphinois de grand-mère aux pommes de terre et au reblochon";
+  const gratin = await createRecipe(page, space.id, { title, steps: ["Cuire 45 minutes."] });
+  const tomPage = await otherPage();
+  await loginAs(tomPage, tom);
+  await tomPage.goto(`/s/${space.id}/recipes/${gratin.id}/suggest`);
+  await tomPage.getByRole("textbox", { name: "Étape 1" }).fill("Cuire 1 heure.");
+  await tomPage.getByRole("button", { name: "Envoyer la suggestion" }).click();
+  await expectToast(tomPage, "Suggestion envoyée à lea");
+
+  await page.goto(`/s/${space.id}/home`);
+  await expect(widget(page, "En attente pour moi").getByRole("link")).toBeVisible();
+  const right = await page
+    .locator(".fm-home-widgets > *")
+    .evaluateAll((blocks) => Math.max(...blocks.map((b) => b.getBoundingClientRect().right)));
+  expect(right).toBeLessThanOrEqual(360);
+
+  // En-tete simple : le titre prend la place libre au lieu de la partager avec du vide.
+  await page.goto("/profile/account");
+  const heading = page.locator(".fm-top-title");
+  await expect(heading).toBeVisible();
+  expect(await heading.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});

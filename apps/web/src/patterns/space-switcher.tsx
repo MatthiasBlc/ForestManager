@@ -38,7 +38,6 @@ export function SpaceSwitcher({
     const on = space.id === activeId;
     return (
       <button
-        key={space.id}
         type="button"
         className={cx("fm-option", on && "fm-option-on")}
         aria-current={on ? "true" : undefined}
@@ -66,7 +65,7 @@ export function SpaceSwitcher({
   };
   return (
     <Sheet open={open} onClose={onClose} title="Espaces">
-      <div className="fm-options" role="list">
+      <div className="fm-options">
         {onHome ? (
           <>
             <button type="button" className="fm-option" onClick={onHome}>
@@ -82,7 +81,13 @@ export function SpaceSwitcher({
         ) : null}
         {personal ? row(personal) : null}
         {personal ? <hr className="fm-options-sep" /> : null}
-        {spaces.map((space) => row(space, true))}
+        {spaces.length > 0 ? (
+          <ul className="fm-options" aria-label="Groupes">
+            {spaces.map((space) => (
+              <li key={space.id}>{row(space, true)}</li>
+            ))}
+          </ul>
+        ) : null}
         <button type="button" className="fm-option fm-option-add" onClick={onAdd}>
           <span className="fm-space fm-space-static fm-space-add">
             <Icon name="plus" />

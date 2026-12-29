@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
+import { axeViolations } from "../test/axe.ts";
 import { SpaceRail } from "./space-rail.tsx";
 import { SpaceSwitcher } from "./space-switcher.tsx";
 import { TabBar } from "./tab-bar.tsx";
@@ -131,6 +132,29 @@ describe("SpaceSwitcher (D130)", () => {
     expect(buttons[0]).toHaveAccessibleName("matthias Espace perso");
     expect(buttons[1]).toHaveAccessibleName("Famille 4 membres Nouveau");
     expect(buttons[2]).toHaveAccessibleName("TOM Suppression dans 12 jours");
+  });
+});
+
+describe("SpaceSwitcher : listes", () => {
+  it("les groupes forment une vraie liste, sans defaut axe", async () => {
+    render(
+      <SpaceSwitcher
+        open
+        onClose={vi.fn()}
+        personal={{ id: "p", name: "matthias" }}
+        spaces={[
+          { id: "f", name: "Famille", tint: 1 },
+          { id: "t", name: "TOM", tint: 3 },
+        ]}
+        onSelect={vi.fn()}
+        onHome={vi.fn()}
+        onAdd={vi.fn()}
+      />
+    );
+    const sheet = screen.getByRole("dialog", { name: "Espaces" });
+    const groups = within(sheet).getByRole("list", { name: "Groupes" });
+    expect(within(groups).getAllByRole("listitem")).toHaveLength(2);
+    expect(await axeViolations(sheet)).toEqual([]);
   });
 });
 

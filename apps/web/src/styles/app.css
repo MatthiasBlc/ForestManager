@@ -428,6 +428,10 @@ a.fm-slot {
 .fm-top-space {
   flex: 0 1 auto;
 }
+/* Meme raison pour un titre simple : sa largeur d'abord, le reste a l'espaceur. */
+.fm-top-title {
+  flex: 1 1 auto;
+}
 
 /* CommandPalette (F-RECHERCHE) : plein ecran sur mobile, centree en haut a partir
    de 768px. Le style des lignes vient du design system (.fm-cmd-*). */
@@ -504,6 +508,8 @@ a.fm-slot {
 /* Accueil a widgets (E-ACCUEIL, D-ACCUEIL) : une colonne en mobile, deux en bureau. */
 .fm-home-widgets {
   display: grid;
+  /* Un titre long sur une ligne ne doit pas elargir la colonne au-dela de l'ecran. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-4);
   align-items: start;
 }

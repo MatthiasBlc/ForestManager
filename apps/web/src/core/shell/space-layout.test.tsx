@@ -3,6 +3,7 @@ import { http, HttpResponse } from "msw";
 import { describe, expect, it } from "vitest";
 
 import { App } from "../../app/App.tsx";
+import { axeViolations } from "../../test/axe.ts";
 import { buildMe, buildPersonalSpace, buildSpaceDetail } from "../../test/fixtures.ts";
 import { renderWithProviders } from "../../test/render.tsx";
 import { server } from "../../test/server.ts";
@@ -118,6 +119,8 @@ describe("shell d'un espace", () => {
         .getAllByRole("link")
         .map((l) => l.textContent)
     ).toEqual(["Membres", "Activité", "Réglages"]);
+    expect(within(sheet).getAllByRole("listitem")).toHaveLength(3);
+    expect(await axeViolations(sheet)).toEqual([]);
   });
 
   it("le selecteur d'espaces mene a l'accueil perso, en tete de liste (D206, D236)", async () => {

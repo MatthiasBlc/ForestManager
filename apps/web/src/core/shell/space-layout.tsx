@@ -64,19 +64,21 @@ function MoreSheet({
 }) {
   return (
     <Sheet open={open} onClose={onClose} title="Plus">
-      <div className="fm-options" role="list">
+      <ul className="fm-options">
         {items.map((item) => (
-          <Link key={item.id} to={item.to} className="fm-option" onClick={onClose}>
-            <span className="fm-option-icon">
-              <Icon name={item.icon} />
-            </span>
-            <span className="fm-option-text">
-              <b>{item.label}</b>
-            </span>
-            <Icon name="chevron-right" className="fm-option-go" />
-          </Link>
+          <li key={item.id}>
+            <Link to={item.to} className="fm-option" onClick={onClose}>
+              <span className="fm-option-icon">
+                <Icon name={item.icon} />
+              </span>
+              <span className="fm-option-text">
+                <b>{item.label}</b>
+              </span>
+              <Icon name="chevron-right" className="fm-option-go" />
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </Sheet>
   );
 }
@@ -220,7 +222,7 @@ export function SpaceLayout() {
   const current = visuals.find((v) => v.id === spaceId) ?? toVisual(space.data);
   const activeCodes = new Set(space.data.modules.map((m) => m.code));
   const moduleRoute = (element: ReactNode) => (
-    <Suspense fallback={<Skeleton />}>{element}</Suspense>
+    <Suspense fallback={<Skeleton local />}>{element}</Suspense>
   );
 
   return (
