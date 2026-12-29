@@ -1,10 +1,10 @@
 # Forest Manager
 
-Plateforme d'espaces prives (famille, amis, colocs) organisee en modules. Module principal : recettes partagees. Modules suivants : planning de repas, liste de courses.
+Plateforme d'espaces prives (famille, amis, colocs) organisee en modules : recettes partagees (module principal), planning de repas, liste de courses, accueil.
 
 ## Etat actuel
 
-**Chantier en cours : V2.2** (liste de courses, reimport de l'export, E2E Safari, idees a etudier). Preprod et prod se deploient depuis ce poste, pas a pas avec le proprietaire (D201).
+**Chantier en cours : V2.2** (contenu et etat dans son README). Preprod et prod se deploient depuis ce poste, pas a pas avec le proprietaire (D201).
 Point de reprise : `.claude/docs/V2.2/README.md`, puis la premiere case non cochee de `.claude/docs/V2.2/Roadmap.md`.
 
 La V1 est obsolete et supprimee de l'arbre (reference : tag git `v1-final`).
