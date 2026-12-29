@@ -50,7 +50,7 @@ Forest Manager rassemble des proches (famille, amis, colocs) dans des espaces pr
 ## Espacement et mise en page
 
 - Grille de 4px : `space-1` (4) a `space-12` (48). Marge laterale de page `space-4` sur mobile, `space-6` a partir de 768px.
-- Points de rupture **sur le conteneur** (`@container`), pas sur l'ecran : 768px (rail vertical, recherche dans l'en-tete, plus de barre d'onglets) et 1024px (barre du module). L'AppShell et les grilles de cartes (`fm-cq`) declarent les conteneurs.
+- Points de rupture **sur le conteneur** (`@container`), pas sur l'ecran : 768px (rail vertical, recherche dans l'en-tete) et 1024px (barre du module, plus de barre d'onglets ni de nom d'espace dans l'en-tete [D240]). L'AppShell et les grilles de cartes (`fm-cq`) declarent les conteneurs.
 - Structure : `size-rail` 72px, `size-sidebar` 240px, `size-header` 56px, `size-tabbar` 64px plus la marge de securite du bas.
 - **Cible tactile minimale `size-touch` (44px)** pour tout ce qui se touche : boutons, lignes de menu, ingredients, repas, onglets.
 
