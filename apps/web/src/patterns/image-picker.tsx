@@ -5,6 +5,7 @@ import { useId, useRef, useState } from "react";
 
 import { errorMessage } from "../i18n/index.ts";
 import { uploadImage, uploadPrepared, type ImageKind } from "../lib/upload.ts";
+import { useWriteGuard } from "../pwa/use-write-guard.ts";
 import { Button } from "../ui/button.tsx";
 import { useToast } from "../ui/use-toast.ts";
 import { AvatarCropSheet } from "./avatar-crop-sheet.tsx";
@@ -32,6 +33,7 @@ export function ImagePicker({
 }: ImagePickerProps) {
   const enabled = useUploadsEnabled();
   const toast = useToast();
+  const guard = useWriteGuard();
   const input = useRef<HTMLInputElement>(null);
   const inputId = useId();
   const [busy, setBusy] = useState<"upload" | "remove" | null>(null);
@@ -84,7 +86,8 @@ export function ImagePicker({
       <Button
         icon="camera"
         size="sm"
-        disabled={busy !== null}
+        {...guard}
+        disabled={busy !== null || guard.disabled}
         onClick={() => input.current?.click()}
       >
         {busy === "upload" ? "Envoi…" : addLabel}
@@ -108,7 +111,8 @@ export function ImagePicker({
           icon="trash"
           size="sm"
           variant="ghost"
-          disabled={busy !== null}
+          {...guard}
+          disabled={busy !== null || guard.disabled}
           onClick={() => void run("remove", onRemove)}
         >
           {`Retirer ${noun}`}

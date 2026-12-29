@@ -10,6 +10,7 @@ import { FormAlert } from "../../core/access/auth-layout.tsx";
 import { spacesQuery } from "../../core/session/queries.ts";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { SegmentedControl } from "../../ui/controls.tsx";
 import { Icon } from "../../ui/icon.tsx";
@@ -41,6 +42,7 @@ function AdaptationSheet({
   /** Sous le choix de l'espace. */
   note?: ReactNode;
 }) {
+  const guard = useWriteGuard();
   const navigate = useNavigate();
   const toast = useToast();
   const spaces = useQuery(spacesQuery);
@@ -82,7 +84,8 @@ function AdaptationSheet({
           <Button
             variant="primary"
             block
-            disabled={!chosen || adapt.isPending}
+            {...guard}
+            disabled={!chosen || adapt.isPending || guard.disabled}
             onClick={() => {
               if (chosen) adapt.mutate(chosen.id);
             }}

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { FormAlert } from "../../core/access/auth-layout.tsx";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { Sheet, SheetFooter } from "../../ui/sheet.tsx";
 import { useToast } from "../../ui/use-toast.ts";
@@ -25,6 +26,7 @@ export function DeleteSheet({
   onClose: () => void;
   onDone: () => void;
 }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [failure, setFailure] = useState<string>();
@@ -57,7 +59,12 @@ export function DeleteSheet({
       <FormAlert message={failure} />
       <SheetFooter>
         <Button onClick={onClose}>Annuler</Button>
-        <Button variant="danger" disabled={pending} onClick={() => void confirm()}>
+        <Button
+          variant="danger"
+          {...guard}
+          disabled={pending || guard.disabled}
+          onClick={() => void confirm()}
+        >
           Supprimer
         </Button>
       </SheetFooter>

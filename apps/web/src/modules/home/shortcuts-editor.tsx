@@ -16,6 +16,7 @@ import { useId, type ReactNode } from "react";
 import { shortcutKey, shortcutView } from "../../core/home/shortcuts.ts";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { IconButton } from "../../ui/button.tsx";
 import { Icon } from "../../ui/icon.tsx";
 import { useToast } from "../../ui/use-toast.ts";
@@ -84,7 +85,8 @@ export function ShortcutsEditor({
   const taken = new Set(chosen.map(shortcutKey));
   const visible = new Set(shown.map(shortcutKey));
   const full = shown.length >= MAX_HOME_SHORTCUTS;
-  const busy = save.isPending;
+  const guard = useWriteGuard();
+  const busy = save.isPending || guard.disabled === true;
 
   const rows = shown.flatMap((shortcut) => {
     const view = shortcutView(shortcut);

@@ -14,6 +14,7 @@ import { FormAlert } from "../../core/access/auth-layout.tsx";
 import { spacesQuery } from "../../core/session/queries.ts";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { SegmentedControl, Switch } from "../../ui/controls.tsx";
 import { Avatar, Skeleton } from "../../ui/display.tsx";
@@ -44,6 +45,7 @@ function DirectShare({
   recipe: Recipe;
   onClose: () => void;
 }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const sharing = useQuery(sharingQuery(spaceId, recipe.id));
@@ -148,7 +150,13 @@ function DirectShare({
       ) : null}
       <FormAlert message={save.isError ? errorMessage(save.error) : undefined} />
       <SheetFooter>
-        <Button variant="primary" block disabled={save.isPending} onClick={() => save.mutate()}>
+        <Button
+          variant="primary"
+          block
+          {...guard}
+          disabled={save.isPending || guard.disabled}
+          onClick={() => save.mutate()}
+        >
           Enregistrer
         </Button>
       </SheetFooter>
@@ -166,6 +174,7 @@ function RequestShare({
   recipe: Recipe;
   onClose: () => void;
 }) {
+  const guard = useWriteGuard();
   const toast = useToast();
   const sharing = useQuery(sharingQuery(spaceId, recipe.id));
   const spaces = useQuery(spacesQuery);
@@ -240,7 +249,8 @@ function RequestShare({
               variant="primary"
               icon="share"
               block
-              disabled={send.isPending}
+              {...guard}
+              disabled={send.isPending || guard.disabled}
               onClick={() => send.mutate(chosen)}
             >
               Envoyer la demande
@@ -302,6 +312,7 @@ export function RemoveFromSpaceSheet({
   /** Apres le retrait : la recette n'est plus visible ici. */
   onDone: () => void;
 }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const remove = useMutation({
@@ -322,7 +333,12 @@ export function RemoveFromSpaceSheet({
       <FormAlert message={remove.isError ? errorMessage(remove.error) : undefined} />
       <SheetFooter>
         <Button onClick={onClose}>Annuler</Button>
-        <Button variant="danger" disabled={remove.isPending} onClick={() => remove.mutate()}>
+        <Button
+          variant="danger"
+          {...guard}
+          disabled={remove.isPending || guard.disabled}
+          onClick={() => remove.mutate()}
+        >
           Retirer
         </Button>
       </SheetFooter>
@@ -343,6 +359,7 @@ export function ShareRequestSheet({
   request: ShareRequest | undefined;
   onClose: () => void;
 }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [trust, setTrust] = useState<boolean>();
@@ -394,14 +411,16 @@ export function ShareRequestSheet({
           <FormAlert message={decide.isError ? errorMessage(decide.error) : undefined} />
           <SheetFooter>
             <Button
-              disabled={decide.isPending}
+              {...guard}
+              disabled={decide.isPending || guard.disabled}
               onClick={() => decide.mutate({ id: req.id, approve: false })}
             >
               Refuser
             </Button>
             <Button
               variant="primary"
-              disabled={decide.isPending}
+              {...guard}
+              disabled={decide.isPending || guard.disabled}
               onClick={() => decide.mutate({ id: req.id, approve: true })}
             >
               Accepter

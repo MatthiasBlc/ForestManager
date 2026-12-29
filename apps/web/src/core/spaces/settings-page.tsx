@@ -18,6 +18,7 @@ import { api } from "../../lib/api.ts";
 import { applyApiError } from "../../lib/form-errors.ts";
 import { ImagePicker } from "../../patterns/image-picker.tsx";
 import { SpaceIcon } from "../../patterns/space-icon.tsx";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { tintNames } from "../../theme/themes.ts";
 import { useTheme } from "../../theme/use-theme.ts";
 import { Button } from "../../ui/button.tsx";
@@ -34,6 +35,7 @@ import { TransferBanner, TransferSheet } from "./transfer.tsx";
 import { ExportSheet } from "../exports/export-sheet.tsx";
 
 function SpaceForm({ space }: { space: SpaceDetail }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const theme = useTheme();
@@ -107,7 +109,8 @@ function SpaceForm({ space }: { space: SpaceDetail }) {
         <Button
           type="submit"
           variant="primary"
-          disabled={isSubmitting || Object.keys(dirtyFields).length === 0}
+          {...guard}
+          disabled={isSubmitting || Object.keys(dirtyFields).length === 0 || guard.disabled}
         >
           Enregistrer
         </Button>
@@ -155,6 +158,7 @@ function LeaveSheet({
   open: boolean;
   onClose: () => void;
 }) {
+  const guard = useWriteGuard();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -220,7 +224,12 @@ function LeaveSheet({
         <FormAlert message={leave.isError ? errorMessage(leave.error) : undefined} />
         <SheetFooter>
           <Button onClick={onClose}>Annuler</Button>
-          <Button variant="danger" disabled={leave.isPending} onClick={() => leave.mutate()}>
+          <Button
+            variant="danger"
+            {...guard}
+            disabled={leave.isPending || guard.disabled}
+            onClick={() => leave.mutate()}
+          >
             {`Quitter ${space.name}`}
           </Button>
         </SheetFooter>
@@ -240,6 +249,7 @@ function DeleteSheet({
   onClose: () => void;
   onExport: () => void;
 }) {
+  const guard = useWriteGuard();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -282,7 +292,8 @@ function DeleteSheet({
           <Button
             variant="danger"
             block
-            disabled={typed !== space.name || remove.isPending}
+            {...guard}
+            disabled={typed !== space.name || remove.isPending || guard.disabled}
             onClick={() => remove.mutate()}
           >
             {`Supprimer ${space.name}`}
@@ -294,6 +305,7 @@ function DeleteSheet({
 }
 
 export function SettingsPage({ space }: { space: SpaceDetail }) {
+  const guard = useWriteGuard();
   const [sheet, setSheet] = useState<"leave" | "delete" | "transfer" | "export" | null>(null);
   const group = space.kind === "GROUP";
   const owner = space.myRole === "OWNER";
@@ -350,7 +362,7 @@ export function SettingsPage({ space }: { space: SpaceDetail }) {
             Toutes les recettes de l'espace dans une archive, une fois par jour.
           </p>
           <div>
-            <Button icon="arrow-down" onClick={() => setSheet("export")}>
+            <Button icon="arrow-down" {...guard} onClick={() => setSheet("export")}>
               Exporter l'espace
             </Button>
           </div>
@@ -366,7 +378,12 @@ export function SettingsPage({ space }: { space: SpaceDetail }) {
           <TransferBanner space={space} />
           {owner ? (
             <div>
-              <Button icon="crown" disabled={alone} onClick={() => setSheet("transfer")}>
+              <Button
+                icon="crown"
+                {...guard}
+                disabled={alone || guard.disabled}
+                onClick={() => setSheet("transfer")}
+              >
                 Transférer la propriété
               </Button>
             </div>
@@ -377,14 +394,14 @@ export function SettingsPage({ space }: { space: SpaceDetail }) {
             </p>
           ) : (
             <div>
-              <Button icon="log-out" onClick={() => setSheet("leave")}>
+              <Button icon="log-out" {...guard} onClick={() => setSheet("leave")}>
                 {`Quitter ${space.name}`}
               </Button>
             </div>
           )}
           {canIn(space, "space.delete") ? (
             <div>
-              <Button variant="danger" icon="trash" onClick={() => setSheet("delete")}>
+              <Button variant="danger" icon="trash" {...guard} onClick={() => setSheet("delete")}>
                 {`Supprimer ${space.name}`}
               </Button>
             </div>

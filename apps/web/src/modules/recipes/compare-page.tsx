@@ -11,6 +11,7 @@ import { PageChrome } from "../../core/shell/page-chrome.tsx";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
 import { TopBar } from "../../patterns/top-bar.tsx";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { Skeleton } from "../../ui/display.tsx";
 import { useToast } from "../../ui/use-toast.ts";
@@ -23,6 +24,7 @@ const day = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 
 export function ComparePage() {
+  const guard = useWriteGuard();
   const { spaceId = "", recipeId = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -142,7 +144,8 @@ export function ComparePage() {
               <Button
                 variant="primary"
                 className="flex-1"
-                disabled={seen.isPending}
+                {...guard}
+                disabled={seen.isPending || guard.disabled}
                 onClick={() => seen.mutate()}
               >
                 Marquer comme vu

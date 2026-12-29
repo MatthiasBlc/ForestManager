@@ -1,6 +1,8 @@
 // Affichage : Badge, Avatar, EmptyState, Skeleton.
+import { useIsRestoring } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
+import { useOnline } from "../pwa/use-online.ts";
 import { cx } from "./cx.ts";
 import { Icon, type IconName } from "./icon.tsx";
 import { initials } from "./initials.ts";
@@ -79,16 +81,33 @@ export function EmptyState({
   );
 }
 
-/** Etat de chargement : les formes reprennent celles du contenu attendu. */
+/**
+ * Etat de chargement : les formes reprennent celles du contenu attendu. Hors ligne, une
+ * donnee qui n'est pas gardee sur l'appareil n'arrivera pas (sa lecture attend le reseau) :
+ * on le dit au lieu de charger sans fin [D240].
+ */
 export function Skeleton({
   kind = "lines",
   count,
   label = "Chargement…",
+  local = false,
 }: {
   kind?: "lines" | "card" | "row";
   count?: number;
   label?: string;
+  /** Attente sans reseau (code d'un module, deja sur l'appareil) : charge aussi hors ligne. */
+  local?: boolean;
 }) {
+  const online = useOnline();
+  // Copie de l'appareil en cours de relecture : la donnee peut encore arriver.
+  const restoring = useIsRestoring();
+  if (!online && !restoring && !local) {
+    return (
+      <EmptyState icon="wifi-off" title="Pas disponible hors ligne">
+        Le contenu s'affichera au retour du réseau.
+      </EmptyState>
+    );
+  }
   const n = count ?? (kind === "lines" ? 3 : 4);
   const items = Array.from({ length: n }, (_, i) => {
     if (kind === "card") {

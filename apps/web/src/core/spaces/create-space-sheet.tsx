@@ -12,6 +12,7 @@ import { applyApiError } from "../../lib/form-errors.ts";
 import { zodResolver } from "../../lib/form.ts";
 import { ImagePicker } from "../../patterns/image-picker.tsx";
 import { SpaceIcon } from "../../patterns/space-icon.tsx";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { tintNames } from "../../theme/themes.ts";
 import { useTheme } from "../../theme/use-theme.ts";
 import { Button } from "../../ui/button.tsx";
@@ -23,6 +24,7 @@ import { FormAlert } from "../access/auth-layout.tsx";
 import { inviteCodeFrom } from "./invite-code.ts";
 
 export function CreateSpaceSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const guard = useWriteGuard();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -124,7 +126,13 @@ export function CreateSpaceSheet({ open, onClose }: { open: boolean; onClose: ()
           inviter des membres juste après.
         </p>
         <SheetFooter>
-          <Button type="submit" variant="primary" block disabled={isSubmitting}>
+          <Button
+            type="submit"
+            variant="primary"
+            block
+            {...guard}
+            disabled={isSubmitting || guard.disabled}
+          >
             Créer l'espace
           </Button>
         </SheetFooter>

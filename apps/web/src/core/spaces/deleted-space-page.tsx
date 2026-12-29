@@ -5,12 +5,14 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
 import { SpaceIcon } from "../../patterns/space-icon.tsx";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { useToast } from "../../ui/use-toast.ts";
 import { FormAlert } from "../access/auth-layout.tsx";
 import { toVisual } from "../shell/space-visual.ts";
 
 export function DeletedSpacePage({ space }: { space: SpaceSummary }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const visual = toVisual(space);
@@ -34,7 +36,12 @@ export function DeletedSpacePage({ space }: { space: SpaceSummary }) {
         bon.
       </p>
       <FormAlert message={restore.isError ? errorMessage(restore.error) : undefined} />
-      <Button variant="primary" disabled={restore.isPending} onClick={() => restore.mutate()}>
+      <Button
+        variant="primary"
+        {...guard}
+        disabled={restore.isPending || guard.disabled}
+        onClick={() => restore.mutate()}
+      >
         {`Restaurer ${space.name}`}
       </Button>
       <small className="text-ink-muted">Seul toi, propriétaire, vois cet écran.</small>

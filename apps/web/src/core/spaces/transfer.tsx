@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { OptionList } from "../../ui/option-list.tsx";
 import { Sheet, SheetFooter } from "../../ui/sheet.tsx";
@@ -23,6 +24,7 @@ export function TransferSheet({
   open: boolean;
   onClose: () => void;
 }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const me = useQuery(meQuery);
@@ -63,7 +65,8 @@ export function TransferSheet({
           <Button
             variant="primary"
             block
-            disabled={!chosen || propose.isPending}
+            {...guard}
+            disabled={!chosen || propose.isPending || guard.disabled}
             onClick={() => chosen && propose.mutate(chosen.user.id)}
           >
             {chosen ? `Proposer à ${chosen.user.username}` : "Proposer"}
@@ -75,6 +78,7 @@ export function TransferSheet({
 }
 
 export function TransferBanner({ space }: { space: SpaceDetail }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const me = useQuery(meQuery);
@@ -106,10 +110,19 @@ export function TransferBanner({ space }: { space: SpaceDetail }) {
             {t.fromUser.username} te propose de devenir propriétaire de {space.name}.
           </p>
           <div className="fm-row">
-            <Button variant="primary" disabled={act.isPending} onClick={() => act.mutate("accept")}>
+            <Button
+              variant="primary"
+              {...guard}
+              disabled={act.isPending || guard.disabled}
+              onClick={() => act.mutate("accept")}
+            >
               Accepter
             </Button>
-            <Button disabled={act.isPending} onClick={() => act.mutate("decline")}>
+            <Button
+              {...guard}
+              disabled={act.isPending || guard.disabled}
+              onClick={() => act.mutate("decline")}
+            >
               Refuser
             </Button>
           </div>
@@ -121,7 +134,11 @@ export function TransferBanner({ space }: { space: SpaceDetail }) {
             propriétaire.
           </p>
           <div>
-            <Button disabled={act.isPending} onClick={() => act.mutate("cancel")}>
+            <Button
+              {...guard}
+              disabled={act.isPending || guard.disabled}
+              onClick={() => act.mutate("cancel")}
+            >
               Annuler la proposition
             </Button>
           </div>

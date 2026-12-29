@@ -22,6 +22,7 @@ import { spacesQuery } from "../../core/session/queries.ts";
 import { errorMessage } from "../../i18n/index.ts";
 import { api, ApiRequestError } from "../../lib/api.ts";
 import { useDebounced } from "../../lib/use-debounced.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button, IconButton } from "../../ui/button.tsx";
 import { Badge, EmptyState, Skeleton } from "../../ui/display.tsx";
 import { Sheet, SheetFooter } from "../../ui/sheet.tsx";
@@ -166,7 +167,8 @@ export function AddMineSheet({
     },
     onError: onRefused,
   });
-  const busy = add.isPending || preview.isPending;
+  const guard = useWriteGuard();
+  const busy = add.isPending || preview.isPending || guard.disabled === true;
   const n = selected.length;
   const count = `${String(n)} ${plural(n, "recette", "recettes")}`;
 

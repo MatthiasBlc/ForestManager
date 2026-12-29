@@ -119,14 +119,16 @@ export function HomePage() {
                 </div>
                 <div className="fm-row">
                   <Button
-                    disabled={respond.isPending}
+                    {...guard}
+                    disabled={respond.isPending || guard.disabled}
                     onClick={() => respond.mutate({ id: invitation.id, accept: false })}
                   >
                     Refuser
                   </Button>
                   <Button
                     variant="primary"
-                    disabled={respond.isPending}
+                    {...guard}
+                    disabled={respond.isPending || guard.disabled}
                     onClick={() => respond.mutate({ id: invitation.id, accept: true })}
                   >
                     {`Rejoindre ${invitation.space.name}`}
@@ -146,7 +148,8 @@ export function HomePage() {
                 </p>
                 <div className="fm-row">
                   <Button
-                    disabled={answerTransfer.isPending}
+                    {...guard}
+                    disabled={answerTransfer.isPending || guard.disabled}
                     onClick={() =>
                       answerTransfer.mutate({
                         spaceId: transfer.spaceId,
@@ -159,7 +162,8 @@ export function HomePage() {
                   </Button>
                   <Button
                     variant="primary"
-                    disabled={answerTransfer.isPending}
+                    {...guard}
+                    disabled={answerTransfer.isPending || guard.disabled}
                     onClick={() =>
                       answerTransfer.mutate({
                         spaceId: transfer.spaceId,

@@ -8,6 +8,7 @@ import { useState, type ReactNode } from "react";
 
 import type { HomeScope } from "../../app/registry.ts";
 import { errorMessage } from "../../i18n/index.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button, IconButton } from "../../ui/button.tsx";
 import { Switch } from "../../ui/controls.tsx";
 import { Sheet, SheetFooter } from "../../ui/sheet.tsx";
@@ -48,6 +49,7 @@ export function CustomizeSheet({
   /** Widgets reglables dans une vue de la feuille, par cle. */
   editors?: Readonly<Record<string, RowEditor>>;
 }) {
+  const guard = useWriteGuard();
   const [view, setView] = useState<string | null>(null);
   const editor = view ? editors[view] : undefined;
   const close = () => {
@@ -107,7 +109,7 @@ export function CustomizeSheet({
                 <Switch
                   label={title}
                   checked={at >= 0}
-                  disabled={save.isPending}
+                  disabled={save.isPending || guard.disabled}
                   onChange={(on) => toggle(key, on)}
                 />
                 {rowEditor ? <small className="fm-switch-hint">{rowEditor.hint}</small> : null}
@@ -124,13 +126,15 @@ export function CustomizeSheet({
               <IconButton
                 icon="arrow-up"
                 label={`Monter ${title}`}
-                disabled={at <= 0 || save.isPending}
+                {...guard}
+                disabled={at <= 0 || save.isPending || guard.disabled}
                 onClick={() => move(key, -1)}
               />
               <IconButton
                 icon="arrow-down"
                 label={`Descendre ${title}`}
-                disabled={at < 0 || at >= shown.length - 1 || save.isPending}
+                {...guard}
+                disabled={at < 0 || at >= shown.length - 1 || save.isPending || guard.disabled}
                 onClick={() => move(key, 1)}
               />
             </li>
@@ -141,7 +145,12 @@ export function CustomizeSheet({
         {/* En colonne : "Proposer a tout l'espace" au-dessus de "Retablir par defaut". */}
         <div className="fm-stack w-full gap-2">
           {actions}
-          <Button block disabled={!home.custom || save.isPending} onClick={() => save.mutate(null)}>
+          <Button
+            block
+            {...guard}
+            disabled={!home.custom || save.isPending || guard.disabled}
+            onClick={() => save.mutate(null)}
+          >
             Rétablir par défaut
           </Button>
         </div>

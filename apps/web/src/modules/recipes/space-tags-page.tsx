@@ -15,6 +15,7 @@ import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
 import { plural } from "../../lib/plural.ts";
 import { TopBar } from "../../patterns/top-bar.tsx";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { ActionMenu } from "../../ui/action-menu.tsx";
 import { Button, IconButton } from "../../ui/button.tsx";
 import { Skeleton } from "../../ui/display.tsx";
@@ -79,6 +80,7 @@ function NameForm({
   onClose: () => void;
   onSubmit: (name: string) => Promise<unknown>;
 }) {
+  const guard = useWriteGuard();
   const [name, setName] = useState(initial);
   const save = useMutation({ mutationFn: () => onSubmit(name.trim()), onSuccess: onClose });
   return (
@@ -101,7 +103,12 @@ function NameForm({
       />
       <SheetFooter>
         <Button onClick={onClose}>Annuler</Button>
-        <Button type="submit" variant="primary" disabled={!name.trim() || save.isPending}>
+        <Button
+          type="submit"
+          variant="primary"
+          {...guard}
+          disabled={!name.trim() || save.isPending || guard.disabled}
+        >
           {submitLabel}
         </Button>
       </SheetFooter>
@@ -175,6 +182,7 @@ function SelectForm({
   onClose: () => void;
   onSubmit: (value: string) => Promise<unknown>;
 }) {
+  const guard = useWriteGuard();
   const selectId = useId();
   const [value, setValue] = useState(initial);
   const save = useMutation({ mutationFn: () => onSubmit(value), onSuccess: onClose });
@@ -207,7 +215,8 @@ function SelectForm({
         <Button onClick={onClose}>Annuler</Button>
         <Button
           variant={danger ? "danger" : "primary"}
-          disabled={save.isPending || (danger === true && !value)}
+          {...guard}
+          disabled={save.isPending || (danger === true && !value) || guard.disabled}
           onClick={() => {
             save.mutate();
           }}
@@ -232,6 +241,7 @@ function ConfirmSheet({
   onClose: () => void;
   onConfirm: () => Promise<unknown>;
 }) {
+  const guard = useWriteGuard();
   const remove = useMutation({ mutationFn: onConfirm, onSuccess: onClose });
   return (
     <Sheet open={open} onClose={onClose} title={title}>
@@ -242,7 +252,8 @@ function ConfirmSheet({
           <Button onClick={onClose}>Annuler</Button>
           <Button
             variant="danger"
-            disabled={remove.isPending}
+            {...guard}
+            disabled={remove.isPending || guard.disabled}
             onClick={() => {
               remove.mutate();
             }}
@@ -256,6 +267,7 @@ function ConfirmSheet({
 }
 
 export function SpaceTagsPage() {
+  const guard = useWriteGuard();
   const { spaceId = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -340,6 +352,7 @@ export function SpaceTagsPage() {
             </h2>
             {family ? (
               <ActionMenu
+                disabled={guard.disabled}
                 label={`Actions de la famille ${family.name}`}
                 trigger={<IconButton icon="more" label={`Actions de la famille ${family.name}`} />}
                 items={[
@@ -377,6 +390,7 @@ export function SpaceTagsPage() {
                     </small>
                   </span>
                   <ActionMenu
+                    disabled={guard.disabled}
                     label={`Actions du tag ${tag.name}`}
                     trigger={<IconButton icon="more" label={`Actions du tag ${tag.name}`} />}
                     items={[
@@ -445,6 +459,7 @@ export function SpaceTagsPage() {
           <h1 className="m-0 flex-1 font-display text-2xl font-bold">Tags de {spaceName}</h1>
           <Button
             icon="plus"
+            {...guard}
             onClick={() => {
               setDialog({ kind: "new-family" });
             }}

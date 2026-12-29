@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { RadioGroup, SegmentedControl, Stepper } from "../../ui/controls.tsx";
 import { Field } from "../../ui/field.tsx";
@@ -25,6 +26,7 @@ const dateFr = (iso: string) =>
   new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long" });
 
 function LinkMode({ space }: { space: SpaceDetail }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [days, setDays] = useState<"1" | "7" | "30">("7");
@@ -79,7 +81,13 @@ function LinkMode({ space }: { space: SpaceDetail }) {
           </p>
         </div>
       ) : (
-        <Button variant="primary" block disabled={create.isPending} onClick={() => create.mutate()}>
+        <Button
+          variant="primary"
+          block
+          {...guard}
+          disabled={create.isPending || guard.disabled}
+          onClick={() => create.mutate()}
+        >
           Créer le lien
         </Button>
       )}
@@ -102,7 +110,8 @@ function LinkMode({ space }: { space: SpaceDetail }) {
               <Button
                 size="sm"
                 variant="ghost"
-                disabled={revoke.isPending}
+                {...guard}
+                disabled={revoke.isPending || guard.disabled}
                 onClick={() => revoke.mutate(link.id)}
               >
                 Révoquer
@@ -116,6 +125,7 @@ function LinkMode({ space }: { space: SpaceDetail }) {
 }
 
 function UsernameMode({ space }: { space: SpaceDetail }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const [username, setUsername] = useState("");
   const invite = useMutation({
@@ -146,7 +156,13 @@ function UsernameMode({ space }: { space: SpaceDetail }) {
           Si ce compte existe, il recevra l'invitation.
         </p>
       ) : null}
-      <Button type="submit" variant="primary" block disabled={!username.trim() || invite.isPending}>
+      <Button
+        type="submit"
+        variant="primary"
+        block
+        {...guard}
+        disabled={!username.trim() || invite.isPending || guard.disabled}
+      >
         Inviter
       </Button>
     </form>

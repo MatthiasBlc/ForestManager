@@ -12,6 +12,7 @@ import { PageChrome } from "../../core/shell/page-chrome.tsx";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
 import { TopBar } from "../../patterns/top-bar.tsx";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { Avatar, Skeleton } from "../../ui/display.tsx";
 import { Field } from "../../ui/field.tsx";
@@ -56,6 +57,7 @@ function RejectSheet({
   onClose: () => void;
   onDone: (message: string) => void;
 }) {
+  const guard = useWriteGuard();
   const [message, setMessage] = useState("");
   const proposer = suggestion.proposer.username;
   return (
@@ -84,6 +86,7 @@ function RejectSheet({
           <Button onClick={onClose}>Annuler</Button>
           <Button
             variant="danger"
+            {...guard}
             onClick={() => {
               onDone(message.trim());
             }}
@@ -97,6 +100,7 @@ function RejectSheet({
 }
 
 export function SuggestionPage() {
+  const guard = useWriteGuard();
   const { spaceId = "", recipeId = "", suggestionId = "" } = useParams();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -192,7 +196,7 @@ export function SuggestionPage() {
               liée à l'original.
             </p>
             <div>
-              <Button variant="primary" onClick={() => setSheet("convert")}>
+              <Button variant="primary" {...guard} onClick={() => setSheet("convert")}>
                 En faire mon adaptation
               </Button>
             </div>
@@ -252,13 +256,19 @@ export function SuggestionPage() {
         ) : null}
         {s.can.decide ? (
           <div className="flex gap-2">
-            <Button className="flex-1" disabled={act.isPending} onClick={() => setSheet("reject")}>
+            <Button
+              className="flex-1"
+              {...guard}
+              disabled={act.isPending || guard.disabled}
+              onClick={() => setSheet("reject")}
+            >
               Refuser
             </Button>
             <Button
               variant="primary"
               className="flex-1"
-              disabled={act.isPending}
+              {...guard}
+              disabled={act.isPending || guard.disabled}
               onClick={() => act.mutate({ kind: "accept" })}
             >
               Accepter la suggestion
@@ -271,7 +281,11 @@ export function SuggestionPage() {
             </p>
             {s.can.withdraw ? (
               <div>
-                <Button disabled={act.isPending} onClick={() => act.mutate({ kind: "withdraw" })}>
+                <Button
+                  {...guard}
+                  disabled={act.isPending || guard.disabled}
+                  onClick={() => act.mutate({ kind: "withdraw" })}
+                >
                   Retirer ma suggestion
                 </Button>
               </div>

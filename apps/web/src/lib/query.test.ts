@@ -2,7 +2,7 @@
 // l'application lancee hors ligne se croit en ligne, relance les donnees relues
 // de l'appareil et finit en erreur.
 import { onlineManager } from "@tanstack/react-query";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createQueryClient } from "./query.ts";
 
@@ -26,6 +26,23 @@ describe("createQueryClient", () => {
     onlineManager.setOnline(false);
     createQueryClient();
     expect(onlineManager.isOnline()).toBe(true);
+  });
+});
+
+// Pas de file d'attente (D35) : sans cela, une action lancee hors ligne attend sans
+// message puis s'execute seule au retour du reseau.
+describe("ecritures hors ligne", () => {
+  it("partent tout de suite (le client API refuse), sans attendre le reseau", async () => {
+    setNavigatorOnline(false);
+    const client = createQueryClient();
+    const mutationFn = vi.fn(() => Promise.reject(new Error("OFFLINE")));
+    const mutation = client.getMutationCache().build(client, { mutationFn });
+    const result = mutation.execute(undefined).catch((error: unknown) => error);
+    await vi.waitFor(() => {
+      expect(mutationFn).toHaveBeenCalledOnce();
+    });
+    expect(await result).toEqual(new Error("OFFLINE"));
+    expect(mutation.state).toMatchObject({ status: "error", isPaused: false });
   });
 });
 

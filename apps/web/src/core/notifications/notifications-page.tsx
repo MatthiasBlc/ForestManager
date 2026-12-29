@@ -8,6 +8,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { Link, useNavigate } from "react-router";
 
 import { api } from "../../lib/api.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button, IconButton } from "../../ui/button.tsx";
 import { Avatar, EmptyState, Skeleton } from "../../ui/display.tsx";
 import { PullToRefresh } from "../../ui/pull-to-refresh.tsx";
@@ -40,6 +41,7 @@ function Item({
   onOpen: (notification: Notification, to: string | null) => void;
   onRead: (notification: Notification) => void;
 }) {
+  const guard = useWriteGuard();
   const view = renderNotification(notification, { personalSpaceId });
   const name = view.actor && notification.actor ? notification.actor.username : "Forest Manager";
   const content = (
@@ -101,6 +103,7 @@ function Item({
           icon="check"
           label={`Marquer comme lue : ${view.actor ? `${name} ` : ""}${view.text}`}
           className="mr-2 shrink-0"
+          {...guard}
           onClick={() => {
             onRead(notification);
           }}
@@ -111,6 +114,7 @@ function Item({
 }
 
 export function NotificationsPage() {
+  const guard = useWriteGuard();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const me = useQuery(meQuery);
@@ -128,7 +132,7 @@ export function NotificationsPage() {
   });
 
   const open = (notification: Notification, to: string | null) => {
-    if (!notification.readAt) readOne.mutate(notification.id);
+    if (!notification.readAt && !guard.disabled) readOne.mutate(notification.id);
     if (to) void navigate(to);
   };
 
@@ -143,7 +147,8 @@ export function NotificationsPage() {
             <Button
               variant="ghost"
               size="sm"
-              disabled={(unread.data ?? 0) === 0 || readAll.isPending}
+              {...guard}
+              disabled={(unread.data ?? 0) === 0 || readAll.isPending || guard.disabled}
               onClick={() => {
                 readAll.mutate();
               }}

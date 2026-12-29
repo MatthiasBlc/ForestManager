@@ -15,6 +15,10 @@ export function createQueryClient(): QueryClient {
         // Pas de nouvel essai sur une erreur metier (4xx) : seulement sur le reseau.
         retry: (count, error) => count < 2 && isNetworkError(error),
       },
+      // Pas de file d'attente (D35) : par defaut, une ecriture lancee hors ligne attend
+      // sans message et part seule au retour du reseau. Ici elle part tout de suite, et
+      // le client API la refuse avec la raison.
+      mutations: { networkMode: "always" },
     },
   });
   // L'admin n'a pas de temps reel [D190] : ses donnees sont relues a chaque

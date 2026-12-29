@@ -7,6 +7,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
 import { SpaceIcon } from "../../patterns/space-icon.tsx";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { Skeleton } from "../../ui/display.tsx";
 import { useToast } from "../../ui/use-toast.ts";
@@ -15,6 +16,7 @@ import { meQuery } from "../session/queries.ts";
 import { refreshAfterJoin } from "./queries.ts";
 
 export function JoinPage() {
+  const guard = useWriteGuard();
   const { code = "" } = useParams();
   const navigate = useNavigate();
   const toast = useToast();
@@ -70,7 +72,13 @@ export function JoinPage() {
       {me.data ? (
         <>
           <FormAlert message={join.isError ? errorMessage(join.error) : undefined} />
-          <Button variant="primary" block disabled={join.isPending} onClick={() => join.mutate()}>
+          <Button
+            variant="primary"
+            block
+            {...guard}
+            disabled={join.isPending || guard.disabled}
+            onClick={() => join.mutate()}
+          >
             Rejoindre l'espace
           </Button>
           <Link to="/" className="fm-btn fm-btn-secondary fm-btn-block">

@@ -15,6 +15,7 @@ import { useState } from "react";
 
 import { errorMessage } from "../../i18n/index.ts";
 import { api, ApiRequestError } from "../../lib/api.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { RadioGroup, Switch } from "../../ui/controls.tsx";
 import { Icon } from "../../ui/icon.tsx";
@@ -66,6 +67,7 @@ export interface ExportSheetProps {
 }
 
 export function ExportSheet({ open, onClose, space, scope = "MY_RECIPES" }: ExportSheetProps) {
+  const guard = useWriteGuard();
   const spaceScope = space && space.kind === "GROUP" && canIn(space, "space.export") ? space : null;
   const [chosen, setChosen] = useState<ExportScope>(spaceScope ? scope : "MY_RECIPES");
   const [format, setFormat] = useState<ExportFormat>("JSON");
@@ -196,7 +198,8 @@ export function ExportSheet({ open, onClose, space, scope = "MY_RECIPES" }: Expo
           <Button
             variant="primary"
             block
-            disabled={create.isPending || current !== null}
+            {...guard}
+            disabled={create.isPending || current !== null || guard.disabled}
             onClick={() => {
               create.mutate();
             }}

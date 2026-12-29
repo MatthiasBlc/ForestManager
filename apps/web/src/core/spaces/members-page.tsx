@@ -7,6 +7,7 @@ import type { MemberExtension } from "../../app/registry.ts";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
 import { useUrlFlag } from "../../lib/use-url-flag.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { WEB_MODULES } from "../../modules/index.ts";
 import { ActionMenu, type ActionItem } from "../../ui/action-menu.tsx";
 import { Button, IconButton } from "../../ui/button.tsx";
@@ -55,6 +56,7 @@ const sinceFr = (iso: string) =>
   `Membre depuis le ${new Date(iso).toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric" })}`;
 
 export function MembersPage({ space }: { space: SpaceDetail }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const me = useQuery(meQuery);
@@ -115,7 +117,7 @@ export function MembersPage({ space }: { space: SpaceDetail }) {
           </p>
         </div>
         {manage ? (
-          <Button variant="primary" icon="user-plus" onClick={() => setInviteOpen(true)}>
+          <Button variant="primary" icon="user-plus" {...guard} onClick={() => setInviteOpen(true)}>
             Inviter
           </Button>
         ) : null}
@@ -155,6 +157,7 @@ export function MembersPage({ space }: { space: SpaceDetail }) {
                     <IconButton icon="more" label={`Actions pour ${member.user.username}`} />
                   }
                   items={actions}
+                  disabled={guard.disabled}
                   onSelect={(id) => onAction(member, id)}
                 />
               ) : null}
@@ -180,6 +183,7 @@ export function MembersPage({ space }: { space: SpaceDetail }) {
                   size="sm"
                   variant="ghost"
                   aria-label={`Annuler l'invitation de ${invitation.invitee.username}`}
+                  {...guard}
                   onClick={() => cancelInvitation.mutate(invitation.id)}
                 >
                   Annuler
@@ -210,7 +214,8 @@ export function MembersPage({ space }: { space: SpaceDetail }) {
             <Button
               variant="danger"
               block
-              disabled={exclude.isPending}
+              {...guard}
+              disabled={exclude.isPending || guard.disabled}
               onClick={() => excluding && exclude.mutate(excluding.user.id)}
             >
               {`Exclure ${excluding?.user.username ?? ""}`}

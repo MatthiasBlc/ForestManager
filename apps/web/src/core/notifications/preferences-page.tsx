@@ -9,6 +9,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { api } from "../../lib/api.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { RadioGroup, Switch } from "../../ui/controls.tsx";
 import { Avatar, Skeleton } from "../../ui/display.tsx";
@@ -36,6 +37,7 @@ function SpaceSheet({
   space: SpacePreference;
   onClose: () => void;
 }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const [custom, setCustom] = useState(space.custom);
   const [choices, setChoices] = useState<Record<string, boolean>>(() =>
@@ -89,7 +91,8 @@ function SpaceSheet({
       <SheetFooter>
         <Button
           variant="primary"
-          disabled={save.isPending}
+          {...guard}
+          disabled={save.isPending || guard.disabled}
           onClick={() => {
             save.mutate();
           }}
@@ -102,6 +105,7 @@ function SpaceSheet({
 }
 
 function CategorySwitch({ category }: { category: CategoryPreference }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const label = categoryLabel(category.key);
   const change = useMutation({
@@ -120,7 +124,7 @@ function CategorySwitch({ category }: { category: CategoryPreference }) {
       <Switch
         label={label.label}
         checked={category.enabled}
-        disabled={change.isPending}
+        disabled={change.isPending || guard.disabled}
         onChange={(on) => {
           change.mutate(on);
         }}

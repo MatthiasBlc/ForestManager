@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button, IconButton } from "../../ui/button.tsx";
 import { Switch } from "../../ui/controls.tsx";
 import { Badge, Skeleton, type Tone } from "../../ui/display.tsx";
@@ -49,6 +50,7 @@ function RequestSheet({
   module: CatalogModule | null;
   onClose: () => void;
 }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const [message, setMessage] = useState("");
@@ -85,7 +87,8 @@ function RequestSheet({
           <Button
             variant="primary"
             block
-            disabled={send.isPending}
+            {...guard}
+            disabled={send.isPending || guard.disabled}
             onClick={() => module && send.mutate(module.code)}
           >
             Envoyer la demande
@@ -97,6 +100,7 @@ function RequestSheet({
 }
 
 export function ModulesPage({ space }: { space: SpaceDetail }) {
+  const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
   const manage = canIn(space, "space.modules.manage");
@@ -195,7 +199,7 @@ export function ModulesPage({ space }: { space: SpaceDetail }) {
                     <Switch
                       label="Actif pour les membres"
                       checked={module.enabled}
-                      disabled={toggle.isPending}
+                      disabled={toggle.isPending || guard.disabled}
                       onChange={(enabled) => toggle.mutate({ code: module.code, enabled })}
                     />
                   ) : null}
@@ -204,19 +208,23 @@ export function ModulesPage({ space }: { space: SpaceDetail }) {
                       <IconButton
                         icon="arrow-up"
                         label={`Monter ${info.name}`}
-                        disabled={index === 0 || reorder.isPending}
+                        {...guard}
+                        disabled={index === 0 || reorder.isPending || guard.disabled}
                         onClick={() => move(module.code, -1)}
                       />
                       <IconButton
                         icon="arrow-down"
                         label={`Descendre ${info.name}`}
-                        disabled={index === granted.length - 1 || reorder.isPending}
+                        {...guard}
+                        disabled={
+                          index === granted.length - 1 || reorder.isPending || guard.disabled
+                        }
                         onClick={() => move(module.code, 1)}
                       />
                     </span>
                   ) : null}
                   {requestable ? (
-                    <Button onClick={() => setRequesting(module)}>
+                    <Button {...guard} onClick={() => setRequesting(module)}>
                       {module.lastRequest?.status === "REJECTED"
                         ? "Redemander"
                         : "Demander l'accès"}
@@ -225,7 +233,8 @@ export function ModulesPage({ space }: { space: SpaceDetail }) {
                   {module.lastRequest?.status === "PENDING" && !module.granted ? (
                     <Button
                       variant="ghost"
-                      disabled={cancel.isPending}
+                      {...guard}
+                      disabled={cancel.isPending || guard.disabled}
                       onClick={() => cancel.mutate(module.code)}
                     >
                       Annuler la demande

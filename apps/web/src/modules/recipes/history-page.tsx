@@ -10,6 +10,7 @@ import { PageChrome } from "../../core/shell/page-chrome.tsx";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
 import { TopBar } from "../../patterns/top-bar.tsx";
+import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button } from "../../ui/button.tsx";
 import { Badge, Skeleton } from "../../ui/display.tsx";
 import { useToast } from "../../ui/use-toast.ts";
@@ -57,6 +58,7 @@ function HistoryView({
   recipe: Recipe;
   revisions: readonly RecipeRevision[];
 }) {
+  const guard = useWriteGuard();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -121,7 +123,8 @@ function HistoryView({
                   <Button
                     size="sm"
                     aria-label={`Restaurer la révision ${String(revision.number)}`}
-                    disabled={restore.isPending}
+                    {...guard}
+                    disabled={restore.isPending || guard.disabled}
                     onClick={() => {
                       restore.mutate(revision.number);
                     }}
