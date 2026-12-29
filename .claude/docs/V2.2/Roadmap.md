@@ -122,7 +122,13 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [x] Fermeture du lot : `Developement` fusionne dans le lot, `npm test`, `npm run e2e`, lint et typecheck au vert ; PR `lot/v2.4.0` -> `Developement` (2026-12-08)
 - [x] Preprod : PR `Developement` -> `master`, verification pas a pas avec le proprietaire (migrations `space_home` et `meal_idea_link`) (2026-12-08, PR #50)
 - [x] Prod `v2.4.0` : fusion, tag, changelog publie (2026-12-08)
-- [ ] Suppression de la branche `lot/v2.4.0`, apres avoir repris ses derniers commits de docs dans le lot suivant
+- [x] Suppression de la branche `lot/v2.4.0`, apres avoir repris ses derniers commits de docs dans le lot suivant (constatee le 2026-12-29)
+
+## Release `v2.5.0` - Films et series (a l'etude)
+
+- [x] Etude `10-Etude-Films-Series.md` : besoin, sources, regles, acces, UX (2026-12-29)
+- [ ] Trancher les points ouverts de l'etude (S9) au selecteur, puis les porter au journal et au CDC
+- [ ] Etapes du lot : a detailler ici une fois le decoupage choisi (proposition : S7 de l'etude)
 
 ## Releases suivantes (version a fixer a l'ouverture du lot)
 
@@ -140,6 +146,5 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 Chacune passe par une etude et une decision avant d'entrer dans un lot.
 
 - [ ] Module "On joue a quoi ?" : liste de jeux d'un espace, a partir d'une API publique (nouveau module par le registre [D40], acces sur demande [D33])
-- [ ] Module "On regarde quoi et ou ?" : films et series, API publique, interface inspiree de Netflix (memes bases)
 - [ ] Visite guidee pour les nouveaux utilisateurs (rail, modules, ajout de recette), si l'ecran de bienvenue [D61] ne suffit pas
 - [ ] Bot Discord pour les notifications [D202]
