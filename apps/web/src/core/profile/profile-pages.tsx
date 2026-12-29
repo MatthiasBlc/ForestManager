@@ -162,7 +162,7 @@ export function ProfilePage() {
   const { preferences } = me.data;
   const showDiscord = Boolean(config.data?.features.discord) || me.data.discord !== null;
   return (
-    <ProfileLayout title="Profil">
+    <ProfileLayout title="Profil" ownHeading>
       <div className="flex items-center gap-4">
         <Avatar name={me.data.username} src={me.data.avatarUrl} size={64} />
         <div className="fm-stack gap-1">

@@ -1008,6 +1008,25 @@ textarea.fm-input {
 }
 
 /* ---------- AppShell ---------- */
+/* "Aller au contenu" [D240] : hors de l'ecran jusqu'au focus clavier. */
+.fm-skip {
+  position: absolute;
+  z-index: 50;
+  top: var(--space-2);
+  left: var(--space-2);
+  display: flex;
+  align-items: center;
+  min-height: var(--size-touch);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--accent);
+  color: var(--on-accent);
+  font: 600 15px/22px var(--font-sans);
+  text-decoration: none;
+}
+.fm-skip:not(:focus) {
+  transform: translateY(-200%);
+}
 .fm-shell {
   container-type: inline-size;
   height: 100%;
@@ -1534,6 +1553,13 @@ textarea.fm-input {
   border: 0;
   border-top: 1px solid var(--line);
   margin: var(--space-1) var(--space-3);
+}
+.fm-options-title {
+  margin: var(--space-2) 0 0;
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  border-top: 1px solid var(--line);
+  font: 600 13px/18px var(--font-sans);
+  color: var(--ink-muted);
 }
 .fm-option-add .fm-option-text b {
   color: var(--ink-muted);

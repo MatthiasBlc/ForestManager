@@ -184,7 +184,21 @@ describe("modules de l'espace (E-MODULES)", () => {
     renderWithProviders(<App />, { route: `/s/${s.space.id}/modules` });
     const note = await screen.findByRole("note", { name: "Ordre des modules" });
     expect(note).toHaveTextContent(/premier s'ouvre en entrant dans l'espace/);
-    expect(note).toHaveTextContent(/4 premiers/);
+    expect(note).toHaveTextContent(/5 modules tiennent en bas/);
+  });
+
+  it("dit ou l'on est et ramene aux reglages (D240)", async () => {
+    const s = catalogServer();
+    const { user } = renderWithProviders(<App />, { route: `/s/${s.space.id}/modules` });
+    await screen.findByRole("listitem", { name: "Liste de courses" });
+    const nav = screen.getByRole("complementary", { name: "Modules de l'espace" });
+    expect(within(nav).getByRole("link", { name: "Réglages" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    expect(within(screen.getByRole("banner")).getByText("Modules")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Retour" }));
+    expect(await screen.findByRole("heading", { name: /^Réglages de/ })).toBeInTheDocument();
   });
 
   it("un membre consulte sans agir (D54)", async () => {

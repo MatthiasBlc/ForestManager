@@ -116,6 +116,7 @@ export function SpaceHomePage() {
 
   return (
     <div className="fm-stack mx-auto w-full max-w-5xl p-4">
+      <h1 className="sr-only">Accueil de {space.data?.name ?? "l'espace"}</h1>
       {home.isPending ? <Skeleton kind="row" count={3} /> : null}
       {data ? (
         <>

@@ -3,9 +3,11 @@
 import { catalogModuleSchema, listSchema, type CatalogModule, type SpaceDetail } from "@fm/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useNavigate } from "react-router";
 
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
+import { TopBar } from "../../patterns/top-bar.tsx";
 import { useWriteGuard } from "../../pwa/use-write-guard.ts";
 import { Button, IconButton } from "../../ui/button.tsx";
 import { Switch } from "../../ui/controls.tsx";
@@ -15,6 +17,7 @@ import { Field } from "../../ui/field.tsx";
 import { Sheet, SheetFooter } from "../../ui/sheet.tsx";
 import { useToast } from "../../ui/use-toast.ts";
 import { FormAlert } from "../access/auth-layout.tsx";
+import { PageChrome } from "../shell/page-chrome.tsx";
 import { canIn } from "../spaces/queries.ts";
 import { moduleInfo } from "./module-info.ts";
 
@@ -100,6 +103,7 @@ function RequestSheet({
 }
 
 export function ModulesPage({ space }: { space: SpaceDetail }) {
+  const navigate = useNavigate();
   const guard = useWriteGuard();
   const queryClient = useQueryClient();
   const toast = useToast();
@@ -147,7 +151,12 @@ export function ModulesPage({ space }: { space: SpaceDetail }) {
 
   return (
     <div className="fm-stack mx-auto w-full max-w-3xl p-4">
-      <h1 className="font-display text-2xl font-bold">Modules de {space.name}</h1>
+      <PageChrome
+        top={<TopBar title="Modules" onBack={() => void navigate(`/s/${space.id}/settings`)} />}
+      />
+      <h1 className="sr-only font-display text-2xl font-bold md:not-sr-only">
+        Modules de {space.name}
+      </h1>
       <p className="text-ink-muted">
         {manage
           ? `Les modules ajoutent des outils à ${space.name}. Désactiver un module le cache pour tous ; ses données sont gardées.`
@@ -162,8 +171,8 @@ export function ModulesPage({ space }: { space: SpaceDetail }) {
           <Icon name="arrow-up" />
           <span>
             Les flèches rangent les modules dans le menu de l'espace : le premier s'ouvre en entrant
-            dans l'espace. Sur téléphone, les 4 premiers ont un onglet en bas, les autres sont dans
-            « Plus ».
+            dans l'espace. Sur téléphone, 5 modules tiennent en bas ; à partir de 6, les 4 premiers
+            y restent et les autres passent dans « Plus ».
           </span>
         </p>
       ) : null}

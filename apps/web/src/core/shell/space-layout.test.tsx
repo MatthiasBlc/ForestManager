@@ -108,19 +108,48 @@ describe("shell d'un espace", () => {
     expect(within(nav).queryByRole("link", { name: "Accueil" })).not.toBeInTheDocument();
   });
 
-  it("Plus ouvre les entrees restantes en feuille", async () => {
+  it("le nom de l'espace ouvre une feuille : ses pages, puis les espaces (D240)", async () => {
     const { family } = session();
-    const { user } = renderWithProviders(<App />, { route: `/s/${family.id}/recipes` });
+    const { user } = renderWithProviders(<App />, { route: `/s/${family.id}/members` });
     const tabs = await screen.findByRole("navigation", { name: "Navigation" });
-    await user.click(within(tabs).getByRole("button", { name: "Plus" }));
-    const sheet = screen.getByRole("dialog", { name: "Plus" });
+    // La barre du bas ne porte que des modules.
     expect(
-      within(sheet)
+      within(tabs)
+        .getAllByRole("link")
+        .map((l) => l.textContent)
+    ).toEqual(["Recettes"]);
+    expect(within(tabs).queryByRole("button", { name: "Plus" })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /^Famille.*menu de l'espace/ }));
+    const sheet = screen.getByRole("dialog", { name: "Famille" });
+    const pages = within(sheet).getByRole("list", { name: "Pages de l'espace" });
+    expect(
+      within(pages)
         .getAllByRole("link")
         .map((l) => l.textContent)
     ).toEqual(["Membres", "Activité", "Réglages"]);
-    expect(within(sheet).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(pages).getByRole("link", { name: "Membres" })).toHaveAttribute(
+      "aria-current",
+      "page"
+    );
+    const spaces = within(sheet).getByRole("heading", { name: "Espaces" });
+    expect(pages.compareDocumentPosition(spaces) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(await axeViolations(sheet)).toEqual([]);
+
+    await user.click(within(pages).getByRole("link", { name: "Réglages" }));
+    expect(await screen.findByRole("heading", { name: "Réglages de Famille" })).toBeInTheDocument();
+    expect(screen.queryByRole("dialog", { name: "Famille" })).not.toBeInTheDocument();
+  });
+
+  it("espace perso : ses reglages sont dans la meme feuille (D240)", async () => {
+    const { me } = session();
+    const { user } = renderWithProviders(<App />, { route: `/s/${me.personalSpaceId}/home` });
+    await user.click(await screen.findByRole("button", { name: /^matthias.*menu de l'espace/ }));
+    const sheet = screen.getByRole("dialog", { name: "matthias" });
+    expect(within(sheet).getByRole("link", { name: "Réglages" })).toHaveAttribute(
+      "href",
+      `/s/${me.personalSpaceId}/settings`
+    );
   });
 
   it("le selecteur d'espaces mene a l'accueil perso, en tete de liste (D206, D236)", async () => {
@@ -128,15 +157,15 @@ describe("shell d'un espace", () => {
     const { user } = renderWithProviders(<App />, { route: `/s/${family.id}/recipes` });
     const banner = await screen.findByRole("banner");
     expect(within(banner).queryByRole("link", { name: "Accueil" })).not.toBeInTheDocument();
-    await user.click(await screen.findByRole("button", { name: /^Famille.*changer d'espace/ }));
-    const sheet = screen.getByRole("dialog", { name: "Espaces" });
+    await user.click(await screen.findByRole("button", { name: /^Famille.*menu de l'espace/ }));
+    const sheet = screen.getByRole("dialog", { name: "Famille" });
     // "Mon accueil" : chaque groupe a desormais son propre accueil [D236].
     const home = within(sheet).getByRole("button", { name: "Mon accueil" });
     const own = within(sheet).getByRole("button", { name: /^matthias/ });
     expect(home.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     await user.click(home);
     await waitFor(() => {
-      expect(screen.queryByRole("dialog", { name: "Espaces" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog", { name: "Famille" })).not.toBeInTheDocument();
     });
     const nav = await screen.findByRole("complementary", { name: "Modules de l'espace" });
     await waitFor(() => {
@@ -154,8 +183,8 @@ describe("shell d'un espace", () => {
   it("le bouton d'espace (mobile) ouvre la liste des espaces", async () => {
     const { family } = session();
     const { user } = renderWithProviders(<App />, { route: `/s/${family.id}/recipes` });
-    await user.click(await screen.findByRole("button", { name: /^Famille.*changer d'espace/ }));
-    const sheet = screen.getByRole("dialog", { name: "Espaces" });
+    await user.click(await screen.findByRole("button", { name: /^Famille.*menu de l'espace/ }));
+    const sheet = screen.getByRole("dialog", { name: "Famille" });
     expect(within(sheet).getByRole("button", { name: /^Famille/ })).toHaveAttribute(
       "aria-current",
       "true"
@@ -329,8 +358,8 @@ describe("shell d'un espace", () => {
         expect(sent).toEqual([[coloc.id, amis.id, famille.id]]);
       });
 
-      await user.click(screen.getByRole("button", { name: /^Famille.*changer d'espace/ }));
-      const sheet = screen.getByRole("dialog", { name: "Espaces" });
+      await user.click(screen.getByRole("button", { name: /^Famille.*menu de l'espace/ }));
+      const sheet = screen.getByRole("dialog", { name: "Famille" });
       expect(groupsOf(sheet)).toEqual(["Coloc", "Amis", "Famille"]);
       drag(
         within(sheet).getByRole("button", { name: /^Famille/ }),
@@ -340,7 +369,7 @@ describe("shell d'un espace", () => {
         expect(sent.at(-1)).toEqual([famille.id, coloc.id, amis.id]);
       });
       // Le glisser n'a pas change d'espace : la feuille reste ouverte.
-      expect(screen.getByRole("dialog", { name: "Espaces" })).toBeInTheDocument();
+      expect(screen.getByRole("dialog", { name: "Famille" })).toBeInTheDocument();
     });
   });
 });

@@ -59,7 +59,6 @@ export function DeleteAccountPage() {
 
   return (
     <ProfileLayout title="Supprimer mon compte" back="/profile">
-      <h1 className="font-display text-2xl font-bold">Supprimer mon compte</h1>
       <p>Voici ce qui se passera. Rien n'est supprimé avant ta confirmation.</p>
       {preview.isPending ? <Skeleton kind="row" /> : null}
       <ul className="fm-stack">

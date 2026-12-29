@@ -13,10 +13,13 @@ import { toVisual } from "../shell/space-visual.ts";
 export function ProfileLayout({
   title,
   back = "/",
+  ownHeading = false,
   children,
 }: {
   title: string;
   back?: string;
+  /** La page porte son propre titre de niveau 1 (profil : le nom du compte). */
+  ownHeading?: boolean;
   children: ReactNode;
 }) {
   const navigate = useNavigate();
@@ -36,7 +39,11 @@ export function ProfileLayout({
       }
       top={<TopBar title={title} onBack={() => void navigate(back)} />}
     >
-      <div className="fm-stack mx-auto w-full max-w-xl p-4">{children}</div>
+      <div className="fm-stack mx-auto w-full max-w-xl p-4">
+        {/* L'en-tete affiche deja le titre : celui-ci est seulement lu (D240). */}
+        {ownHeading ? null : <h1 className="sr-only">{title}</h1>}
+        {children}
+      </div>
     </AppShell>
   );
 }

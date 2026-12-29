@@ -1,9 +1,13 @@
-// SpaceSwitcher (mobile, D130) : la liste des espaces en feuille, precedee de
-// "Mon accueil" (D206, D236) : on sait qu'on change d'espace puisqu'on est dans le selecteur.
+// SpaceSwitcher (mobile, D130, D240) : la feuille ouverte par le nom de l'espace. Ses
+// pages d'abord (Membres, Activite, Reglages), puis "Mon accueil" (D206, D236) et la
+// liste des espaces. Aucun sous-menu.
+import { Link } from "react-router";
+
 import { cx } from "../ui/cx.ts";
 import { Badge } from "../ui/display.tsx";
 import { Icon } from "../ui/icon.tsx";
 import { Sheet } from "../ui/sheet.tsx";
+import type { NavItem } from "./nav-item.ts";
 import { SpaceIcon } from "./space-icon.tsx";
 import type { SpaceVisual } from "./space-label.ts";
 import { useSpaceReorder } from "./space-reorder.ts";
@@ -14,6 +18,8 @@ export interface SpaceSwitcherProps {
   personal?: SpaceVisual;
   spaces: readonly SpaceVisual[];
   activeId?: string;
+  /** Espace courant : donne son nom a la feuille et ses pages en tete. */
+  current?: { name: string; pages: readonly NavItem[]; activePageId?: string | undefined };
   onSelect: (id: string) => void;
   /** Accueil de l'espace perso, en tete de liste. */
   onHome?: () => void;
@@ -28,6 +34,7 @@ export function SpaceSwitcher({
   personal,
   spaces,
   activeId,
+  current,
   onSelect,
   onHome,
   onAdd,
@@ -64,8 +71,35 @@ export function SpaceSwitcher({
     );
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Espaces">
+    <Sheet open={open} onClose={onClose} title={current?.name ?? "Espaces"}>
       <div className="fm-options">
+        {current ? (
+          <>
+            <ul className="fm-options" aria-label="Pages de l'espace">
+              {current.pages.map((page) => {
+                const on = page.id === current.activePageId;
+                return (
+                  <li key={page.id}>
+                    <Link
+                      to={page.to}
+                      className={cx("fm-option", on && "fm-option-on")}
+                      aria-current={on ? "page" : undefined}
+                      onClick={onClose}
+                    >
+                      <span className="fm-option-icon">
+                        <Icon name={page.icon} />
+                      </span>
+                      <span className="fm-option-text">
+                        <b>{page.label}</b>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+            <h3 className="fm-options-title">Espaces</h3>
+          </>
+        ) : null}
         {onHome ? (
           <>
             <button type="button" className="fm-option" onClick={onHome}>

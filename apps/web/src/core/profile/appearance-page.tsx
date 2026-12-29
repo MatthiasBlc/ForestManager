@@ -73,7 +73,6 @@ export function AppearancePage() {
   const prefs = me.data.preferences;
   return (
     <ProfileLayout title="Apparence" back="/profile">
-      <h1 className="font-display text-2xl font-bold">Apparence</h1>
       <section className="fm-stack">
         <h2 className="font-display text-lg font-bold">Ambiance</h2>
         <RadioGroup

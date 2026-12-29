@@ -6,7 +6,7 @@ import { expect, expectNoA11yViolations, expectToast, loginAs, test } from "../s
 test(
   "parcours 8 : demande du Planning, accord de l'admin, activation",
   { tag: "@desktop" },
-  async ({ page, scenario, otherPage }) => {
+  async ({ page, scenario, otherPage, isMobile }) => {
     const { owner, space } = await scenario("group", { spaceName: "Famille", members: [] });
     const { admin } = await scenario("admin");
     await loginAs(page, owner);
@@ -51,6 +51,8 @@ test(
     await expect(page.getByRole("link", { name: "Planning" })).toHaveCount(0);
     await active.click();
     await expect(active).toBeChecked();
+    // Mobile : la page Modules n'a pas de barre d'onglets, "Retour" la retrouve [D240].
+    if (isMobile) await page.getByRole("button", { name: "Retour" }).click();
     await page.getByRole("link", { name: "Planning" }).click();
     await expect(page).toHaveURL(new RegExp(`/s/${space.id}/meal-plan`));
     await expectNoA11yViolations(page);

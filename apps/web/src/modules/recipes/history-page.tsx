@@ -94,7 +94,7 @@ function HistoryView({
         }
       />
       <div className="fm-stack mx-auto w-full max-w-3xl p-4">
-        <b className="text-[17px]">{recipe.title}</b>
+        <h1 className="m-0 text-[17px] font-bold">{recipe.title}</h1>
         <FormAlert message={restore.isError ? errorMessage(restore.error) : undefined} />
         <ol
           aria-label={`Révisions de ${recipe.title}`}

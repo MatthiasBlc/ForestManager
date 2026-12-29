@@ -151,6 +151,9 @@ describe("accueil d'un groupe (D236)", () => {
       own: { widgets: ["meal-plan.upcoming", "recipes.recent", "core.activity"], shortcuts: [] },
     });
     const meals = await screen.findByRole("region", { name: "Prochains repas" });
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Accueil de Famille" })
+    ).toBeInTheDocument();
     const titles = screen.getAllByRole("heading", { level: 2 });
     expect(titles.map((h) => h.textContent)).toEqual([
       "Prochains repas",

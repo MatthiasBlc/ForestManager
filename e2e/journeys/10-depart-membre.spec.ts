@@ -29,8 +29,8 @@ test("parcours 10 : depart d'un membre, ses recettes restent", async ({
   await expect(page).toHaveURL(new RegExp(`/s/${tom.personalSpaceId}/`));
 
   // Famille a disparu de ses espaces, et son adresse ne lui repond plus.
-  await page.getByRole("button", { name: /changer d'espace/ }).click();
-  const spaces = page.getByRole("dialog", { name: "Espaces" });
+  await page.getByRole("button", { name: /menu de l'espace/ }).click();
+  const spaces = page.getByRole("dialog", { name: tom.username });
   await expect(spaces.getByText("Créer ou rejoindre")).toBeVisible();
   await expect(spaces.getByText("Famille")).toHaveCount(0);
   await page.goto(`/s/${space.id}/recipes`);

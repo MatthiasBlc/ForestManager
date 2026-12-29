@@ -56,8 +56,8 @@ describe("historique des revisions (E-HISTORIQUE)", () => {
       route: `/s/${s.space.id}/recipes/${recipe.id}/history`,
     });
     await user.click(await screen.findByRole("button", { name: "Restaurer la révision 2" }));
-    expect(await screen.findByRole("heading", { name: "Gratin (r2)" })).toBeInTheDocument();
-    expect(screen.getByText("par lea · révision 4")).toBeInTheDocument();
+    expect(await screen.findByText("par lea · révision 4")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Gratin (r2)" })).toBeInTheDocument();
     expect(screen.getByText("Révision 2 restaurée")).toBeInTheDocument();
     expect(s.recipes.bodies.restore).toEqual({ number: 2, revision: 3 });
   });
@@ -79,6 +79,7 @@ describe("historique des revisions (E-HISTORIQUE)", () => {
     const s = recipeServer({ recipes: [recipe], revisions: history(recipe.id) });
     renderWithProviders(<App />, { route: `/s/${s.space.id}/recipes/${recipe.id}/history` });
     await screen.findByRole("list", { name: `Révisions de ${recipe.title}` });
+    expect(screen.getByRole("heading", { level: 1, name: recipe.title })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Restaurer/ })).not.toBeInTheDocument();
   });
 });

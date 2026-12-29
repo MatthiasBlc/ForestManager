@@ -158,6 +158,20 @@ describe("profil (E-PROFIL)", () => {
     );
   });
 
+  it.each([
+    ["/profile", "matthias"],
+    ["/profile/account", "Nom et adresse e-mail"],
+    ["/profile/password", "Mot de passe"],
+    ["/profile/appearance", "Apparence"],
+    ["/profile/delete", "Supprimer mon compte"],
+    ["/notifications", "Notifications"],
+  ])("un seul titre de niveau 1 sur %s (D240)", async (route, title) => {
+    profileServer();
+    renderWithProviders(<App />, { route });
+    await screen.findByRole("heading", { level: 1, name: title });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+  });
+
   it("sans stockage configure, pas de choix de photo", async () => {
     profileServer();
     renderWithProviders(<App />, { route: "/profile" });

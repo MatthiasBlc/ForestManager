@@ -97,13 +97,29 @@ test("parcours 14 : clavier seul et palette Ctrl K @desktop", async ({ page, sce
     await page.keyboard.press("Tab");
     stops.push(await focusState(page));
   }
-  // Ordre visuel : rail, barre des modules, en-tete, contenu (sans retour en arriere).
+  // Ordre visuel : lien d'evitement, rail, barre des modules, en-tete, contenu (sans retour en arriere).
+  expect(stops[0]?.name).toBe("Aller au contenu");
   const zones = stops.map((stop) => stop?.zone).filter((zone, i, all) => zone !== all[i - 1]);
-  expect(zones).toEqual(["nav Espaces", "aside Modules de l'espace", "header", "main"]);
+  expect(zones).toEqual([
+    "hors repere",
+    "nav Espaces",
+    "aside Modules de l'espace",
+    "header",
+    "main",
+  ]);
   for (const stop of stops) {
     expect(stop?.focusVisible, `focus visible sur ${String(stop?.name)}`).toBe(true);
     expect(stop?.ring, `contour sur ${String(stop?.name)}`).toBe(true);
   }
+
+  // Le lien d'evitement mene droit au contenu [D240].
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("main")).toBeFocused();
+  await page.keyboard.press("Tab");
+  expect((await focusState(page))?.zone).toBe("main");
 
   // 2. Ctrl K : focus dans le champ, "Actions" en tete ("Recemment ouvertes" suit, vide
   // et donc masque au premier passage) ; Echap rend le focus.

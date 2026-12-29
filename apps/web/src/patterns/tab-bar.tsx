@@ -1,34 +1,36 @@
-// TabBar (mobile, D131) : les onglets prepares par la navigation, puis "Plus" qui
-// ouvre le reste en feuille ; sans reste, pas de "Plus" (D209).
+// TabBar (mobile, D131, D240) : les modules de l'espace en onglets, puis "Plus" qui
+// ouvre les modules restants en feuille ; sans reste, pas de "Plus".
 import { Link } from "react-router";
 
 import { Icon } from "../ui/icon.tsx";
 import type { NavItem } from "./nav-item.ts";
 
-export const TAB_MAX = 4;
+/** Places de la barre, "Plus" compris. */
+export const TAB_MAX = 5;
 
 export function TabBar({
   items,
   activeId,
+  more = [],
   onMore,
 }: {
-  /** Onglets, deja limites par la navigation (TAB_MAX, ou un de plus sans "Plus"). */
+  /** Onglets, deja limites par la navigation. */
   items: readonly NavItem[];
   activeId?: string;
-  /** Absent : rien dans "Plus", pas de bouton. */
+  /** Modules ranges dans "Plus" ; vide : pas de bouton. */
+  more?: readonly NavItem[];
   onMore?: () => void;
 }) {
-  const shown = items;
-  const moreActive = !shown.some((item) => item.id === activeId) && activeId !== undefined;
+  const moreActive = more.some((item) => item.id === activeId);
   return (
     <nav className="fm-tabbar" aria-label="Navigation">
-      {shown.map((item) => (
+      {items.map((item) => (
         <Link key={item.id} to={item.to} aria-current={item.id === activeId ? "page" : undefined}>
           <Icon name={item.icon} />
           {item.label}
         </Link>
       ))}
-      {onMore ? (
+      {more.length > 0 ? (
         <button
           type="button"
           aria-current={moreActive ? "page" : undefined}

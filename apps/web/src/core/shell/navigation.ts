@@ -1,5 +1,7 @@
 // Navigation d'un espace : entrees du socle et des modules actifs, partagees
-// entre la barre du module (bureau), les onglets et "Plus" (mobile) [D95, D131].
+// entre la barre du module (bureau), les onglets du bas et la feuille de l'espace
+// (mobile). Une regle : la barre du bas pour les modules, le nom de l'espace pour
+// l'espace [D95, D240].
 import type { SpaceDetail } from "@fm/shared";
 
 import type { WebModule } from "../../app/registry.ts";
@@ -9,10 +11,12 @@ import { TAB_MAX } from "../../patterns/tab-bar.tsx";
 export interface SpaceNavigation {
   /** Toutes les entrees, dans l'ordre (barre du module). */
   items: NavItem[];
-  /** Onglets du bas : 4 au plus suivis de "Plus", ou 5 sans "Plus" (D209). */
+  /** Onglets du bas, des modules seulement : 5 au plus, ou 4 suivis de "Plus". */
   tabs: NavItem[];
-  /** Contenu de "Plus" (vide : pas de bouton "Plus"). */
+  /** Modules ranges dans "Plus" (vide : pas de bouton "Plus"). */
   more: NavItem[];
+  /** Pages de l'espace (Membres, Activite, Reglages), dans la feuille de l'espace. */
+  pages: NavItem[];
 }
 
 export function buildNavigation(
@@ -52,11 +56,13 @@ export function buildNavigation(
   };
 
   const primary = space.kind === "PERSONAL" ? [home, ...moduleItems] : moduleItems;
-  const secondary = space.kind === "PERSONAL" ? [settings] : [members, activity, settings];
-  const tabs = primary.slice(0, TAB_MAX);
-  const more = [...primary.slice(TAB_MAX), ...secondary];
-  // Un "Plus" d'une seule entree ne sert a rien : elle prend sa place d'onglet (D209).
-  if (more.length === 1)
-    return { items: [...primary, ...secondary], tabs: [...tabs, ...more], more: [] };
-  return { items: [...primary, ...secondary], tabs, more };
+  const pages = space.kind === "PERSONAL" ? [settings] : [members, activity, settings];
+  // Six modules et plus : "Plus" prend la derniere place de la barre.
+  const shown = primary.length > TAB_MAX ? TAB_MAX - 1 : TAB_MAX;
+  return {
+    items: [...primary, ...pages],
+    tabs: primary.slice(0, shown),
+    more: primary.slice(shown),
+    pages,
+  };
 }

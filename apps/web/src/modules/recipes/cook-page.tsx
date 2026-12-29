@@ -86,7 +86,7 @@ function CookView({
           <span className={LABEL}>
             {steps.length > 0 ? `Étape ${index + 1} sur ${steps.length}` : "Mode cuisine"}
           </span>
-          <span className="truncate text-[15px] leading-5 font-semibold">{recipe.title}</span>
+          <h1 className="m-0 truncate text-[15px] leading-5 font-semibold">{recipe.title}</h1>
         </div>
         <IconButton icon="x" label="Quitter le mode cuisine" onClick={leave} />
       </div>

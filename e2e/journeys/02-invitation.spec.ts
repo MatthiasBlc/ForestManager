@@ -11,10 +11,10 @@ test("parcours 2 : espace cree, invitation par lien, arrivee du second compte", 
   const { user: tom } = await scenario("user", { username: "tom" });
   await loginAs(page, lea);
 
-  // Lea cree l'espace depuis le selecteur d'espaces.
+  // Lea cree l'espace depuis la feuille de l'espace.
   await page.goto("/");
-  await page.getByRole("button", { name: /changer d'espace/ }).click();
-  await page.getByRole("dialog", { name: "Espaces" }).getByText("Créer ou rejoindre").click();
+  await page.getByRole("button", { name: /menu de l'espace/ }).click();
+  await page.getByRole("dialog", { name: lea.username }).getByText("Créer ou rejoindre").click();
   const creation = page.getByRole("dialog", { name: "Créer un espace" });
   await creation.getByLabel("Nom de l'espace").fill("Famille");
   await expectNoA11yViolations(page);
@@ -23,8 +23,11 @@ test("parcours 2 : espace cree, invitation par lien, arrivee du second compte", 
   await expect(page.getByRole("button", { name: /^Famille/ })).toBeVisible();
 
   // Membres, puis un lien d'invitation.
-  await page.getByRole("navigation", { name: "Navigation" }).getByText("Plus").click();
-  await page.getByRole("dialog", { name: "Plus" }).getByRole("link", { name: "Membres" }).click();
+  await page.getByRole("button", { name: /^Famille.*menu de l'espace/ }).click();
+  await page
+    .getByRole("dialog", { name: "Famille" })
+    .getByRole("link", { name: "Membres" })
+    .click();
   await expect(page.getByRole("heading", { name: "Membres de Famille" })).toBeVisible();
   await expect(page.getByRole("main").getByText("1 membre", { exact: true })).toBeVisible();
   await expectNoA11yViolations(page);
@@ -51,9 +54,9 @@ test("parcours 2 : espace cree, invitation par lien, arrivee du second compte", 
   await expect(tomPage).toHaveURL(/\/s\/[0-9a-f-]{36}\/home$/);
 
   // Tom voit les membres mais ne peut pas inviter.
-  await tomPage.getByRole("navigation", { name: "Navigation" }).getByText("Plus").click();
+  await tomPage.getByRole("button", { name: /^Famille.*menu de l'espace/ }).click();
   await tomPage
-    .getByRole("dialog", { name: "Plus" })
+    .getByRole("dialog", { name: "Famille" })
     .getByRole("link", { name: "Membres" })
     .click();
   await expect(tomPage.getByRole("listitem", { name: "lea" })).toContainText("Propriétaire");

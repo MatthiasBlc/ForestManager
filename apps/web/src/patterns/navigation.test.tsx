@@ -16,12 +16,12 @@ const items = ["a", "b", "c", "d", "e"].map((id) => ({
   to: `/s/x/${id}`,
 }));
 
-describe("TabBar (D131)", () => {
-  it("4 onglets puis Plus ; Plus actif quand la page est au-dela", async () => {
+describe("TabBar (D131, D240)", () => {
+  it("onglets puis Plus ; Plus actif quand son module est ouvert", async () => {
     const onMore = vi.fn();
     render(
       <MemoryRouter>
-        <TabBar items={items.slice(0, 4)} activeId="e" onMore={onMore} />
+        <TabBar items={items.slice(0, 4)} activeId="e" more={items.slice(4)} onMore={onMore} />
       </MemoryRouter>
     );
     const nav = screen.getByRole("navigation", { name: "Navigation" });
@@ -38,7 +38,7 @@ describe("TabBar (D131)", () => {
     expect(onMore).toHaveBeenCalledOnce();
   });
 
-  it("sans onMore, pas de bouton Plus : toutes les entrees sont des onglets (D209)", () => {
+  it("sans reste, pas de bouton Plus", () => {
     render(
       <MemoryRouter>
         <TabBar items={items.slice(0, 3)} activeId="a" />
@@ -52,11 +52,31 @@ describe("TabBar (D131)", () => {
   it("onglet courant marque", () => {
     render(
       <MemoryRouter>
-        <TabBar items={items.slice(0, 2)} activeId="b" onMore={() => undefined} />
+        <TabBar
+          items={items.slice(0, 2)}
+          activeId="b"
+          more={items.slice(2)}
+          onMore={() => undefined}
+        />
       </MemoryRouter>
     );
     expect(screen.getByRole("link", { name: "Module b" })).toHaveAttribute("aria-current", "page");
     expect(screen.getByRole("button", { name: "Plus" })).not.toHaveAttribute("aria-current");
+  });
+
+  it("page de l'espace ouverte (Membres...) : ni onglet ni Plus actif (D240)", () => {
+    render(
+      <MemoryRouter>
+        <TabBar
+          items={items.slice(0, 2)}
+          activeId="members"
+          more={items.slice(2)}
+          onMore={() => undefined}
+        />
+      </MemoryRouter>
+    );
+    const nav = screen.getByRole("navigation", { name: "Navigation" });
+    expect(nav.querySelector("[aria-current]")).toBeNull();
   });
 });
 
@@ -159,7 +179,7 @@ describe("SpaceSwitcher : listes", () => {
 });
 
 describe("TopBar", () => {
-  it("bouton d'espace qui ouvre le selecteur, retour, profil", async () => {
+  it("bouton d'espace qui ouvre la feuille de l'espace, retour, profil", async () => {
     const onSpace = vi.fn();
     render(
       <MemoryRouter>
@@ -172,8 +192,8 @@ describe("TopBar", () => {
       </MemoryRouter>
     );
     // Le nom accessible commence par le texte visible (regle axe label-content-name-mismatch).
-    const spaceButton = screen.getByRole("button", { name: /changer d'espace/ });
-    expect(spaceButton).toHaveAccessibleName("Famille Recettes, changer d'espace");
+    const spaceButton = screen.getByRole("button", { name: /menu de l'espace/ });
+    expect(spaceButton).toHaveAccessibleName("Famille Recettes, menu de l'espace");
     expect(spaceButton).not.toHaveAttribute("aria-label");
     await userEvent.click(spaceButton);
     expect(onSpace).toHaveBeenCalledOnce();
@@ -187,6 +207,7 @@ describe("TopBar", () => {
     const onCancel = vi.fn();
     const onAction = vi.fn();
     render(<TopBar title="Nouvel espace" onCancel={onCancel} action="Créer" onAction={onAction} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Nouvel espace" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Annuler" }));
     await userEvent.click(screen.getByRole("button", { name: "Créer" }));
     expect(onCancel).toHaveBeenCalledOnce();
@@ -212,6 +233,24 @@ describe("TopBar", () => {
 });
 
 describe("AppShell", () => {
+  it("lien Aller au contenu : premier arret au clavier, porte le focus sur le contenu (D240)", async () => {
+    const { AppShell } = await import("./app-shell.tsx");
+    render(
+      <MemoryRouter initialEntries={["/a"]}>
+        <AppShell rail={<button type="button">Rail</button>}>
+          <button type="button">Dans la page</button>
+        </AppShell>
+      </MemoryRouter>
+    );
+    await userEvent.tab();
+    const skip = screen.getByRole("link", { name: "Aller au contenu" });
+    expect(skip).toHaveFocus();
+    await userEvent.keyboard("{Enter}");
+    expect(screen.getByRole("main")).toHaveFocus();
+    await userEvent.tab();
+    expect(screen.getByRole("button", { name: "Dans la page" })).toHaveFocus();
+  });
+
   it("remet le contenu en haut quand la route change, pas quand seule la recherche change (D1)", async () => {
     const { AppShell } = await import("./app-shell.tsx");
     const { Link } = await import("react-router");

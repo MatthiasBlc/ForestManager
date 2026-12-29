@@ -1,4 +1,4 @@
-// Shell d'un espace : rail (bureau), selecteur d'espaces (mobile), barre du
+// Shell d'un espace : rail (bureau), feuille de l'espace (mobile), barre du
 // module, en-tete, onglets et "Plus", routes du socle et des modules.
 import { useQuery } from "@tanstack/react-query";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
@@ -48,6 +48,8 @@ import { plural } from "../../lib/plural.ts";
 
 /** Entree active : celle dont le chemin couvre le mieux l'adresse courante. */
 function activeItem(items: readonly NavItem[], pathname: string): NavItem | undefined {
+  // Le catalogue des modules s'ouvre depuis les reglages : il en fait partie [D240].
+  if (/^\/s\/[^/]+\/modules$/.test(pathname)) return items.find((item) => item.id === "settings");
   return items
     .filter((item) => pathname === item.to || pathname.startsWith(`${item.to}/`))
     .sort((a, b) => b.to.length - a.to.length)[0];
@@ -163,9 +165,12 @@ export function SpaceLayout() {
       onReorder={reorderSpaces}
     />
   );
-  const switcher = (
+  const nav = space.data ? buildNavigation(space.data, WEB_MODULES) : null;
+  const active = nav ? activeItem(nav.items, location.pathname) : undefined;
+  const switcher = (current?: { name: string; pages: readonly NavItem[] }) => (
     <SpaceSwitcher
       open={switcherOpen}
+      {...(current ? { current: { ...current, activePageId: active?.id } } : {})}
       onClose={() => setSwitcherOpen(false)}
       personal={personal}
       spaces={groups}
@@ -190,7 +195,7 @@ export function SpaceLayout() {
     return (
       <AppShell rail={rail} top={<TopBar title={deleted.name} user={user} />}>
         <DeletedSpacePage space={deleted} />
-        {switcher}
+        {switcher()}
         {createSheet}
       </AppShell>
     );
@@ -199,12 +204,12 @@ export function SpaceLayout() {
     return (
       <AppShell rail={rail} top={<TopBar title="Espace introuvable" user={user} />}>
         <SpaceNotFound personalSpaceId={me.data?.personalSpaceId ?? ""} />
-        {switcher}
+        {switcher()}
         {createSheet}
       </AppShell>
     );
   }
-  if (!space.data) {
+  if (!space.data || !nav) {
     return (
       <AppShell rail={rail}>
         <Skeleton />
@@ -212,8 +217,6 @@ export function SpaceLayout() {
     );
   }
 
-  const nav = buildNavigation(space.data, WEB_MODULES);
-  const active = activeItem(nav.items, location.pathname);
   const base = `/s/${space.data.id}/`;
   const sectionOf = (item: NavItem) => item.to.slice(base.length);
   // Reprise a l'ouverture (D60) : l'entree memorisee, si elle existe encore.
@@ -262,7 +265,8 @@ export function SpaceLayout() {
             <TabBar
               items={nav.tabs}
               activeId={active?.id}
-              {...(nav.more.length > 0 ? { onMore: () => setMoreOpen(true) } : {})}
+              more={nav.more}
+              onMore={() => setMoreOpen(true)}
             />
           )}
           {chrome.bottomSlot}
@@ -316,7 +320,7 @@ export function SpaceLayout() {
           />
         </Routes>
       </ChromeProvider>
-      {switcher}
+      {switcher({ name: space.data.name, pages: nav.pages })}
       {createSheet}
       <MoreSheet open={moreOpen} onClose={() => setMoreOpen(false)} items={nav.more} />
       <SearchPalette

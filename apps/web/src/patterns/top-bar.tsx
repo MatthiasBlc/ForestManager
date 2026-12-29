@@ -56,9 +56,9 @@ export function TopBar(props: ViewProps | EditProps) {
         <Button variant="ghost" size="sm" onClick={props.onCancel}>
           {props.cancelLabel ?? "Annuler"}
         </Button>
-        <span className="fm-top-title fm-top-edit-title">
+        <h1 className="fm-top-title fm-top-edit-title m-0">
           <Responsive label={props.title} short={props.titleShort} />
-        </span>
+        </h1>
         {props.menu}
         {props.action ? (
           <Button
@@ -93,7 +93,7 @@ export function TopBar(props: ViewProps | EditProps) {
             ) : null}
           </span>
           <span className="sr-only">
-            {spaceLabel(space).slice(space.name.length)}, changer d'espace
+            {spaceLabel(space).slice(space.name.length)}, menu de l'espace
           </span>
           <Icon name="chevron-down" size={16} />
         </button>

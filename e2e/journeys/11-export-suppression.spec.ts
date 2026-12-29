@@ -92,8 +92,8 @@ test("parcours 11 : export de l'espace, suppression, restauration", async ({
   await expect(tomPage.getByRole("heading", { name: "Espace introuvable" })).toBeVisible();
 
   // Lea le retrouve dans ses espaces, en cours de suppression, et le restaure.
-  await page.getByRole("button", { name: /changer d'espace/ }).click();
-  const spaces = page.getByRole("dialog", { name: "Espaces" });
+  await page.getByRole("button", { name: /menu de l'espace/ }).click();
+  const spaces = page.getByRole("dialog", { name: lea.username });
   await expect(spaces.getByText(/Suppression dans \d+ j/)).toBeVisible();
   await spaces.getByRole("button", { name: /^Famille/ }).click();
   await expect(
