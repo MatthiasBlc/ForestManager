@@ -25,7 +25,7 @@ Principes directeurs :
 3. **Rien ne bloque l'utilisateur en attendant un admin** (tags et ingredients PENDING en V1).
 4. **Le personnel et le collectif fonctionnent pareil** : l'espace perso est un espace comme les autres [D02].
 5. **Modulaire de bout en bout** : un module se declare (back + front + nav + permissions) au lieu d'etre cable en dur [D10]. Recettes est fourni a tous ; les autres modules sont accordes par la plateforme a la demande de l'OWNER [D33].
-6. **Ergonomie la plus propre, optimisee et simple possible** : le moins d'ecrans et de gestes possible pour chaque tache, un seul chemin evident par action, pas d'option sans usage reel. Chaque maquette est jugee sur ce critere.
+6. **Ergonomie la plus propre, optimisee et simple possible** : le moins d'ecrans et de gestes possible pour chaque tache, un seul chemin evident par action, pas d'option sans usage reel. Chaque maquette est jugee sur ce critere. Un audit UX complet, mobile d'abord, ouvre tout lot qui ajoute un module [D239].
 
 ## 2. Glossaire
 
@@ -205,6 +205,14 @@ Reprise de la V1 (page utilisateur, gestion admin), generation revue [D187] :
 - La 2.0.0 (premiere version V2) s'ecrit a la main.
 - Une version publiee peut etre rendue publique : lisible sans connexion sur `/news` ; les lignes acceptent un Markdown en ligne (gras, italique, code, liens), rendu sans HTML [D226].
 
+### 4.11 Films et series (module, a venir : `v2.5.0` puis `v2.6.0`) [D238]
+
+- F-WAT-1 Suivi personnel (`v2.5.0`) : films et series a voir, en cours, vus ; episodes coches, rattrapage "Vu jusqu'a", prochains episodes. Il appartient a la personne et survit a tout depart de groupe.
+- F-WAT-2 Independance (`v2.5.0`) : suivi et fiche d'identite des titres gardes chez nous ; TMDB n'est qu'un cache effacable sans perte de suivi.
+- F-WAT-3 Acces : beta privee, invisible au catalogue (`v2.5.0`) ; puis accorde, eteint, a l'espace perso des membres d'un groupe equipe, et conserve ensuite (`v2.6.0`).
+- F-WAT-4 Groupe (`v2.6.0`) : liste commune, envies de chacun, plateformes du foyer, "Vu ensemble" pour les presents choisis, annulable et refusable par chacun.
+- Regles detaillees : `V2.2/10-Etude-Films-Series.md`.
+
 ## 5. UX et design system
 
 ### 5.1 Principes
@@ -322,3 +330,4 @@ Sans objet [D23] : la V1 n'a pas d'utilisateurs reels, la base et la stack seron
 - 1.12 : flux git par lot et hotfix, D229
 - 1.13 : retours d'usage (tags dans les suggestions, proposition directe d'un repas, semaine gardee, notification lue depuis la liste, ingredients a glisser), D233
 - 1.14 : connexion gardee 90 jours, D234
+- 1.15 : module films et series (a venir), D238 ; audit UX a chaque nouveau module, D239

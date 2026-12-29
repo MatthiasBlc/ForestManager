@@ -1098,3 +1098,21 @@ Revue du module avant le plan (CDC S4.6, P10, matrice B2, schema cible, maquette
   - **Liste** : une idee liee sort de la liste, dans une section repliee "Deja planifiees" (date du repas, "Remettre dans les idees", "Transformer en recette") ; le lien tombe, elle revient seule. Seules les idees de la liste sont tirees.
 - **Ecarte** : un poids a la place de l'interrupteur ; un nombre d'idees par semaine ; un delai de reproposition ; un retrait sans retour ; laisser tel quel ; sortir de la liste une fois le repas passe.
 - **Detail** : `V2.2/9-Etude-Idees.md`. Une migration.
+
+### D238 - Module films et series : suivi a la personne, listes a l'espace, TMDB en cache jetable - VALIDEE (2026-12-29, proprietaire au selecteur ; etude `V2.2/10-Etude-Films-Series.md`)
+
+- **Constat** : TV Time, qui servait au suivi du proprietaire, a ferme sans qu'il ait un export. Il veut un suivi individuel et des listes communes, sans dependre d'un service externe pour garder son historique. TMDB interdit un cache de plus de 6 mois et impose une purge si l'acces prend fin.
+- **Choix** :
+  - **Un module de Forest Manager**, pas une seconde app : l'espace perso porte l'individuel, les groupes le commun. Le suivi appartient a la personne et survit au depart, a l'exclusion et a la suppression d'un groupe.
+  - **Source** : TMDB pour l'affichage (cache jetable) ; suivi et fiche d'identite des titres (nom, annee, identifiants, tires de Wikidata et TVmaze) gardes chez nous.
+  - **"Vu ensemble"** : marque l'episode pour les presents choisis, pas pour tout le groupe ; "Je n'y etais pas" annule ; chacun peut refuser.
+  - **Acces** : beta privee, invisible au catalogue ; puis l'espace perso des membres d'un groupe equipe recoit le module, eteint, et le garde s'ils quittent le groupe.
+  - **Decoupage** : suivi personnel en `v2.5.0`, groupe en `v2.6.0`.
+- **Ecarte** : seconde app reliee ; sources libres seules (ni plateformes ni affiches de films) ; TheTVDB (meme editeur que TV Time) ; tout livrer ensemble ; le groupe d'abord.
+- **Detail** : `V2.2/10-Etude-Films-Series.md`.
+
+### D239 - Audit UX complet a l'ouverture de tout lot qui ajoute un module - VALIDEE (2026-12-29, demande du proprietaire, rythme au selecteur)
+
+- **Constat** : chaque module charge l'interface. La barre d'onglets mobile d'un groupe complet est deja pleine (Accueil, Recettes, Planning, Courses) : un cinquieme module tombe dans "Plus" (D131).
+- **Choix** : audit de toute l'app, mobile d'abord (375 px, une main), avant la maquette du nouveau module ; le premier a l'ouverture de `v2.5.0`. Constats classes (bloquant, genant, detail), corrections choisies au selecteur, bloquants corriges avant le module.
+- **Ecarte** : audit apres le module (sa place dans la navigation serait a refaire) ; audit a date fixe, sans lien avec les lots.

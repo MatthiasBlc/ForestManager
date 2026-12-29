@@ -1,6 +1,6 @@
-# Etude - Module films et series ("On regarde quoi et ou ?")
+# Etude - Module films et series ("On regarde quoi et ou ?") [D238]
 
-Ouverte le 2026-12-29 pour `v2.5.0`, a la demande du proprietaire. Rien n'est code. Les points du S9 restent a trancher ; les regles du S3 viennent de l'echange du meme jour.
+Ouverte le 2026-12-29 pour `v2.5.0`, a la demande du proprietaire. Rien n'est code. Choix au S9 [D238, D239] ; les regles du S3 viennent de l'echange du meme jour.
 
 ## 1. Besoin
 
@@ -168,7 +168,7 @@ Fiche d'un titre : grande affiche en tete, un seul bouton principal selon l'etat
 - **Accueil** [D193, D236] : un widget "A suivre", avec la case.
 - **Hors ligne** : lecture de la page, cases desactivees avec la raison [D106].
 
-## 7. Decoupage propose
+## 7. Decoupage
 
 | Lot      | Contenu                                                                                                                      |
 | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -197,13 +197,13 @@ Etapes de `v2.5.0` (TDD) :
 | Derive vers un catalogue de streaming  | Hors perimetre ecrit (S3)                                            |
 | Un membre fausse le suivi d'un autre   | Notification, "Je n'y etais pas", refus possible                     |
 
-## 9. A trancher
+## 9. Choix du proprietaire (selecteur, 2026-12-29)
 
-1. Source : TMDB et fiche d'identite a nous (recommande), ou sources libres seules.
-2. Audit UX : avant le module et a chaque nouveau module (recommande), ou autre rythme.
-3. Decoupage : suivi personnel en `v2.5.0`, groupe en `v2.6.0` (recommande), ou tout ensemble.
-
-Les choix iront au journal (`D238` et suivants) et au CDC.
+| Sujet     | Choix                                                                  |
+| --------- | ---------------------------------------------------------------------- |
+| Source    | TMDB en cache, suivi et fiche d'identite chez nous [D238]              |
+| Audit UX  | Maintenant, puis a l'ouverture de tout lot qui ajoute un module [D239] |
+| Decoupage | Suivi personnel en `v2.5.0`, groupe en `v2.6.0` [D238]                 |
 
 ## Sources
 

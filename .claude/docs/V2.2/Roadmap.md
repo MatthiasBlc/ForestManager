@@ -124,11 +124,23 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [x] Prod `v2.4.0` : fusion, tag, changelog publie (2026-12-08)
 - [x] Suppression de la branche `lot/v2.4.0`, apres avoir repris ses derniers commits de docs dans le lot suivant (constatee le 2026-12-29)
 
-## Release `v2.5.0` - Films et series (a l'etude)
+## Release `v2.5.0` - Films et series, suivi personnel [D238]
 
 - [x] Etude `10-Etude-Films-Series.md` : besoin, sources, regles, acces, UX (2026-12-29)
-- [ ] Trancher les points ouverts de l'etude (S9) au selecteur, puis les porter au journal et au CDC
-- [ ] Etapes du lot : a detailler ici une fois le decoupage choisi (proposition : S7 de l'etude)
+- [x] Points ouverts tranches au selecteur, portes au journal et au CDC [D238, D239] (2026-12-29)
+- [ ] Audit UX complet, mobile d'abord [D239] : constats classes, corrections choisies au selecteur
+- [ ] Corrections UX retenues, dont la barre d'onglets pleine
+- [ ] Essai de TMDB (cle creee par le proprietaire) : francais, plateformes en France, titres absents de Wikidata et TVmaze
+- [ ] Maquette du module, validee avant le code
+- [ ] Socle : statut `PRIVATE`, statuts ouverts centralises
+- [ ] API : titres, cache et purge, suivi, rattrapage, export, suppression de compte
+- [ ] Web : page, fiche, recherche, widget, hors ligne
+- [ ] E2E (fausse source, sans reseau), revue dans Chrome, docs
+- [ ] Fermeture du lot, preprod, prod
+
+## Release `v2.6.0` - Films et series, groupe [D238]
+
+- [ ] Listes communes, "Ca me tente", "Vu ensemble", plateformes du foyer, octroi automatique aux espaces perso (a detailler a l'ouverture du lot)
 
 ## Releases suivantes (version a fixer a l'ouverture du lot)
 
