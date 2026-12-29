@@ -11,7 +11,7 @@ La V1 est obsolete et supprimee de l'arbre (reference : tag git `v1-final`).
 
 ## Contexte de session
 
-Des que le contexte depasse 30 a 40 % et qu'un point de reprise propre existe (tache terminee, etat ecrit dans le `README.md` du chantier, travail committe), **marquer une pause et prevenir l'utilisateur** qu'il faut nettoyer le contexte (`/clear`) avant de continuer. Ne pas enchainer sur l'etape suivante.
+A la fin de chaque etape du plan (etat ecrit dans le `README.md` du chantier, travail committe), **marquer une pause et proposer `/clear`** avant l'etape suivante : tout le contexte est relu a chaque appel, repartir de zero coute moins cher. Exception : enchainer si l'etape suivante est courte et touche les memes fichiers, ou si le proprietaire demande de continuer sans pause.
 
 ## Commandes
 
