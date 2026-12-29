@@ -166,7 +166,7 @@ Reprend la V1 (grille jours x repas, repas recette / texte libre / vide, verroui
   - pour un seul repas (F-REPAS), la proposition s'affiche au premier toucher, avec "Une autre" et "Garder" ; rien n'est ecrit avant "Garder" [D233].
 - F-MPL-6 Sur mobile, selecteur "Jour | Semaine" : Jour = vue detaillee, Semaine = liste compacte des 7 jours (une ligne par jour, repas en pastilles, toucher un repas l'ouvre) ; grille semaine complete en bureau [D111].
 - F-MPL-7 Echange de repas sur mobile en mode "echange" : bandeau, cibles en pointilles, Annuler [D112].
-- F-MPL-8 Barre du planning : Idees de repas, Profils de generation et Reglages du planning sont des boutons a icone et mot court ("Idees", "Profils", "Reglages"), sur une ligne des 360 px [D209].
+- F-MPL-8 Barre du planning : Idees de repas, Profils de generation et Reglages du planning sont des boutons a icone et mot court ("Idees", "Profils", "Reglages"), sur une ligne des 360 px [D209]. A partir de `v2.5.0` : Idees et Courses restent visibles, Profils et Reglages passent dans un menu "..." [D240].
 
 ### 4.7 Liste de courses (module, V2.2)
 
@@ -229,7 +229,7 @@ Reprise de la V1 (page utilisateur, gestion admin), generation revue [D187] :
 ### 5.2 Structure d'ecran (App shell)
 
 - **Rail des espaces** (gauche, etroit) en bureau : avatar de l'espace perso puis des groupes, bouton "+". Sur mobile : l'espace courant (avatar + nom) est un bouton de l'en-tete qui ouvre la liste des espaces en feuille (avatars, pastilles de nouveautes, "+") [D130].
-- **Barre du module** : modules actifs de l'espace courant (Recettes, Planning, Courses, Membres, Reglages). Sur mobile : barre d'onglets en bas, 4 modules maximum puis "Plus" (membres, reglages et modules au-dela du quatrieme, dans l'ordre choisi par l'OWNER) [D131]. Espace perso : Accueil, Mes recettes, puis les autres modules et Plus [D95, D207]. Quand "Plus" n'aurait qu'une entree, elle devient un onglet et "Plus" disparait (espace perso : Accueil, Mes recettes, Reglages) [D209].
+- **Barre du module** : modules actifs de l'espace courant (Recettes, Planning, Courses, Membres, Reglages). Sur mobile : barre d'onglets en bas, 4 modules maximum puis "Plus" (membres, reglages et modules au-dela du quatrieme, dans l'ordre choisi par l'OWNER) [D131]. Espace perso : Accueil, Mes recettes, puis les autres modules et Plus [D95, D207]. Quand "Plus" n'aurait qu'une entree, elle devient un onglet et "Plus" disparait (espace perso : Accueil, Mes recettes, Reglages) [D209]. A partir de `v2.5.0` [D240] : la barre d'onglets ne contient que des modules, 5 au plus ("Plus" des six modules, modules seulement) ; toucher le nom de l'espace ouvre Membres, Activite et Reglages, puis les autres espaces, y compris en espace perso.
 - **Retour d'une recette** : la fleche ramene a la page d'ou on l'a ouverte (planning a la meme semaine et la meme vue, accueil, recherche, notifications, activite), la liste des recettes sinon [D219] ; elle remonte l'historique au lieu d'empiler une page, le geste retour d'Android ne revient donc pas sur la recette [D224].
 - **Zone de contenu** : liste / detail, avec panneau de detail lateral sur grand ecran et page pleine sur mobile.
 - **En-tete** : recherche, notifications, profil.
@@ -330,4 +330,4 @@ Sans objet [D23] : la V1 n'a pas d'utilisateurs reels, la base et la stack seron
 - 1.12 : flux git par lot et hotfix, D229
 - 1.13 : retours d'usage (tags dans les suggestions, proposition directe d'un repas, semaine gardee, notification lue depuis la liste, ingredients a glisser), D233
 - 1.14 : connexion gardee 90 jours, D234
-- 1.15 : module films et series (a venir), D238 ; audit UX a chaque nouveau module, D239
+- 1.15 : module films et series (a venir), D238 ; audit UX a chaque nouveau module, D239 ; barre d'onglets et feuille de l'espace, D240

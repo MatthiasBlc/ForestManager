@@ -62,4 +62,8 @@ Une action principale claire par ecran, etats vides utiles, feuilles avec l'acti
 
 ## 5. Choix du proprietaire
 
-A trancher au selecteur.
+Tranche au selecteur le 2026-12-29 [D240], avec une consigne : pas de labyrinthe de menus, rester logique, simple et sobre.
+
+- Barre d'onglets : option A. Regle unique : la barre du bas pour les modules, le nom de l'espace pour l'espace.
+- Planning : Idees et Courses visibles, Profils et Reglages dans "...".
+- Corriges aussi : B1, G2, G3, G4, G5, D1, D2, D3, D4. Non retenus : D5, D6.

@@ -128,8 +128,13 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 
 - [x] Etude `10-Etude-Films-Series.md` : besoin, sources, regles, acces, UX (2026-12-29)
 - [x] Points ouverts tranches au selecteur, portes au journal et au CDC [D238, D239] (2026-12-29)
-- [ ] Audit UX complet, mobile d'abord [D239] : constats classes, corrections choisies au selecteur
-- [ ] Corrections UX retenues, dont la barre d'onglets pleine
+- [x] Audit UX complet, mobile d'abord [D239] : constats classes, corrections choisies au selecteur [D240], `11-Audit-UX.md` (2026-12-29)
+- [ ] Corrections UX retenues [D240], en TDD (constats : `11-Audit-UX.md` S3)
+  - [ ] Etape 1 : accueil coupe (B1), listes mal formees (G2), titres coupes (G4)
+  - [ ] Etape 2 : navigation, barre de modules et feuille de l'espace (B2), reperes de page (D3, D4)
+  - [ ] Etape 3 : planning (G1, G5), doublons (D1, D2)
+  - [ ] Etape 4 : cibles a 44 px (G3)
+  - [ ] Etape 5 : E2E (accueil sans debordement a 360 px, "axe" sur la feuille de l'espace), nouveau releve mobile, docs (Parcours, Design system)
 - [ ] Essai de TMDB (cle creee par le proprietaire) : francais, plateformes en France, titres absents de Wikidata et TVmaze
 - [ ] Maquette du module, validee avant le code
 - [ ] Socle : statut `PRIVATE`, statuts ouverts centralises

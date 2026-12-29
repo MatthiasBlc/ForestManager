@@ -1116,3 +1116,16 @@ Revue du module avant le plan (CDC S4.6, P10, matrice B2, schema cible, maquette
 - **Constat** : chaque module charge l'interface. La barre d'onglets mobile d'un groupe complet est deja pleine (Accueil, Recettes, Planning, Courses) : un cinquieme module tombe dans "Plus" (D131).
 - **Choix** : audit de toute l'app, mobile d'abord (375 px, une main), avant la maquette du nouveau module ; le premier a l'ouverture de `v2.5.0`. Constats classes (bloquant, genant, detail), corrections choisies au selecteur, bloquants corriges avant le module.
 - **Ecarte** : audit apres le module (sa place dans la navigation serait a refaire) ; audit a date fixe, sans lien avec les lots.
+
+### D240 - La barre du bas pour les modules, le nom de l'espace pour l'espace - VALIDEE (2026-12-29, selecteur)
+
+- **Constat** : audit UX [D239]. Un cinquieme module tombe dans "Plus" ; la barre du planning deborde sur deux lignes.
+- **Consigne du proprietaire** : pas de labyrinthe de menus, rester logique, simple et sobre.
+- **Choix** :
+  - **Une regle** : la barre d'onglets ne contient que des modules (5 au plus) ; toucher le nom de l'espace ouvre une seule feuille, avec Membres, Activite et Reglages de l'espace courant, puis les autres espaces. Aucun sous-menu dans cette feuille.
+  - "Plus" ne revient qu'a partir de six modules, et ne contient que des modules. L'espace perso suit la meme regle : son onglet Reglages passe dans la feuille.
+  - Planning : Idees et Courses restent visibles ; Profils et Reglages passent dans un menu "...".
+  - Meme passe : constats B1, G2 a G5 et D1 a D4 de l'audit.
+- **Remplace** : la limite de 4 onglets et le contenu de "Plus" (D131), l'onglet Reglages de l'espace perso et les quatre boutons du planning (D209).
+- **Ecarte** : onglets choisis par chacun (un reglage de plus) ; barre inchangee (suivi quotidien a deux gestes). Titre de l'editeur et cartes d'idees (D5, D6 de l'audit) : non retenus.
+- **Detail** : `V2.2/11-Audit-UX.md`.
