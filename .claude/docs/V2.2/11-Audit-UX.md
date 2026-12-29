@@ -7,7 +7,8 @@ Releve du 2026-12-29, avant la maquette du module films et series. Constats clas
 - Stack E2E isolee, front en image de production, Chromium tactile, 375 x 667 px, clair. Groupe complet (4 modules, 3 membres, OWNER), 14 recettes, 5 repas, 3 idees, 8 articles, une suggestion en attente ; puis l'espace perso.
 - 50 captures. Sur chacune : cible tactile reelle (44 px, regle du design system), debordement, textes coupes, axe.
 - Accueil et planning repris a 360, 375, 390 et 412 px. Contrastes en sombre sur 6 ecrans : aucun defaut.
-- **Non couvert** : etats hors ligne, parcours au clavier (seulement les parcours E2E existants), espace perso avec Planning et Courses, vues MEMBER et MODERATOR, bureau, administration, vrai telephone.
+- Complement du meme jour (S6) : hors ligne, clavier, espace perso avec Planning et Courses, vues MEMBER et MODERATOR, bureau.
+- **Non couvert** : administration, vrai telephone.
 - Artefacts ecartes : format des dates (navigateur de test) et "Rien de prevu" sur l'accueil (date figee du navigateur, pas du serveur).
 
 ## 2. Ce qui va bien
@@ -67,3 +68,17 @@ Tranche au selecteur le 2026-12-29 [D240], avec une consigne : pas de labyrinthe
 - Barre d'onglets : option A. Regle unique : la barre du bas pour les modules, le nom de l'espace pour l'espace.
 - Planning : Idees et Courses visibles, Profils et Reglages dans "...".
 - Corriges aussi : B1, G2, G3, G4, G5, D1, D2, D3, D4. Non retenus : D5, D6.
+
+## 6. Complement : autres profils
+
+Mesures automatiques seulement, sans suggestion en attente ; les captures n'ont pas ete relues a l'oeil.
+
+- **Membre, moderateur, bureau (1280 px)** : aucun debordement, aucun defaut axe serieux ou critique.
+- **Espace perso avec Planning et Courses** : deja 5 onglets (Accueil, Mes recettes, Planning, Courses, Reglages). Avec D240, Reglages passe dans la feuille de l'espace : films et series prend la cinquieme place, sans "Plus".
+- **Clavier (bureau, 6 pages)** : focus toujours visible et a l'ecran.
+
+| #   | Constat                                                                                                           | Classe    | Suite                                |
+| --- | ----------------------------------------------------------------------------------------------------------------- | --------- | ------------------------------------ |
+| C1  | Hors ligne, page Membres : contenu toujours en chargement apres 4 s, alors que la page avait ete ouverte en ligne | A classer | Cause a chercher                     |
+| C2  | Hors ligne, boutons encore actifs : Inviter, Generer, Quitter, Supprimer, Transferer, Exporter                    | A classer | Voir si leur feuille bloque l'action |
+| C3  | Clavier : 11 a 13 tabulations avant le contenu, pas de lien d'evitement                                           | Detail    | A choisir                            |
