@@ -640,9 +640,6 @@ a.fm-slot {
   color: var(--ink-muted);
   font: 600 13px/18px var(--font-sans);
 }
-.fm-chip-add {
-  min-height: 44px;
-}
 .fm-chip-add .fm-icon {
   width: 18px;
   height: 18px;
@@ -800,7 +797,6 @@ main[tabindex="-1"]:focus-visible {
     padding: 0 var(--space-2);
   }
   .fm-plan-tools .fm-toolbtn {
-    min-width: 40px;
     padding: 2px 0;
   }
 }

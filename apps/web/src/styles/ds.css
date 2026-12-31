@@ -158,8 +158,9 @@ body {
   background: var(--danger);
   color: var(--on-danger);
 }
+/* Petit bouton : plus etroit, jamais moins haut que la cible tactile [D240]. */
 .fm-btn-sm {
-  min-height: 36px;
+  min-width: var(--size-touch);
   padding: 0 var(--space-3);
   font-size: 13px;
 }
@@ -334,7 +335,8 @@ textarea.fm-input {
 }
 .fm-seg button {
   font: 600 14px/20px var(--font-sans);
-  min-height: 38px;
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
   padding: 0 var(--space-3);
   border: 0;
   border-radius: 8px;
@@ -391,7 +393,8 @@ textarea.fm-input {
 }
 .fm-chip {
   font: 600 14px/20px var(--font-sans);
-  min-height: 36px;
+  min-width: var(--size-touch);
+  min-height: var(--size-touch);
   padding: 0 var(--space-3);
   border-radius: var(--radius-full);
   border: 1px solid var(--line-strong);
@@ -684,7 +687,6 @@ textarea.fm-input {
   flex: 1;
 }
 .fm-toast .fm-btn {
-  min-height: 36px;
   background: transparent;
   color: var(--bg);
   border-color: transparent;
@@ -990,7 +992,7 @@ textarea.fm-input {
   display: none;
   align-items: center;
   gap: var(--space-2);
-  min-height: 40px;
+  min-height: var(--size-touch);
   padding: 0 var(--space-3);
   border-radius: var(--radius-md);
   background: var(--surface-raised);
@@ -1005,6 +1007,17 @@ textarea.fm-input {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Lien du profil : avatar de 32px dans une cible de 44px, sans decaler l'avatar du bord. */
+.fm-top-profile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--size-touch);
+  height: var(--size-touch);
+  margin-right: -6px;
+  border-radius: var(--radius-full);
 }
 
 /* ---------- AppShell ---------- */
@@ -1924,7 +1937,6 @@ textarea.fm-input {
 /* Precision d'une ligne d'ingredient (D4) : sous la ligne, alignee sur l'ingredient */
 .fm-qty-note {
   font-size: 14px;
-  min-height: 36px;
 }
 /* Sous la ligne : "+ Precision" et la case "Facultatif" (D232), discrets */
 .fm-qty-extra {
@@ -1939,7 +1951,7 @@ textarea.fm-input {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
-  min-height: 36px;
+  min-height: var(--size-touch);
   cursor: pointer;
 }
 .fm-qty-optional input {

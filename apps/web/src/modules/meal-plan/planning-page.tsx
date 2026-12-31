@@ -215,7 +215,8 @@ function DayView({
   const { days, mealTimes, today } = props;
   return (
     <div className="fm-stack">
-      <div className="grid grid-cols-7 gap-1">
+      {/* Ecart de 2 px : sept jours de 44 px tiennent sur 360 px. */}
+      <div className="grid grid-cols-7 gap-0.5">
         {days.map((iso) => {
           const { day: short, num } = shortDay(iso);
           return (

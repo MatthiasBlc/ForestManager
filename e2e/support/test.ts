@@ -161,6 +161,42 @@ export async function expectNoA11yViolations(page: Page, include?: string): Prom
   expect(blocking, `axe sur ${page.url()}`).toEqual([]);
 }
 
+/** Cote minimal d'une cible tactile, en pixels CSS (`size-touch` du design system). */
+const TOUCH_TARGET = 44;
+
+/**
+ * Commandes affichees plus petites que la cible tactile, "nom LxH" chacune. Une case ou
+ * un choix se mesure avec son libelle, qui se touche aussi. Hors mesure : les liens dans
+ * une phrase, et ce qui n'est visible que des lecteurs d'ecran ou au clavier. Deux
+ * exceptions, assez hautes mais etroites faute de place : la poignee de deplacement
+ * d'un ingredient (D233) et la grille d'un profil (sept jours et leur libelle).
+ */
+export async function smallTargets(page: Page): Promise<string[]> {
+  return page.evaluate((min) => {
+    const small: string[] = [];
+    const controls = document.querySelectorAll<HTMLElement>(
+      "a[href], button, input, select, textarea, [role=button], [role=menuitem], [role=option]"
+    );
+    for (const control of controls) {
+      // Une feuille ouverte masque le reste de la page : il ne se touche plus.
+      if (control.closest("[aria-hidden=true], [inert], .fm-skip")) continue;
+      const target = control.closest("label") ?? control;
+      if (!target.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+      if (getComputedStyle(target).display === "inline") continue;
+      const { width, height } = target.getBoundingClientRect();
+      if (width <= 1 || height <= 1) continue;
+      // Demi-pixel de tolerance : arrondis de mise en page.
+      const narrow = control.matches(
+        ".fm-qty-grip, [aria-labelledby=profile-grid-title] td button"
+      );
+      if (width >= (narrow ? 24 : min) - 0.5 && height >= min - 0.5) continue;
+      const name = control.getAttribute("aria-label") ?? target.textContent.trim();
+      small.push(`${name || target.className} ${width.toFixed(0)}x${height.toFixed(0)}`);
+    }
+    return small;
+  }, TOUCH_TARGET);
+}
+
 async function resetDatabase(request: APIRequestContext): Promise<void> {
   const response = await request.post(`${API}/__test/reset`);
   expect(response.status(), "reset de la base").toBe(204);

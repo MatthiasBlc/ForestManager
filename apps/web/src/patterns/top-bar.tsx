@@ -125,7 +125,7 @@ export function TopBar(props: ViewProps | EditProps) {
         />
       ) : null}
       {user ? (
-        <Link to={user.to} aria-label={`Profil de ${user.name}`} className="rounded-full">
+        <Link to={user.to} aria-label={`Profil de ${user.name}`} className="fm-top-profile">
           <Avatar name={user.name} src={user.avatarUrl} size={32} />
         </Link>
       ) : null}
