@@ -456,7 +456,9 @@ export function SpaceTagsPage() {
       />
       <div className="fm-stack mx-auto w-full max-w-2xl p-4">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className="m-0 flex-1 font-display text-2xl font-bold">Tags de {spaceName}</h1>
+          <h1 className="sr-only font-display text-2xl font-bold md:not-sr-only md:flex-1">
+            Tags de {spaceName}
+          </h1>
           <Button
             icon="plus"
             {...guard}

@@ -43,7 +43,8 @@ describe("acces", () => {
     const { user, container } = renderWithProviders(<App />, {
       route: `/s/${s.space.id}/meal-plan`,
     });
-    await user.click(await screen.findByRole("link", { name: "Profils de génération" }));
+    await user.click(await screen.findByRole("button", { name: "Menu du planning" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Profils de génération" }));
     expect(await screen.findByRole("heading", { name: "Standard" })).toBeInTheDocument();
     expect(screen.getByText("Par défaut")).toBeInTheDocument();
     expect(
@@ -57,7 +58,7 @@ describe("acces", () => {
     const s = mealPlanServer({ myRole: "MEMBER" });
     renderWithProviders(<App />, { route: `/s/${s.space.id}/meal-plan` });
     await screen.findByRole("heading", { name: "Mardi 10 novembre" });
-    expect(screen.queryByRole("link", { name: "Profils de génération" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Menu du planning" })).not.toBeInTheDocument();
   });
 });
 

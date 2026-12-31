@@ -179,6 +179,19 @@ describe("E-PLANNING en bureau : grille semaine", () => {
     expect(screen.queryByRole("button", { name: /midi/ })).not.toBeInTheDocument();
   });
 
+  it("l'aide des gestes se masque, et reste masquee sur l'appareil (D240)", async () => {
+    const s = mealPlanServer();
+    const first = renderWithProviders(<App />, { route: route(s.space.id) });
+    expect(await screen.findByText(/Appui long sur un repas/)).toBeInTheDocument();
+    await first.user.click(screen.getByRole("button", { name: "Masquer l'aide" }));
+    expect(screen.queryByText(/Appui long sur un repas/)).not.toBeInTheDocument();
+    first.unmount();
+
+    renderWithProviders(<App />, { route: route(s.space.id) });
+    await screen.findAllByRole("button", { name: /Ajouter un repas/ });
+    expect(screen.queryByText(/Appui long sur un repas/)).not.toBeInTheDocument();
+  });
+
   it("glisser un repas sur un autre a la souris les echange (style Trello)", async () => {
     desktop();
     const s = mealPlanServer({

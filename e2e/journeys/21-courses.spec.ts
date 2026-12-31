@@ -71,6 +71,25 @@ test("parcours 21 : depuis le planning, cocher a deux en direct, retirer les ach
   // 2. Lea ouvre Courses par l'onglet, puis "Depuis le planning" : periode de demain
   // a dimanche, ingredients additionnes et tous coches.
   await page.goto(`/s/${space.id}/meal-plan`);
+  // La barre du planning tient sur une ligne des 360 px, toutes ses entrees presentes [D240].
+  const viewport = page.viewportSize();
+  await page.setViewportSize({ width: 360, height: 740 });
+  const tops: number[] = [];
+  for (const tool of [
+    page.getByRole("button", { name: "Semaine précédente" }),
+    page.getByRole("button", { name: "Aujourd'hui" }),
+    page.getByRole("link", { name: "Idées de repas" }),
+    page.getByRole("button", { name: "Ajouter à la liste de courses" }),
+    page.getByRole("button", { name: "Menu du planning" }),
+  ]) {
+    await expect(tool).toBeVisible();
+    const box = await tool.boundingBox();
+    if (!box) throw new Error("outil hors de la page");
+    expect(box.x + box.width).toBeLessThanOrEqual(360);
+    tops.push(box.y + box.height / 2);
+  }
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(10);
+  if (viewport) await page.setViewportSize(viewport);
   await page.getByRole("link", { name: "Courses" }).click();
   await expect(page).toHaveURL(new RegExp(`${listUrl}$`));
   await expect(page.getByRole("heading", { name: "Courses", level: 1 })).toBeVisible();

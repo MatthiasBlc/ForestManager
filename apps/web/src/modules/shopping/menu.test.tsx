@@ -1,5 +1,5 @@
 // Liste de courses (C9 etape 4c) : menu du module [D228, D231]. Retirer les achetes
-// (Annuler dans le toast), Depuis le planning, gerer les sections (ajouter, renommer,
+// (Annuler dans le toast), gerer les sections (ajouter, renommer,
 // ordonner, supprimer : ses articles vont dans "Autres"), reglages (role minimal).
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
@@ -77,6 +77,16 @@ describe("menu du module", () => {
     renderWithProviders(<App />, { route: route(s) });
     await screen.findByRole("checkbox", { name: "Lait" });
     expect(screen.queryByRole("button", { name: "Menu de la liste" })).not.toBeInTheDocument();
+  });
+
+  it("Depuis le planning : dans l'en-tete seulement, pas en double dans le menu (D240)", async () => {
+    const { menu } = await openMenu(menuServer({ mealPlan: {} }));
+    expect(
+      await screen.findByRole("button", { name: "Depuis le planning", hidden: true })
+    ).toBeInTheDocument();
+    expect(
+      within(menu).queryByRole("menuitem", { name: "Depuis le planning" })
+    ).not.toBeInTheDocument();
   });
 
   it("reglages reserves au proprietaire", async () => {

@@ -299,15 +299,6 @@ export function ShoppingPage() {
                   icon: "check",
                   disabled: bought === 0,
                 },
-                ...(withPlan && planSettings.data
-                  ? [
-                      {
-                        id: "from-plan" as const,
-                        label: "Depuis le planning",
-                        icon: "calendar" as const,
-                      },
-                    ]
-                  : []),
                 { id: "sections", label: "Gérer les sections", icon: "list" },
                 ...(list.data.can.setEditRole && space.data?.kind !== "PERSONAL"
                   ? [{ id: "settings" as const, label: "Réglages", icon: "settings" as const }]

@@ -17,6 +17,11 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
+async function openSettings(user: ReturnType<typeof renderWithProviders>["user"]) {
+  await user.click(await screen.findByRole("button", { name: "Menu du planning" }));
+  await user.click(await screen.findByRole("menuitem", { name: "Réglages du planning" }));
+}
+
 describe("module Planning dans l'espace", () => {
   it("apparait dans la navigation quand il est actif", async () => {
     const s = mealPlanServer();
@@ -25,18 +30,22 @@ describe("module Planning dans l'espace", () => {
     expect(links[0]).toHaveAttribute("href", `/s/${s.space.id}/meal-plan`);
   });
 
-  it("Idees, Profils et Reglages : icone et libelle court visibles (D209)", async () => {
+  it("Idees visible en icone et mot court, Profils et Reglages dans le menu (D240)", async () => {
     const s = mealPlanServer({ myRole: "OWNER" });
-    renderWithProviders(<App />, { route: `/s/${s.space.id}/meal-plan` });
+    const { user } = renderWithProviders(<App />, { route: `/s/${s.space.id}/meal-plan` });
     expect(await screen.findByRole("link", { name: "Idées de repas" })).toHaveTextContent(
       /^Idées$/
     );
-    expect(await screen.findByRole("link", { name: "Profils de génération" })).toHaveTextContent(
-      /^Profils$/
-    );
-    expect(await screen.findByRole("button", { name: "Réglages du planning" })).toHaveTextContent(
-      /^Réglages$/
-    );
+    const trigger = await screen.findByRole("button", { name: "Menu du planning" });
+    expect(screen.queryByText("Profils")).not.toBeInTheDocument();
+    expect(screen.queryByText("Réglages du planning")).not.toBeInTheDocument();
+    await user.click(trigger);
+    const menu = await screen.findByRole("menu", { name: "Menu du planning" });
+    expect(
+      within(menu)
+        .getAllByRole("menuitem")
+        .map((item) => item.textContent)
+    ).toEqual(["Profils de génération", "Réglages du planning"]);
   });
 
   it("un membre ne voit pas les reglages", async () => {
@@ -45,7 +54,7 @@ describe("module Planning dans l'espace", () => {
     expect(await screen.findByRole("heading", { name: "Planning" })).toBeInTheDocument();
     // Reglages charges : l'absence du bouton vient des droits, pas du chargement.
     expect(await screen.findByRole("heading", { name: "Mardi 10 novembre" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Réglages du planning" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Menu du planning" })).not.toBeInTheDocument();
   });
 });
 
@@ -55,7 +64,7 @@ describe("F-REGLAGES-PLANNING", () => {
     const { user, container } = renderWithProviders(<App />, {
       route: `/s/${s.space.id}/meal-plan`,
     });
-    await user.click(await screen.findByRole("button", { name: "Réglages du planning" }));
+    await openSettings(user);
     const sheet = await screen.findByRole("dialog", { name: "Réglages du planning" });
     expect(within(sheet).getByRole("button", { name: "Midi" })).toHaveAttribute(
       "aria-pressed",
@@ -87,7 +96,7 @@ describe("F-REGLAGES-PLANNING", () => {
   it("refuse d'enregistrer sans aucun repas", async () => {
     const s = mealPlanServer({ myRole: "OWNER", settings: { mealTimes: ["DINNER"] } });
     const { user } = renderWithProviders(<App />, { route: `/s/${s.space.id}/meal-plan` });
-    await user.click(await screen.findByRole("button", { name: "Réglages du planning" }));
+    await openSettings(user);
     const sheet = await screen.findByRole("dialog", { name: "Réglages du planning" });
     await user.click(within(sheet).getByRole("button", { name: "Soir" }));
     expect(within(sheet).getByText("Choisis au moins un repas.")).toBeInTheDocument();
@@ -97,7 +106,7 @@ describe("F-REGLAGES-PLANNING", () => {
   it("l'OWNER choisit qui peut modifier les repas", async () => {
     const s = mealPlanServer({ myRole: "OWNER" });
     const { user } = renderWithProviders(<App />, { route: `/s/${s.space.id}/meal-plan` });
-    await user.click(await screen.findByRole("button", { name: "Réglages du planning" }));
+    await openSettings(user);
     const sheet = await screen.findByRole("dialog", { name: "Réglages du planning" });
     const group = within(sheet).getByRole("radiogroup", { name: "Qui peut modifier les repas" });
     await user.click(within(group).getByRole("radio", { name: /Modérateurs et propriétaire/ }));

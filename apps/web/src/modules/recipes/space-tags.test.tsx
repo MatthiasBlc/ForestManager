@@ -26,7 +26,10 @@ describe("tags de l'espace (E-TAGS-ESPACE, D216)", () => {
     const s = recipeServer({ myRole: "MODERATOR" });
     const { user } = renderWithProviders(<App />, { route: `/s/${s.space.id}/settings` });
     await user.click(await screen.findByRole("link", { name: /Tags de l'espace/ }));
-    expect(await screen.findByRole("heading", { name: "Tags de Famille" })).toBeInTheDocument();
+    // L'en-tete affiche deja "Tags" : sur telephone, ce titre est seulement lu (D240).
+    expect(await screen.findByRole("heading", { level: 1, name: "Tags de Famille" })).toHaveClass(
+      "sr-only"
+    );
 
     const member = recipeServer();
     renderWithProviders(<App />, { route: `/s/${member.space.id}/settings` });

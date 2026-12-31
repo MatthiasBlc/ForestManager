@@ -18,6 +18,7 @@ import { spaceQuery } from "../../core/session/queries.ts";
 import { errorMessage } from "../../i18n/index.ts";
 import { api } from "../../lib/api.ts";
 import { useMediaQuery } from "../../lib/use-media-query.ts";
+import { ActionMenu } from "../../ui/action-menu.tsx";
 import { PullToRefresh } from "../../ui/pull-to-refresh.tsx";
 import { Button, IconButton } from "../../ui/button.tsx";
 import { SegmentedControl } from "../../ui/controls.tsx";
@@ -37,6 +38,7 @@ import {
   whenLabel,
 } from "./dates.ts";
 import { MEAL_TIME_LABELS, recipeHref } from "./format.ts";
+import { hideHelp, isHelpHidden } from "./gesture-help.ts";
 import { GenerateSheet } from "./generate-sheet.tsx";
 import { EmptyCell, MealSlot, type SlotKind } from "./meal-slot.tsx";
 import { MealSheet } from "./meal-sheet.tsx";
@@ -274,6 +276,7 @@ function WeekList(props: CalendarProps) {
 
 export function PlanningPage() {
   const { spaceId = "" } = useParams();
+  const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const wide = useMediaQuery(WIDE);
   const queryClient = useQueryClient();
@@ -316,6 +319,7 @@ export function PlanningPage() {
     );
   };
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [helpHidden, setHelpHidden] = useState(isHelpHidden);
   const [generateOpen, setGenerateOpen] = useUrlFlag("generate", settings.data?.can.manage);
   const [open, setOpen] = useState<MealCell | null>(null);
   const [swapFrom, setSwapFrom] = useState<MealCell | null>(null);
@@ -519,23 +523,18 @@ export function PlanningPage() {
           </button>
         ) : null}
         {settings.data?.can.manage ? (
-          <Link to="profiles" className="fm-toolbtn" aria-label="Profils de génération">
-            <Icon name="puzzle" />
-            <span>Profils</span>
-          </Link>
-        ) : null}
-        {settings.data?.can.manage ? (
-          <button
-            type="button"
-            className="fm-toolbtn"
-            aria-label="Réglages du planning"
-            onClick={() => {
-              setSettingsOpen(true);
+          <ActionMenu
+            label="Menu du planning"
+            trigger={<IconButton icon="more" label="Menu du planning" />}
+            items={[
+              { id: "profiles", label: "Profils de génération", icon: "puzzle" },
+              { id: "settings", label: "Réglages du planning", icon: "settings" },
+            ]}
+            onSelect={(id) => {
+              if (id === "profiles") void navigate("profiles");
+              else setSettingsOpen(true);
             }}
-          >
-            <Icon name="settings" />
-            <span>Réglages</span>
-          </button>
+          />
         ) : null}
         {wide ? generateButton : null}
       </div>
@@ -564,13 +563,23 @@ export function PlanningPage() {
         <p className="m-0 text-sm text-ink-muted">{READ_ONLY_NOTE[settings.data.editRole]}</p>
       ) : null}
       {content}
-      {canEdit ? (
-        <p className="m-0 text-sm text-ink-muted">
-          {wide
-            ? "Glisse un repas sur un autre pour les échanger ; clic droit : sa recette."
-            : "Appui long sur un repas, puis glisse-le sur un autre pour les échanger ; sans bouger : sa recette."}{" "}
-          Les repas verrouillés ne bougent pas à la génération.
-        </p>
+      {canEdit && !helpHidden ? (
+        <div className="flex items-start gap-2 text-sm text-ink-muted">
+          <p className="m-0 flex-1">
+            {wide
+              ? "Glisse un repas sur un autre pour les échanger ; clic droit : sa recette."
+              : "Appui long sur un repas, puis glisse-le sur un autre pour les échanger ; sans bouger : sa recette."}{" "}
+            Les repas verrouillés ne bougent pas à la génération.
+          </p>
+          <IconButton
+            icon="x"
+            label="Masquer l'aide"
+            onClick={() => {
+              hideHelp();
+              setHelpHidden(true);
+            }}
+          />
+        </div>
       ) : null}
       {settings.data && open ? (
         <MealSheet
