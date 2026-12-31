@@ -104,6 +104,7 @@ Chaque parcours tourne en **mobile** (projet par defaut) ; ceux marques (D) tour
 22. Droit d'edition [D235] : l'autrice laisse un membre modifier ses recettes depuis les membres (feuille, ligne sous le nom des deux cotes) ; le membre est prevenu en direct, modifie une recette perso partagee (rappel en tete de l'editeur), l'autrice est prevenue et la notification ouvre l'historique ; le droit retire pendant une seconde modification, l'enregistrement est refuse et le brouillon reste.
 23. Accueil d'un groupe [D236] : accueil par defaut (raccourcis sans "Inviter" a deux, "N a acheter", recemment ajoutees) ; un membre suggere et ajoute un article, l'accueil de l'OWNER suit sans recharger ("En attente pour moi" en tete, compteur) ; la suggestion s'ouvre depuis l'accueil ; l'OWNER active "Que cuisiner ?" et "Idees de repas", ajoute le raccourci Membres et propose son accueil a tout l'espace ; le membre, qui n'a rien change, le voit et n'a pas "Proposer" ; "Proposer une idee" et "Nouvelle recette" ouvrent leur formulaire. (D) Second test : a 360 px, une suggestion au titre long ne fait pas deborder l'accueil et le titre d'un en-tete simple reste entier.
 24. Idees de repas dans la generation [D237] : regle "Les idees" ajoutee au profil (2 fois par semaine), endormie quand l'interrupteur est eteint ; la generation place les deux idees, qui passent dans "Deja planifiees" ; le repas d'une idee vide, elle revient ; "Remettre dans les idees" fait revenir l'autre, son repas reste au planning.
+25. Cibles tactiles [D240] : a 360 px, ecrans et feuilles de tous les jours (accueil, recettes, editeur, planning, courses, espace, profil) ; toute commande fait au moins 44 px de cote, aucun ecran ne deborde.
 
 ## 5. Donnees de test [D79]
 
@@ -151,7 +152,7 @@ La matrice des permissions est couverte a **100 % des couples route x role** par
 - **Contrastes** : un test unitaire relit `tokens.json` du design system et verifie, pour les six themes, les paires texte / fond a 4.5:1 et les bordures et le focus a 3:1 (la meme verification que celle faite a la creation des tokens).
 - **Clavier** : parcours 14 ; focus visible, ordre logique, feuilles fermables avec Echap et focus rendu.
 - **Lecteurs d'ecran** : noms accessibles des icones seules et des controles, verifies par Testing Library (`getByRole` avec `name`).
-- **Cibles tactiles** : test de composants qui mesure les controles interactifs (>= 44 px).
+- **Cibles tactiles** : mesurees dans le navigateur par le parcours 25 (>= 44 px, `smallTargets` de `e2e/support/test.ts`).
 
 ## 9. Hors ligne et PWA
 
