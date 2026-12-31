@@ -124,6 +124,8 @@ Demande du proprietaire (2026-12-29) : penser UX a chaque ajout et refaire regul
 - **Quoi** : les parcours principaux a 375 px, a une main, dans un espace perso et un groupe complet. On compte les gestes, et on releve les ecrans charges, chemins en double, reglages sans usage, libelles incoherents, cibles sous 44 px, etats vides et hors ligne, acces clavier et contrastes.
 - **Sortie** : une etude courte, constats classes (bloquant, genant, detail), corrections choisies au selecteur. Les bloquants passent avant le nouveau module.
 
+**Ecrans valides le 2026-12-31 [D241] : `12-Maquette-Films-Series.html` fait foi** sur les esquisses ci-dessous, qui gardent le raisonnement.
+
 ### Budget du module
 
 - **Un onglet, une page**, plus la fiche d'un titre et la recherche. Aucun sous-onglet.

@@ -211,7 +211,8 @@ Reprise de la V1 (page utilisateur, gestion admin), generation revue [D187] :
 - F-WAT-2 Independance (`v2.5.0`) : suivi et fiche d'identite des titres gardes chez nous ; TMDB n'est qu'un cache effacable sans perte de suivi.
 - F-WAT-3 Acces : beta privee, invisible au catalogue (`v2.5.0`) ; puis accorde, eteint, a l'espace perso des membres d'un groupe equipe, et conserve ensuite (`v2.6.0`).
 - F-WAT-4 Groupe (`v2.6.0`) : liste commune, envies de chacun, plateformes du foyer, "Vu ensemble" pour les presents choisis, annulable et refusable par chacun.
-- Regles detaillees : `V2.2/10-Etude-Films-Series.md`.
+- F-WAT-5 Ecrans (`v2.5.0`) : onglet "Series", une page, "Ma liste", la fiche et la recherche ; resume et image d'un episode non vu masques [D241].
+- Regles detaillees : `V2.2/10-Etude-Films-Series.md` ; ecrans : `V2.2/12-Maquette-Films-Series.html`.
 
 ## 5. UX et design system
 
@@ -331,3 +332,4 @@ Sans objet [D23] : la V1 n'a pas d'utilisateurs reels, la base et la stack seron
 - 1.13 : retours d'usage (tags dans les suggestions, proposition directe d'un repas, semaine gardee, notification lue depuis la liste, ingredients a glisser), D233
 - 1.14 : connexion gardee 90 jours, D234
 - 1.15 : module films et series (a venir), D238 ; audit UX a chaque nouveau module, D239 ; barre d'onglets et feuille de l'espace, D240
+- 1.16 : ecrans du suivi des films et series, D241

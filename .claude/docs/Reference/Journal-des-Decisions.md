@@ -1130,3 +1130,13 @@ Revue du module avant le plan (CDC S4.6, P10, matrice B2, schema cible, maquette
 - **Remplace** : la limite de 4 onglets et le contenu de "Plus" (D131), l'onglet Reglages de l'espace perso et les quatre boutons du planning (D209).
 - **Ecarte** : onglets choisis par chacun (un reglage de plus) ; barre inchangee (suivi quotidien a deux gestes). Titre de l'editeur et cartes d'idees (D5, D6 de l'audit) : non retenus.
 - **Detail** : `V2.2/11-Audit-UX.md`.
+
+### D241 - Films et series : ecrans du suivi personnel - VALIDEE (2026-12-31, proprietaire au selecteur ; maquette `V2.2/12-Maquette-Films-Series.html`)
+
+- **Constat** : l'etude [D238] prevoyait une page, une fiche et une recherche, sans endroit pour les titres termines ou arretes ; "Films et series" est trop long pour un onglet.
+- **Choix du proprietaire** : onglet "Series" (titre de page complet) ; une page "Ma liste", filtree par etat ; resume et image d'un episode non vu masques, son titre reste lisible.
+- **Relecture UX, demandee par le proprietaire comme condition de sa validation** :
+  - "Ou en es-tu ?" : toucher le dernier episode vu suffit, "Annuler" rattrape une erreur.
+  - Fiche : une action principale ("Marquer S02E05 vu") ; toucher un episode le deplie ("Afficher", "Vu jusqu'ici"), sans menu par ligne.
+  - "A suivre" : cinq series au plus, la derniere regardee en premier.
+- **Ecarte** : onglets "A suivre" (nom de la premiere section) et "Ecran" ; sections repliees sur la page (elle s'allonge) ; masquer aussi le titre des episodes.

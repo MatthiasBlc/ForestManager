@@ -117,13 +117,15 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .empty b { font: 600 20px/1.3 var(--display); }
 .empty p { margin: 0 0 8px; color: var(--muted); }
 
-.hero { position: relative; height: 190px; margin: -12px -16px 0; overflow: hidden; }
+.hero { position: relative; height: 150px; margin: -12px -16px 0; overflow: hidden; }
 .hero .po { width: 100%; height: 100%; border-radius: 0; }
 .hero::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, var(--bg)); }
 .ti { margin-top: -34px; position: relative; }
 .ti b { display: block; font: 700 24px/1.15 var(--display); }
 .ti span { color: var(--muted); font-size: 14px; }
 .epi { display: flex; align-items: center; padding-left: 12px; min-height: 52px; border-top: 1px solid var(--line); }
+.acts { display: flex; gap: 20px; padding-left: 46px; }
+.acts .lk { min-height: 44px; display: flex; align-items: center; font-size: 14.5px; }
 .epi .ep { width: 34px; color: var(--muted); }
 
 .scrim { position: absolute; inset: 0; background: var(--overlay); }
@@ -169,17 +171,17 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <section><h2>Gestes depuis la page</h2>
 <div class="ge">Cocher le prochain épisode<b>1</b></div>
 <div class="ge">Ajouter un film à voir<b>2, plus la saisie</b></div>
-<div class="ge">Ajouter une série et dire où j'en suis<b>4 ou 5, plus la saisie</b></div>
+<div class="ge">Ajouter une série et dire où j'en suis<b>3 ou 4, plus la saisie</b></div>
 <div class="ge">Marquer un film de la liste comme vu<b>2</b></div>
 <div class="ge">Arrêter une série<b>3</b></div>
 </section>
 <section><h2>Choix faits dans cette maquette</h2><ul>
-<li>« À suivre » : la dernière série regardée en premier. Une série à jour quitte la liste et revient à la sortie de l'épisode suivant.</li>
+<li>« À suivre » : la dernière série regardée en premier. Cinq au plus, puis « Tout voir ». Une série à jour quitte la liste et revient à la sortie de l'épisode suivant.</li>
 <li>« À voir » mélange films et séries ; le type est écrit sous l'affiche.</li>
-<li>« Ma liste » est une page de plus que l'étude : sans elle, les titres terminés ou arrêtés n'avaient pas de place.</li>
-<li>Ajouter une série demande tout de suite où tu en es. Fermer la feuille la laisse « À voir ».</li>
+<li>« Ma liste » réunit tous les titres, terminés et arrêtés compris, filtrés par état.</li>
+<li>Ajouter une série demande tout de suite où tu en es. Fermer la feuille la laisse « À voir ». Un doigt qui glisse se rattrape avec « Annuler ».</li>
 <li>Le titre d'un épisode reste lisible ; son résumé et son image sont masqués tant qu'il n'est pas vu.</li>
-<li>Une seule action principale par fiche ; tout le reste est dans « ... ».</li>
+<li>Une seule action principale par fiche. Sur une série arrêtée, elle devient « Reprendre la série ».</li>
 </ul></section>
 </div>
 </div>
@@ -210,7 +212,7 @@ const ck = (on, off, id = '') => `<span class="ck ${on ? 'on' : ''} ${off ? 'off
 const top = (t = 'Films et séries', s = 'Mon espace') => `<div class="top"><span class="dot">M</span><span class="t">${t}<small>${s}</small></span><span class="ib">${ic('search')}</span><span class="ib">${ic('bell')}</span></div>`;
 const topB = (t, more) => `<div class="top" style="padding-left:4px"><span class="ib">${ic('back')}</span><span class="t">${t}</span>${more ? `<span class="ib">${ic('more')}</span>` : ''}</div>`;
 const tabs = (on = 4) => `<div class="tabs">${[['home', 'Accueil'], ['book', 'Recettes'], ['cal', 'Planning'], ['cart', 'Courses'], ['tv', 'Séries']].map(([i, l], n) => `<span class="${n === on ? 'on' : ''}">${ic(i)}${l}</span>`).join('')}</div>`;
-const field = `<div class="field">${ic('search')}Ajouter un film ou une série</div>`;
+const field = `<div class="field">${ic('plus')}Ajouter un film ou une série</div>`;
 const row = (img, t, e, s, pct, end) => `<div class="row">${img}<span class="g"><b>${t}</b><small><span class="ep">${e}</span> ${s}</small>${pct == null ? '' : `<div class="bar"><i style="width:${pct}%"></i></div>`}</span>${end}</div>`;
 const rail = (l, noImg) => `<div class="rail">${l.map(([k, t, s]) => `<div>${noImg ? ini(t, 'm') : po(k, 'm')}${noImg ? '' : `<b>${t}</b>`}<small>${s}</small></div>`).join('')}</div>`;
 const sh = (t, a) => `<div class="sh">${t}${a ? `<a>${a}${ic('right')}</a>` : ''}</div>`;
@@ -228,30 +230,34 @@ document.getElementById('a').innerHTML =
   phone('Page de départ', 'La case marque l\'épisode vu et la ligne passe au suivant. Toucher le titre ouvre sa fiche.',
     top() + `<div class="body">${field}<div class="sec">${sh('À suivre')}<div class="card" id="live"></div></div>${bientot}<div class="sec">${sh('À voir', 'Tout voir')}${rail(voir)}</div></div><div class="toast" id="tst" role="status" hidden><span id="msg"></span><button id="undo">Annuler</button></div>` + tabs()) +
   phone('Bas de la page', 'Le reste tient sur une ligne. Les mentions imposées par la source ferment la page.',
-    top() + `<div class="body">${bientot}<div class="sec">${sh('À voir', 'Tout voir')}${rail(voir)}</div><div class="card">${ln('Ma liste complète', '42 titres')}</div><p class="sub">Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB. Plateformes : JustWatch.</p></div>` + tabs()) +
+    top() + `<div class="body">${bientot}<div class="sec">${sh('À voir', 'Tout voir')}${rail(voir)}</div><div class="card">${ln('Ma liste', '42 titres')}</div><p class="sub">Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB. Plateformes : JustWatch.</p></div>` + tabs()) +
   phone('Premier usage', 'Une seule chose à faire. Aucun réglage demandé.',
     top() + `<div class="body"><div class="empty">${po('marees', 'm')}<b>Retrouve tes séries</b><p>Ajoute celles que tu regardes et dis où tu en es. La suite s'affichera ici.</p><span class="btn">${ic('plus')}Ajouter un film ou une série</span></div></div>` + tabs()) +
   phone('Hors ligne', 'Lecture seule. Une affiche absente laisse son titre ou son initiale : l\'app resterait ainsi si TMDB fermait.',
-    top() + `<div class="ban">${ic('off')}Hors ligne : tu peux lire, pas cocher.</div><div class="body"><div class="field" style="opacity:.5">${ic('search')}Ajouter un film ou une série</div>${aSuivre(1, 1)}<div class="sec">${sh('À voir', 'Tout voir')}${rail(voir, 1)}</div></div>` + tabs());
+    top() + `<div class="ban">${ic('off')}Hors ligne : tu peux lire, pas cocher.</div><div class="body"><div class="field" style="opacity:.5">${ic('plus')}Ajouter un film ou une série</div>${aSuivre(1, 1)}<div class="sec">${sh('À voir', 'Tout voir')}${rail(voir, 1)}</div></div>` + tabs());
 
 const res = (k, t, s, b) => `<div class="row" style="padding-right:8px">${po(k)}<span class="g"><b>${t}</b><small>${s}</small></span>${b}</div>`;
-const add = `<span class="btn gh sm">${ic('plus')}Ajouter</span>`;
+const add = `<span class="btn gh sm" style="width:44px;padding:0">${ic('plus')}</span>`;
 const recherche = `${topB('Ajouter')}<div class="body"><div class="field f">${ic('search')}marées${ic('x')}</div><div class="card">${res('marees', 'Les Marées', 'Série, 2023, 2 saisons', add)}${res('train', 'Marées basses', 'Film, 2011', add)}${res('refuge', 'La Marée haute', 'Film, 1998', `<span class="lk" style="padding-right:8px">À voir</span>`)}</div><p class="sub">Titre introuvable ? <span class="lk">Garder « marées » tel quel</span></p></div>`;
 document.getElementById('b').innerHTML =
-  phone('Recherche', 'Un titre déjà suivi montre son état. Un titre inconnu peut être gardé avec le nom saisi.', recherche) +
-  phone('Où en es-tu ?', 'S\'ouvre après « Ajouter » pour une série. Choisir la saison, puis l\'épisode : tout ce qui précède est coché, sans date.',
-    recherche + sheet('Où en es-tu ?', `<p class="sub">Les Marées : dernier épisode vu</p><div class="chips"><span class="chip">Saison 1</span><span class="chip on">Saison 2</span></div><div class="nums">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<span class="chip ${n === 4 ? 'on' : n > 6 ? 'no' : ''}">${n}</span>`).join('')}</div><span class="btn">Vu jusqu'à S02E04</span><div class="two"><span class="btn gh">Pas commencée</span><span class="btn gh">Tout vu</span></div>`)) +
+  phone('Recherche', 'Le « + » ajoute ; un titre déjà suivi montre son état. Un titre inconnu peut être gardé avec le nom saisi.', recherche) +
+  phone('Où en es-tu ?', 'S\'ouvre après l\'ajout d\'une série, sur la dernière saison. Toucher un épisode coche tout ce qui précède, sans date, et ferme la feuille.',
+    recherche + sheet('Où en es-tu ?', `<p class="sub">Les Marées : touche le dernier épisode vu.</p><div class="chips"><span class="chip">Saison 1</span><span class="chip on">Saison 2</span></div><div class="nums">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<span class="chip ${n === 4 ? 'on' : n > 6 ? 'no' : ''}">${n}</span>`).join('')}</div><div class="two"><span class="btn gh">Pas commencée</span><span class="btn gh">Tout vu</span></div>`)) +
   phone('On enchaîne', 'La recherche reste ouverte et le champ se vide, prêt pour la série suivante.',
-    `${topB('Ajouter')}<div class="body"><div class="field f">${ic('search')}<span style="color:var(--muted)">Titre d'un film ou d'une série</span></div><div class="sec">${sh('Ajoutés à l\'instant')}<div class="card">${res('marees', 'Les Marées', 'En cours, vu jusqu\'à S02E04', '')}${res('brigade', 'Brigade Nord', 'En cours, vu jusqu\'à S03E10', '')}${res('train', 'Dernier wagon', 'Film, à voir', '')}</div></div></div><div class="toast" style="bottom:16px"><span>Les Marées ajoutée</span><u>Annuler</u></div>`);
+    `${topB('Ajouter')}<div class="body"><div class="field f">${ic('search')}<span style="color:var(--muted)">Titre d'un film ou d'une série</span></div><div class="sec">${sh('Ajoutés à l\'instant')}<div class="card">${res('marees', 'Les Marées', 'En cours, vu jusqu\'à S02E04', '')}${res('brigade', 'Brigade Nord', 'En cours, vu jusqu\'à S03E10', '')}${res('train', 'Dernier wagon', 'Film, à voir', '')}</div></div></div><div class="toast" style="bottom:16px"><span>Les Marées : vu jusqu'à S02E04</span><u>Annuler</u></div>`);
 
-const epi = (n, t, on, x = '') => `<div class="epi" style="${x}"><span class="ep">${n}</span><span class="g"><b style="font-weight:600">${t}</b></span>${ck(on)}<span class="ib" style="margin-left:-8px">${ic('more')}</span></div>`;
-const serie = `${topB('', 1)}<div class="body"><div class="hero">${po('marees')}</div><div class="ti"><b>Les Marées</b><span>Série, 2023, en cours. Sur Canal+</span></div><span class="btn">${ic('check')}S02E05 vu</span><div class="card"><div class="ln"><b>Saison 2</b><small>4 sur 8</small>${ic('down')}</div>${epi(4, 'Vent d\'est', 1)}<div style="background:var(--accent-soft)">${epi(5, 'La digue', 0)}<p class="sub" style="padding:0 12px 12px 46px">Résumé masqué. <span class="lk">Afficher</span></p></div>${epi(6, 'Basse mer', 0)}</div><div class="card"><div class="ln"><b>Saison 1</b><small>Vue</small>${ic('right')}</div></div></div>`;
+const epi = (n, t, on, x = '') => `<div class="epi"><span class="ep">${n}</span><span class="g"><b style="font-weight:600">${t}</b></span>${on === null ? `<small class="sub" style="padding-right:12px">${x}</small>` : ck(on)}</div>`;
+const serie = (open = 5) => {
+  const det = n => n === open ? `<p class="sub" style="padding:0 12px 4px 46px">Résumé et image masqués.</p><div class="acts"><span class="lk">Afficher</span>${n > 5 ? '<span class="lk">Vu jusqu\'ici</span>' : ''}</div>` : '';
+  const l = (n, t, on, d) => `<div${n === open ? ' style="background:var(--accent-soft)"' : ''}>${epi(n, t, on, d)}${det(n)}</div>`;
+  return `${topB('', 1)}<div class="body"><div class="hero">${po('marees')}</div><div class="ti"><b>Les Marées</b><span>Série, 2023, en cours. Sur Canal+</span></div><span class="btn">${ic('check')}Marquer S02E05 vu</span><div class="card"><div class="ln"><b>Saison 2</b><small>4 sur 8</small>${ic('down')}</div>${l(4, 'Vent d\'est', 1)}${l(5, 'La digue', 0)}${l(6, 'Basse mer', 0)}${l(7, 'Le chenal', null, 'ven. 8 janv.')}</div></div>`;
+};
 document.getElementById('c').innerHTML =
-  phone('Série en cours', 'Un seul bouton : le prochain épisode. La saison en cours est ouverte, les autres repliées.', serie + tabs()) +
-  phone('Menu d\'un épisode', 'Le rattrapage reste possible ici. Le « ... » d\'une saison propose « Saison vue ».', serie + sheet('S02E06, Basse mer', `<div class="menu">${ln('Vu jusqu\'ici', 'coche E05 et E06', '')}${ln('Vu', 'seulement E06', '')}${ln('Afficher le résumé', '', '')}</div>`)) +
-  phone('Film à voir', 'Même fiche, sans saisons. Une fois vu, le bouton devient « Vu le 31 décembre » et se retire d\'un geste.',
-    `${topB('', 1)}<div class="body"><div class="hero">${po('train')}</div><div class="ti"><b>Dernier wagon</b><span>Film, 2019, 1 h 48</span></div><span class="btn">${ic('check')}Vu</span><p style="margin:0">Une contrôleuse découvre, au terminus, un passager que personne n'a vu monter. Il connaît pourtant chaque arrêt de sa vie.</p><div class="card">${ln('Où le voir', 'Arte, Netflix', '')}${ln('À louer', 'Apple TV', '')}</div><p class="sub">Plateformes en France, selon JustWatch.</p></div>` + tabs()) +
-  phone('Menu du titre', 'Arrêter garde l\'historique. Retirer l\'efface, donc demande confirmation.', serie + sheet('Les Marées', `<div class="menu">${ln('Où en es-tu ?', 'S02E04', '')}${ln('Tout vu', '', '')}${ln('Arrêter la série', 'garde l\'historique', '')}${ln('Retirer de ma liste', '', '', 'dg')}</div>`));
+  phone('Série en cours', 'Le bouton marque le prochain épisode. La saison en cours s\'ouvre sur lui, les autres sont repliées. Un épisode pas encore sorti montre sa date.', serie() + tabs()) +
+  phone('Rattraper depuis la fiche', 'Toucher un épisode le déplie, sans feuille ni menu. « Vu jusqu\'ici » coche aussi les précédents ; « Saison vue » se trouve sous son dernier épisode.'.replace(/« /g, '«\u00a0').replace(/ »/g, '\u00a0»'), serie(6) + tabs()) +
+  phone('Film à voir', 'Même fiche, sans saisons. Une fois vu, le bouton laisse place à « Vu le 31 décembre », avec « Annuler ».',
+    `${topB('', 1)}<div class="body"><div class="hero">${po('train')}</div><div class="ti"><b>Dernier wagon</b><span>Film, 2019, 1 h 48</span></div><span class="btn">${ic('check')}Marquer comme vu</span><p style="margin:0">Une contrôleuse découvre, au terminus, un passager que personne n'a vu monter. Il connaît pourtant chaque arrêt de sa vie.</p><div class="card">${ln('Où le voir', 'Arte, Netflix', '')}${ln('À louer', 'Apple TV', '')}</div><p class="sub">Plateformes en France, selon JustWatch.</p></div>` + tabs()) +
+  phone('Menu du titre', 'Arrêter garde l\'historique. Retirer l\'efface, donc demande confirmation.', serie() + sheet('Les Marées', `<div class="menu">${ln('Où en es-tu ?', 'S02E04', '')}${ln('Arrêter la série', 'garde l\'historique', '')}${ln('Retirer de ma liste', '', '', 'dg')}</div>`));
 
 const lib = [['marees', 'Les Marées', 'S02E05 à suivre'], ['brigade', 'Brigade Nord', 'S04E01 à suivre'], ['orbite', 'Station Vega', 'À jour, suite le 8 janv.'], ['train', 'Dernier wagon', 'Film, à voir'], ['masque', 'Le Masque jaune', 'Série, à voir'], ['potager', 'Les Semis', 'Terminée']];
 const widget = `<div class="card"><div class="ln"><b>À suivre</b><small></small>${ic('right')}</div><div style="border-top:1px solid var(--line)">${suivre.map(([k, t, e, s, p]) => row(po(k), t, e, s, null, ck(0))).join('')}</div></div>`;
@@ -261,7 +267,7 @@ document.getElementById('d').innerHTML =
   phone('Widget de l\'accueil', 'Les trois premières séries, avec la même case. Rien à suivre : le widget disparaît.',
     top('Accueil') + `<div class="body">${widget}<div class="card">${ln('<b>Prochains repas</b>')}${ln('Curry de pois chiches', 'ce soir', '')}${ln('Soupe de courge', 'demain', '')}</div><div class="card">${ln('<b>Liste de courses</b>', '6 à acheter')}</div></div>` + tabs(0));
 
-document.getElementById('e').innerHTML = `<div class="desk"><div class="dr"><span class="dot">M</span><span class="dot" style="background:#3f5fa8;color:#fff">N</span></div><div class="dn"><b>Mon espace</b>${[['home', 'Accueil'], ['book', 'Recettes'], ['cal', 'Planning'], ['cart', 'Courses'], ['tv', 'Films et séries']].map(([i, l], n) => `<span class="${n === 4 ? 'on' : ''}">${ic(i)}${l}</span>`).join('')}</div><div class="dm"><div class="st" style="font-size:24px">Films et séries</div>${field}<div class="dc">${aSuivre()}<div style="display:grid;gap:20px">${bientot}<div class="card">${ln('Ma liste complète', '42 titres')}</div></div></div><div class="sec">${sh('À voir', 'Tout voir')}${rail([...voir, ['refuge', 'Col fermé', 'Film, 2 h 04'], ['brigade', 'Ville haute', 'Série']])}</div></div></div>`;
+document.getElementById('e').innerHTML = `<div class="desk"><div class="dr"><span class="dot">M</span><span class="dot" style="background:#3f5fa8;color:#fff">N</span></div><div class="dn"><b>Mon espace</b>${[['home', 'Accueil'], ['book', 'Recettes'], ['cal', 'Planning'], ['cart', 'Courses'], ['tv', 'Films et séries']].map(([i, l], n) => `<span class="${n === 4 ? 'on' : ''}">${ic(i)}${l}</span>`).join('')}</div><div class="dm"><div class="st" style="font-size:24px">Films et séries</div>${field}<div class="dc">${aSuivre()}<div style="display:grid;gap:20px">${bientot}<div class="card">${ln('Ma liste', '42 titres')}</div></div></div><div class="sec">${sh('À voir', 'Tout voir')}${rail([...voir, ['refuge', 'Col fermé', 'Film, 2 h 04'], ['brigade', 'Ville haute', 'Série']])}</div></div></div>`;
 
 // Premier ecran : la case avance d'un episode, Annuler revient.
 const S = [
