@@ -1138,5 +1138,8 @@ Revue du module avant le plan (CDC S4.6, P10, matrice B2, schema cible, maquette
 - **Relecture UX, demandee par le proprietaire comme condition de sa validation** :
   - "Ou en es-tu ?" : toucher le dernier episode vu suffit, "Annuler" rattrape une erreur.
   - Fiche : une action principale ("Marquer S02E05 vu") ; toucher un episode le deplie ("Afficher", "Vu jusqu'ici"), sans menu par ligne.
-  - "A suivre" : cinq series au plus, la derniere regardee en premier.
+  - "A suivre" : cinq series au plus, puis "Tout voir". D'abord les series a jour qui ont un nouvel episode ("Nouveau", 30 jours au plus), puis la derniere regardee : une serie qui reprend ne passe pas inapercue.
+  - L'ordre ne change qu'a l'ouverture suivante de la page ; la case d'une ligne est bloquee un court instant apres un appui (pas de double cochage).
+  - La plateforme est ecrite sur les lignes "A suivre" et sous les affiches "A voir" ; le titre de l'episode se lit sur la fiche.
+  - "Ma liste" : quatre etats (A voir, En cours, Vus, Arretees), puis films ou series ; une serie a jour reste dans "En cours".
 - **Ecarte** : onglets "A suivre" (nom de la premiere section) et "Ecran" ; sections repliees sur la page (elle s'allonge) ; masquer aussi le titre des episodes.

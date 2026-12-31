@@ -103,6 +103,13 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .chip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--raised); font-weight: 600; font-size: 14.5px; white-space: nowrap; flex: none; }
 .chip.on { background: var(--accent-soft); border-color: var(--accent-text); color: var(--accent-text); }
 .chip.no { opacity: .4; }
+.new { display: table; margin-top: 2px; font: 700 12px/16px var(--sans); padding: 0 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); }
+.g small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.seg { display: grid; grid-auto-flow: column; grid-auto-columns: auto; border: 1px solid var(--line-strong); border-radius: 12px; overflow: hidden; background: var(--raised); }
+.seg button { min-height: 44px; padding: 0 4px; text-align: center; font-weight: 600; font-size: 14.5px; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button:focus-visible { outline-offset: -3px; }
+.seg [aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-text); }
 .nums { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .nums .chip { padding: 0; font-family: var(--mono); font-weight: 500; }
 .btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); }
@@ -161,7 +168,7 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <body>
 <div class="page">
 <h1>Films et séries, suivi personnel</h1>
-<p>Forest Manager, lot v2.5.0, espace perso. Titres, affiches et dates inventés. Le premier écran réagit : coche un épisode, puis annule.</p>
+<p>Forest Manager, lot v2.5.0, espace perso. Titres, affiches et dates inventés. Le premier écran réagit : coche un épisode, puis annule. Les filtres de « Ma liste » aussi.</p>
 <h2>La page du module</h2><div class="flow" id="a"></div>
 <h2>Retrouver ses séries</h2><div class="flow" id="b"></div>
 <h2>La fiche d'un titre</h2><div class="flow" id="c"></div>
@@ -176,9 +183,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 <div class="ge">Arrêter une série<b>3</b></div>
 </section>
 <section><h2>Choix faits dans cette maquette</h2><ul>
-<li>« À suivre » : la dernière série regardée en premier. Cinq au plus, puis « Tout voir ». Une série à jour quitte la liste et revient à la sortie de l'épisode suivant.</li>
-<li>« À voir » mélange films et séries ; le type est écrit sous l'affiche.</li>
-<li>« Ma liste » réunit tous les titres, terminés et arrêtés compris, filtrés par état.</li>
+<li>« À suivre » : d'abord les séries à jour qui ont un nouvel épisode (« Nouveau », 30 jours au plus), puis la dernière regardée. Cinq au plus, puis « Tout voir ».</li>
+<li>L'ordre ne change qu'à l'ouverture suivante de la page, jamais sous le doigt. Après un appui, la case de la ligne est bloquée un court instant.</li>
+<li>La plateforme est écrite sur chaque ligne et sous chaque affiche. Le titre de l'épisode se lit sur la fiche. « Nouveau » prend la place de la barre de progression.</li>
+<li>« Ma liste » réunit tous les titres : quatre états, puis films ou séries.</li>
 <li>Ajouter une série demande tout de suite où tu en es. Fermer la feuille la laisse « À voir ». Un doigt qui glisse se rattrape avec « Annuler ».</li>
 <li>Le titre d'un épisode reste lisible ; son résumé et son image sont masqués tant qu'il n'est pas vu.</li>
 <li>Une seule action principale par fiche. Sur une série arrêtée, elle devient « Reprendre la série ».</li>
@@ -213,7 +221,7 @@ const top = (t = 'Films et séries', s = 'Mon espace') => `<div class="top"><spa
 const topB = (t, more) => `<div class="top" style="padding-left:4px"><span class="ib">${ic('back')}</span><span class="t">${t}</span>${more ? `<span class="ib">${ic('more')}</span>` : ''}</div>`;
 const tabs = (on = 4) => `<div class="tabs">${[['home', 'Accueil'], ['book', 'Recettes'], ['cal', 'Planning'], ['cart', 'Courses'], ['tv', 'Séries']].map(([i, l], n) => `<span class="${n === on ? 'on' : ''}">${ic(i)}${l}</span>`).join('')}</div>`;
 const field = `<div class="field">${ic('plus')}Ajouter un film ou une série</div>`;
-const row = (img, t, e, s, pct, end) => `<div class="row">${img}<span class="g"><b>${t}</b><small><span class="ep">${e}</span> ${s}</small>${pct == null ? '' : `<div class="bar"><i style="width:${pct}%"></i></div>`}</span>${end}</div>`;
+const row = (img, t, e, s, pct, end, nw) => `<div class="row">${img}<span class="g"><b>${t}</b><small><span class="ep">${e}</span> ${s}</small>${nw ? '<span class="new">Nouveau</span>' : pct == null ? '' : `<div class="bar"><i style="width:${pct}%"></i></div>`}</span>${end}</div>`;
 const rail = (l, noImg) => `<div class="rail">${l.map(([k, t, s]) => `<div>${noImg ? ini(t, 'm') : po(k, 'm')}${noImg ? '' : `<b>${t}</b>`}<small>${s}</small></div>`).join('')}</div>`;
 const sh = (t, a) => `<div class="sh">${t}${a ? `<a>${a}${ic('right')}</a>` : ''}</div>`;
 const ln = (t, s = '', i = 'right', c = '') => `<div class="ln ${c}">${t}<small>${s}</small>${i ? ic(i) : ''}</div>`;
@@ -221,14 +229,14 @@ const phone = (t, d, h) => `<figure><figcaption><b>${t}</b><span>${d}</span></fi
 const sheet = (t, h) => `<div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="st">${t}<span class="ib">${ic('x')}</span></div>${h}</div>`;
 const toast = (t, a) => `<div class="toast"><span>${t}</span>${a ? `<u>${a}</u>` : ''}</div>`;
 
-const voir = [['train', 'Dernier wagon', 'Film, 1 h 48'], ['masque', 'Le Masque jaune', 'Série'], ['potager', 'Sous la serre', 'Film, 1 h 32'], ['orbite', 'Orbite basse', 'Série']];
-const suivre = [['marees', 'Les Marées', 'S02E05', 'La digue', 58], ['brigade', 'Brigade Nord', 'S04E01', 'Retour au quai', 75], ['refuge', 'Le Refuge', 'S01E03', 'Première neige', 25]];
-const bientot = `<div class="sec">${sh('Bientôt')}<div class="card">${row(po('orbite'), 'Station Vega', 'S03E01', '', null, '<small class="sub" style="padding-right:10px">ven. 8 janv.</small>')}</div></div>`;
-const aSuivre = (off, img) => `<div class="sec">${sh('À suivre')}<div class="card">${suivre.map(([k, t, e, s, p]) => row(img ? ini(t) : po(k), t, e, img ? '' : s, p, ck(0, off))).join('')}</div></div>`;
+const voir = [['train', 'Dernier wagon', 'Film, Arte'], ['masque', 'Le Masque jaune', 'Série, Netflix'], ['potager', 'Sous la serre', 'Film, à louer'], ['orbite', 'Orbite basse', 'Série, Max']];
+const suivre = [['brigade', 'Brigade Nord', 'S04E01', 'Netflix', 75, 1], ['marees', 'Les Marées', 'S02E05', 'Canal+', 58], ['refuge', 'Le Refuge', 'S01E03', 'Prime Video', 25]];
+const bientot = `<div class="sec">${sh('Bientôt')}<div class="card">${row(po('orbite'), 'Station Vega', 'S03E01', 'Max', null, '<small class="sub" style="padding-right:10px">ven. 8 janv.</small>')}</div></div>`;
+const aSuivre = (off, img, l = suivre) => `<div class="sec">${sh('À suivre', 'Tout voir')}<div class="card">${l.map(([k, t, e, s, p, nw]) => row(img ? ini(t) : po(k), t, e, img ? '' : s, p, ck(0, off), nw)).join('')}</div></div>`;
 
 document.getElementById('a').innerHTML =
-  phone('Page de départ', 'La case marque l\'épisode vu et la ligne passe au suivant. Toucher le titre ouvre sa fiche.',
-    top() + `<div class="body">${field}<div class="sec">${sh('À suivre')}<div class="card" id="live"></div></div>${bientot}<div class="sec">${sh('À voir', 'Tout voir')}${rail(voir)}</div></div><div class="toast" id="tst" role="status" hidden><span id="msg"></span><button id="undo">Annuler</button></div>` + tabs()) +
+  phone('Page de départ', 'La case marque l\'épisode vu et la ligne passe au suivant, sans changer de place. Toucher le titre ouvre sa fiche.',
+    top() + `<div class="body">${field}<div class="sec">${sh('À suivre', 'Tout voir')}<div class="card" id="live"></div></div>${bientot}<div class="sec">${sh('À voir', 'Tout voir')}${rail(voir)}</div></div><div class="toast" id="tst" role="status" hidden><span id="msg"></span><button id="undo">Annuler</button></div>` + tabs()) +
   phone('Bas de la page', 'Le reste tient sur une ligne. Les mentions imposées par la source ferment la page.',
     top() + `<div class="body">${bientot}<div class="sec">${sh('À voir', 'Tout voir')}${rail(voir)}</div><div class="card">${ln('Ma liste', '42 titres')}</div><p class="sub">Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB. Plateformes : JustWatch.</p></div>` + tabs()) +
   phone('Premier usage', 'Une seule chose à faire. Aucun réglage demandé.',
@@ -259,33 +267,43 @@ document.getElementById('c').innerHTML =
     `${topB('', 1)}<div class="body"><div class="hero">${po('train')}</div><div class="ti"><b>Dernier wagon</b><span>Film, 2019, 1 h 48</span></div><span class="btn">${ic('check')}Marquer comme vu</span><p style="margin:0">Une contrôleuse découvre, au terminus, un passager que personne n'a vu monter. Il connaît pourtant chaque arrêt de sa vie.</p><div class="card">${ln('Où le voir', 'Arte, Netflix', '')}${ln('À louer', 'Apple TV', '')}</div><p class="sub">Plateformes en France, selon JustWatch.</p></div>` + tabs()) +
   phone('Menu du titre', 'Arrêter garde l\'historique. Retirer l\'efface, donc demande confirmation.', serie() + sheet('Les Marées', `<div class="menu">${ln('Où en es-tu ?', 'S02E04', '')}${ln('Arrêter la série', 'garde l\'historique', '')}${ln('Retirer de ma liste', '', '', 'dg')}</div>`));
 
-const lib = [['marees', 'Les Marées', 'S02E05 à suivre'], ['brigade', 'Brigade Nord', 'S04E01 à suivre'], ['orbite', 'Station Vega', 'À jour, suite le 8 janv.'], ['train', 'Dernier wagon', 'Film, à voir'], ['masque', 'Le Masque jaune', 'Série, à voir'], ['potager', 'Les Semis', 'Terminée']];
-const widget = `<div class="card"><div class="ln"><b>À suivre</b><small></small>${ic('right')}</div><div style="border-top:1px solid var(--line)">${suivre.map(([k, t, e, s, p]) => row(po(k), t, e, s, null, ck(0))).join('')}</div></div>`;
+// Titre, type, etat, detail.
+const lib = [['marees', 'Les Marées', 's', 'c', 'S02E05, Canal+'], ['brigade', 'Brigade Nord', 's', 'c', 'S04E01, Netflix'], ['refuge', 'Le Refuge', 's', 'c', 'S01E03, Prime Video'], ['orbite', 'Station Vega', 's', 'c', 'À jour, suite le 8 janv.'], ['train', 'Dernier wagon', 'f', 'v', 'Film, Arte'], ['masque', 'Le Masque jaune', 's', 'v', 'Série, Netflix'], ['potager', 'Sous la serre', 'f', 'v', 'Film, à louer'], ['orbite', 'Orbite basse', 's', 'v', 'Série, Max'], ['potager', 'Les Semis', 's', 'u', 'Série terminée'], ['refuge', 'Col fermé', 'f', 'u', 'Film, vu le 12 déc.'], ['masque', 'Double jeu', 's', 'a', 'Arrêtée à S01E06']];
+const seg = (id, l, on) => `<div class="seg" id="${id}">${l.map(([v, t]) => `<button data-v="${v}" aria-pressed="${v === on}">${t}</button>`).join('')}</div>`;
+const widget = `<div class="card"><div class="ln"><b>À suivre</b><small></small>${ic('right')}</div><div style="border-top:1px solid var(--line)">${suivre.map(([k, t, e, s, p, nw]) => row(po(k), t, e, s, null, ck(0), nw)).join('')}</div></div>`;
 document.getElementById('d').innerHTML =
-  phone('Ma liste', 'Tout ce que je suis, filtré par état. « Tout voir » l\'ouvre sur « À voir ».',
-    topB('Ma liste') + `<div class="body"><div class="chips"><span class="chip on">Tout</span><span class="chip">À voir</span><span class="chip">En cours</span><span class="chip">À jour</span><span class="chip">Vus</span><span class="chip">Arrêtées</span></div><div class="card">${lib.map(([k, t, s]) => `<div class="row">${po(k)}<span class="g"><b>${t}</b><small>${s}</small></span><span class="ib" style="color:var(--muted)">${ic('right')}</span></div>`).join('')}</div></div>` + tabs()) +
+  phone('Ma liste', 'Quatre états, puis films ou séries : les filtres réagissent. « Tout voir » ouvre l\'état de la section touchée. Une série à jour reste dans « En cours ».',
+    topB('Ma liste') + `<div class="body">${seg('etat', [['v', 'À voir'], ['c', 'En cours'], ['u', 'Vus'], ['a', 'Arrêtées']], 'c')}${seg('type', [['', 'Tout'], ['s', 'Séries'], ['f', 'Films']], '')}<div class="card" id="lib"></div></div>` + tabs()) +
   phone('Widget de l\'accueil', 'Les trois premières séries, avec la même case. Rien à suivre : le widget disparaît.',
-    top('Accueil') + `<div class="body">${widget}<div class="card">${ln('<b>Prochains repas</b>')}${ln('Curry de pois chiches', 'ce soir', '')}${ln('Soupe de courge', 'demain', '')}</div><div class="card">${ln('<b>Liste de courses</b>', '6 à acheter')}</div></div>` + tabs(0));
+    top('Accueil') + `<div class="body">${widget}<div class="card">${ln('<b>Prochains repas</b>')}${ln('Curry de pois chiches', 'ce soir', '')}${ln('Soupe de courge', 'demain', '')}</div><div class="card">${ln('<b>Liste de courses</b>', '6 à acheter')}</div></div>` + tabs(0)) +
+  phone('Cinq séries, titres longs', 'Cas chargé : le titre est coupé, jamais l\'épisode ni la case. « Bientôt » reste visible.',
+    top() + `<div class="body">${field}${aSuivre(0, 0, [['orbite', 'Les Chroniques de la station abandonnée', 'S10E22', 'Prime Video', 96, 1], ...suivre, ['train', 'Correspondances', 'S02E11', 'à louer', 40]])}${bientot}</div>` + tabs()) +
+  phone('Longue série', 'Dix saisons de 24 épisodes : la dernière saison est ouverte, les saisons défilent de côté.',
+    recherche + sheet('Où en es-tu ?', `<p class="sub">Les Chroniques de la station abandonnée : touche le dernier épisode vu.</p><div class="chips" style="justify-content:flex-end;margin:0 0 0 -16px">${[6, 7, 8, 9, 10].map(n => `<span class="chip ${n === 10 ? 'on' : ''}">Saison ${n}</span>`).join('')}</div><div class="nums">${Array.from({ length: 24 }, (_, n) => `<span class="chip ${n > 21 ? 'no' : ''}">${n + 1}</span>`).join('')}</div><div class="two"><span class="btn gh">Pas commencée</span><span class="btn gh">Tout vu</span></div>`));
 
-document.getElementById('e').innerHTML = `<div class="desk"><div class="dr"><span class="dot">M</span><span class="dot" style="background:#3f5fa8;color:#fff">N</span></div><div class="dn"><b>Mon espace</b>${[['home', 'Accueil'], ['book', 'Recettes'], ['cal', 'Planning'], ['cart', 'Courses'], ['tv', 'Films et séries']].map(([i, l], n) => `<span class="${n === 4 ? 'on' : ''}">${ic(i)}${l}</span>`).join('')}</div><div class="dm"><div class="st" style="font-size:24px">Films et séries</div>${field}<div class="dc">${aSuivre()}<div style="display:grid;gap:20px">${bientot}<div class="card">${ln('Ma liste', '42 titres')}</div></div></div><div class="sec">${sh('À voir', 'Tout voir')}${rail([...voir, ['refuge', 'Col fermé', 'Film, 2 h 04'], ['brigade', 'Ville haute', 'Série']])}</div></div></div>`;
+document.getElementById('e').innerHTML = `<div class="desk"><div class="dr"><span class="dot">M</span><span class="dot" style="background:#3f5fa8;color:#fff">N</span></div><div class="dn"><b>Mon espace</b>${[['home', 'Accueil'], ['book', 'Recettes'], ['cal', 'Planning'], ['cart', 'Courses'], ['tv', 'Films et séries']].map(([i, l], n) => `<span class="${n === 4 ? 'on' : ''}">${ic(i)}${l}</span>`).join('')}</div><div class="dm"><div class="st" style="font-size:24px">Films et séries</div>${field}<div class="dc">${aSuivre()}<div style="display:grid;gap:20px">${bientot}<div class="card">${ln('Ma liste', '42 titres')}</div></div></div><div class="sec">${sh('À voir', 'Tout voir')}${rail([...voir, ['refuge', 'Col fermé', 'Film, Netflix'], ['brigade', 'Ville haute', 'Série, Arte']])}</div></div></div>`;
 
 // Premier ecran : la case avance d'un episode, Annuler revient.
 const S = [
-  { k: 'marees', t: 'Les Marées', l: [['S02E05', 'La digue'], ['S02E06', 'Basse mer']], n: 0, p: 58, o: 1 },
-  { k: 'brigade', t: 'Brigade Nord', l: [['S04E01', 'Retour au quai'], ['S04E02', 'La relève'], ['S04E03', 'Sans témoin']], n: 0, p: 75, o: 2 },
-  { k: 'refuge', t: 'Le Refuge', l: [['S01E03', 'Première neige'], ['S01E04', 'La cordée'], ['S01E05', 'Redoux']], n: 0, p: 25, o: 3 }
+  { k: 'brigade', t: 'Brigade Nord', w: 'Netflix', nw: 1, l: ['S04E01', 'S04E02', 'S04E03'], n: 0, p: 75 },
+  { k: 'marees', t: 'Les Marées', w: 'Canal+', l: ['S02E05', 'S02E06'], n: 0, p: 58 },
+  { k: 'refuge', t: 'Le Refuge', w: 'Prime Video', l: ['S01E03', 'S01E04', 'S01E05'], n: 0, p: 25 }
 ];
 const $ = i => document.getElementById(i);
 let last = null, timer;
-const draw = () => { $('live').innerHTML = S.map((s, i) => s.n < s.l.length ? row(po(s.k), s.t, s.l[s.n][0], s.l[s.n][1], s.p + s.n * 7, `<button class="ck" data-i="${i}" aria-label="Marquer ${s.t} ${s.l[s.n][0]} vu">${ic('check')}</button>`) : '').join('') || '<p class="sub" style="padding:16px">Tu es à jour partout.</p>'; };
+const draw = () => { $('live').innerHTML = S.map((s, i) => s.n < s.l.length ? row(po(s.k), s.t, s.l[s.n], s.w, s.p + s.n * 7, `<button class="ck" data-i="${i}" aria-label="Marquer ${s.t} ${s.l[s.n]} vu">${ic('check')}</button>`, s.nw && !s.n) : '').join('') || '<p class="sub" style="padding:16px">Tu es à jour partout.</p>'; };
 $('live').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.classList.contains('on')) return;
-  const s = S[b.dataset.i], ep = s.l[s.n][0]; b.classList.add('on'); s.n++; last = s;
+  const s = S[b.dataset.i], ep = s.l[s.n]; if (s.lock > Date.now()) return; s.lock = Date.now() + 800; b.classList.add('on'); s.n++; last = s;
   $('msg').textContent = s.n < s.l.length ? `${s.t} ${ep} vu` : `${s.t} : tu es à jour`;
   $('tst').hidden = false; clearTimeout(timer); setTimeout(draw, 350); timer = setTimeout(() => { $('tst').hidden = true; }, 6000);
 });
 $('undo').addEventListener('click', () => { if (last) last.n--; last = null; $('tst').hidden = true; draw(); });
 draw();
+const drawLib = () => { const v = i => document.querySelector(`#${i} [aria-pressed="true"]`).dataset.v, e = v('etat'), t = v('type');
+  $('lib').innerHTML = lib.filter(x => x[3] === e && (!t || x[2] === t)).map(([k, n, , , d]) => `<div class="row">${po(k)}<span class="g"><b>${n}</b><small>${d}</small></span><span class="ib" style="color:var(--muted)">${ic('right')}</span></div>`).join('') || '<p class="sub" style="padding:16px">Rien ici.</p>'; };
+for (const i of ['etat', 'type']) $(i).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const x of $(i).children) x.setAttribute('aria-pressed', x === b); drawLib(); });
+drawLib();
 }
 </script>
 </body>
