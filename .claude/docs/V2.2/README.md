@@ -13,12 +13,12 @@ Chantier ouvert le 2026-11-18, apres la mise en prod de la `v2.1.0` : module lis
 ## Etat
 
 - En prod : `v2.4.0` (2026-12-08, droit d'edition [D235], accueil par espace [D236], idees dans la generation [D237]) ; `v2.3.2` (2026-11-30, retours d'usage [D233, D234]) ; `v2.3.1` (2026-11-25, menu des sections de la liste de courses) ; `v2.3.0` (2026-11-23, liste de courses [D228, D231], precision et facultatif [D232]). Historique du chantier precedent : `../Archive/Rework-V2/`.
-- En cours : lot `v2.5.0` (branche ouverte, aucun code) ; suivi personnel des films et series [D238], ouvert par un audit UX [D239].
+- En cours : lot `v2.5.0` (corrections UX en cours, aucun code du module) ; suivi personnel des films et series [D238], ouvert par un audit UX [D239].
 
 ## Reprise
 
 Garder ici les trois dernieres entrees ; les plus anciennes vont dans `archive/Journal-Reprise.md` (non lu par defaut).
 
-- 2026-12-29 (audit UX) : releve fait a 375 px, `11-Audit-UX.md` ecrite (2 bloquants, 5 genants, 6 details). Corrections choisies au selecteur [D240]. Complement (membre, moderateur, perso, bureau, hors ligne, clavier) en S6. Audit clos. Reprise : corrections UX, etape 1 de la roadmap, en TDD, en commencant par C2 (bloquant).
 - 2026-12-29 (corrections UX, etape 1) : C1, C2, B1, G2 et G4 corriges en TDD et committes (tests, 31 E2E, lint et typecheck au vert). Ecritures sans file d'attente par defaut (`lib/query.ts`), message commun "Pas disponible hors ligne" dans `Skeleton` (attente sans reseau : `local`), boutons d'ecriture gardes hors administration ; Apparence n'est pas desactivee, son choix est refuse avec le message. Reprise : etape 2 (navigation, B2, D3, D4, C3), en TDD.
 - 2026-12-29 (corrections UX, etape 2) : B2, D3, D4 et C3 corriges en TDD. Barre du bas : 5 modules, "Plus" a partir de six ; le nom de l'espace ouvre sa feuille (Membres, Activite, Reglages, puis tous les espaces, le courant coche : la liste reste complete pour le rangement). Page Modules en page de detail (retour vers Reglages) ; un titre de niveau 1 par page, donc D2 deja regle pour Apparence, reste Tags. Constat nouveau C4 (tablette sans navigation entre modules) corrige : onglets et nom de l'espace jusqu'a 1024 px. Reprise : etape 3 (planning G1 et G5, doublons D1 et D2 pour Tags), en TDD.
+- 2026-12-31 (corrections UX, etape 3) : G1, G5, D1 et D2 corriges en TDD (`npm test`, E2E, lint et typecheck au vert). Barre du planning : Idees, Courses et le menu "Menu du planning" (Profils de generation, Reglages du planning) ; tenue sur une ligne a 360 px verifiee par le parcours 21. Aide des gestes masquable par une croix, choix garde sur l'appareil. "Depuis le planning" : dans l'en-tete de Courses seulement. Page Tags : titre seulement lu sur telephone, comme Modules. Reprise : etape 4 (cibles a 44 px, G3), en TDD.

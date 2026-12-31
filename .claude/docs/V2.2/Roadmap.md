@@ -132,7 +132,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
 - [ ] Corrections UX retenues [D240], en TDD (constats : `11-Audit-UX.md` S3)
   - [x] Etape 1 : actions hors ligne qui repartent seules (C2), pages sans copie hors ligne (C1), accueil coupe (B1), listes mal formees (G2), titres coupes (G4) (2026-12-29)
   - [x] Etape 2 : navigation, barre de modules et feuille de l'espace (B2), reperes de page (D3, D4), lien "Aller au contenu" (C3) (2026-12-29)
-  - [ ] Etape 3 : planning (G1, G5), doublons (D1, D2)
+  - [x] Etape 3 : planning (G1, G5), doublons (D1, D2) (2026-12-31)
   - [ ] Etape 4 : cibles a 44 px (G3)
   - [ ] Etape 5 : E2E (accueil sans debordement a 360 px, "axe" sur la feuille de l'espace), nouveau releve mobile, docs (Parcours, Design system)
 - [ ] Essai de TMDB (cle creee par le proprietaire) : francais, plateformes en France, titres absents de Wikidata et TVmaze

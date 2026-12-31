@@ -166,7 +166,7 @@ Reprend la V1 (grille jours x repas, repas recette / texte libre / vide, verroui
   - pour un seul repas (F-REPAS), la proposition s'affiche au premier toucher, avec "Une autre" et "Garder" ; rien n'est ecrit avant "Garder" [D233].
 - F-MPL-6 Sur mobile, selecteur "Jour | Semaine" : Jour = vue detaillee, Semaine = liste compacte des 7 jours (une ligne par jour, repas en pastilles, toucher un repas l'ouvre) ; grille semaine complete en bureau [D111].
 - F-MPL-7 Echange de repas sur mobile en mode "echange" : bandeau, cibles en pointilles, Annuler [D112].
-- F-MPL-8 Barre du planning : Idees de repas, Profils de generation et Reglages du planning sont des boutons a icone et mot court ("Idees", "Profils", "Reglages"), sur une ligne des 360 px [D209]. A partir de `v2.5.0` : Idees et Courses restent visibles, Profils et Reglages passent dans un menu "..." [D240].
+- F-MPL-8 Barre du planning : Idees de repas, Profils de generation et Reglages du planning sont des boutons a icone et mot court ("Idees", "Profils", "Reglages"), sur une ligne des 360 px [D209]. A partir de `v2.5.0` : Idees et Courses restent visibles, Profils et Reglages passent dans un menu "..." ("Menu du planning") ; l'aide des gestes, sous les repas, se masque et le reste sur l'appareil jusqu'a la deconnexion [D240].
 
 ### 4.7 Liste de courses (module, V2.2)
 
