@@ -33,11 +33,11 @@ export function Upcoming({ data, scope }: { data: Record<string, unknown>; scope
       {parsed.data.spaces.map((space) => (
         <div key={space.spaceId} className="fm-stack gap-2">
           {scope === "all" ? (
-            <div className="flex items-baseline justify-between gap-2">
+            <div className="flex items-center justify-between gap-2">
               <p className="m-0 text-sm font-semibold text-ink-muted">{space.spaceName}</p>
               <Link
                 to={`/s/${space.spaceId}/meal-plan`}
-                className="text-sm text-accent-text underline"
+                className="fm-link-alone text-sm text-accent-text underline"
                 aria-label={`Planning de ${space.spaceName}`}
               >
                 Planning

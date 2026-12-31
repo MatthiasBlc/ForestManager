@@ -4,7 +4,15 @@
 import type { Page } from "@playwright/test";
 
 import { createRecipe } from "../support/recipes.ts";
-import { apiCall, apiCreate, expect, loginAs, smallTargets, test } from "../support/test.ts";
+import {
+  apiCall,
+  apiCreate,
+  expect,
+  expectNoA11yViolations,
+  loginAs,
+  smallTargets,
+  test,
+} from "../support/test.ts";
 
 /** Releve l'ecran affiche ; "soft" : un seul passage donne tous les ecrans en defaut. */
 async function check(page: Page, screen: string): Promise<void> {
@@ -25,6 +33,12 @@ test("parcours 25 : cibles tactiles de 44 px", async ({ page, scenario }) => {
     members: ["MEMBER"],
     modules: ["meal-plan", "shopping"],
   });
+  await page.goto("/login");
+  await expect(page.getByRole("button", { name: "Se connecter" })).toBeVisible();
+  await check(page, "connexion");
+  await page.goto("/news");
+  await expect(page.getByRole("link", { name: "Se connecter" })).toBeVisible();
+  await check(page, "nouveautes publiques");
   await loginAs(page, lea);
   const curry = await createRecipe(page, space.id, { title: "Curry de lentilles" });
   const meal = await apiCall(page, "PUT", `/spaces/${space.id}/meal-plan/meals/2027-03-09/DINNER`, {
@@ -40,6 +54,18 @@ test("parcours 25 : cibles tactiles de 44 px", async ({ page, scenario }) => {
   await page.goto(`${base}/home`);
   await expect(page.getByRole("navigation", { name: "Raccourcis" })).toBeVisible();
   await check(page, "accueil");
+  // Le nom de l'espace ouvre ses pages, puis la liste des espaces [D240].
+  await page
+    .getByRole("banner")
+    .getByRole("button", { name: /Famille/ })
+    .click();
+  const sheet = page.getByRole("dialog", { name: "Famille" });
+  await expect(sheet.getByRole("list", { name: "Groupes" })).toBeVisible();
+  await check(page, "feuille de l'espace");
+  await expectNoA11yViolations(page);
+  await sheet.getByRole("link", { name: "Membres" }).click();
+  await expect(page).toHaveURL(new RegExp(`${base}/members$`));
+  await expect(dialog).toHaveCount(0);
 
   await page.goto(`${base}/recipes`);
   await expect(page.getByText("Curry de lentilles")).toBeVisible();
@@ -59,6 +85,14 @@ test("parcours 25 : cibles tactiles de 44 px", async ({ page, scenario }) => {
   await page.goto(`${base}/meal-plan`);
   await expect(page.getByRole("button", { name: /Curry de lentilles/ })).toBeVisible();
   await check(page, "planning, jour");
+  await page.getByRole("button", { name: "Menu du planning" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  await check(page, "menu du planning");
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Générer" }).click();
+  await expect(dialog.getByRole("link", { name: "Gérer les profils" })).toBeVisible();
+  await check(page, "feuille de generation");
+  await page.goto(`${base}/meal-plan`);
   await page
     .getByRole("group", { name: "Vue du planning" })
     .getByRole("button", { name: "Semaine" })
@@ -78,6 +112,11 @@ test("parcours 25 : cibles tactiles de 44 px", async ({ page, scenario }) => {
   await page.getByRole("button", { name: /^Détail de Pain/ }).click();
   await expect(dialog).toBeVisible();
   await check(page, "feuille d'un article");
+
+  // Espace perso : l'accueil rassemble les groupes, un lien vers le planning de chacun.
+  await page.goto(`/s/${lea.personalSpaceId}/home`);
+  await expect(page.getByRole("link", { name: "Planning de Famille" })).toBeVisible();
+  await check(page, "accueil perso");
 
   for (const [path, heading] of [
     [`${base}/meal-plan/profiles`, /Profils/],

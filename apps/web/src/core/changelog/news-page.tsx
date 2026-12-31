@@ -88,7 +88,7 @@ export function NewsPage() {
     return (
       <AuthLayout title="Nouveautés" wide>
         <Releases />
-        <Link to="/login" className="text-accent-text underline">
+        <Link to="/login" className="fm-link-alone text-accent-text underline">
           Se connecter
         </Link>
       </AuthLayout>

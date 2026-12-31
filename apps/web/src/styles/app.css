@@ -1,5 +1,13 @@
 /* Complements propres a l'application (le design system ne les fournit pas). */
 
+/* Lien isole, hors d'une phrase ("Gerer les profils") : cible tactile de 44 px [D240]. */
+.fm-link-alone {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: var(--size-touch);
+}
+
 /* Pile des toasts : en bas, au-dessus de la barre d'onglets (telephone, tablette). */
 .fm-toasts {
   position: fixed;

@@ -97,7 +97,7 @@ export function LoginPage() {
           Créer un compte
         </Link>
       </p>
-      <Link to="/news" className="text-ink-muted underline">
+      <Link to="/news" className="fm-link-alone text-ink-muted underline">
         Nouveautés
       </Link>
     </AuthLayout>

@@ -59,7 +59,7 @@ export function DiscordRegisterPage() {
     return (
       <AuthLayout title="Créer ton compte">
         <FormAlert message={errorMessage(pending.error)} />
-        <Link to={loginLink} className="text-accent-text underline">
+        <Link to={loginLink} className="fm-link-alone text-accent-text underline">
           Retour à la connexion
         </Link>
       </AuthLayout>

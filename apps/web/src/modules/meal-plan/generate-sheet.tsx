@@ -137,7 +137,7 @@ function Options({
         ) : (
           <p className="m-0 text-sm text-ink-muted">Chargement…</p>
         )}
-        <Link to="profiles" className="self-start text-sm text-accent-text underline">
+        <Link to="profiles" className="fm-link-alone text-sm text-accent-text underline">
           Gérer les profils
         </Link>
       </div>
