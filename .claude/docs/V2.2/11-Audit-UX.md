@@ -85,3 +85,13 @@ Mesures automatiques et captures relues, sans suggestion en attente (le cas de B
 | C4  | Tablette, de 768 a 1023 px : aucune navigation entre modules (la barre d'onglets s'arrete a 768 px, la barre du module commence a 1024 px) ; restent l'accueil et la recherche. Vu a 820 px pendant l'etape 2, present avant elle                                      | Bloquant | Corrige : barre d'onglets et nom de l'espace gardes jusqu'a 1024 px                   |
 
 C2, preuve : comportement par defaut des mutations de TanStack Query (`networkMode` "online"), reproduit hors de l'app avec la version du projet (5.104.5) ; avec `networkMode` "always", l'action echoue tout de suite et ne repart pas. "Generer" (planning) n'est pas concerne : le bouton de sa feuille est deja garde.
+
+## 7. Releve apres corrections
+
+Releve du 2026-12-31, meme methode que S1 : 40 captures relues (groupe complet et espace perso a 375 x 667 px ; accueil et planning a 360, 390 et 412 px, puis a 820 px).
+
+- Aucun debordement ; un titre de niveau 1 par page ; barre du planning sur une ligne a toutes les largeurs ; barre d'onglets presente sur tablette.
+- axe : aucun defaut serieux ou critique, feuille de l'espace comprise. Reserve : menus "..." ouverts, ou axe signale a tort la page masquee derriere eux (limite connue des tests).
+- Constat nouveau, corrige : liens isoles de 20 px de haut ("Gerer les profils" dans Generer, "Planning" sur l'accueil perso, et de meme sur les pages de connexion), passes a 44 px.
+- Restent coupes : "Modifier la recette" dans l'editeur (D5, non retenu) et les titres longs des cartes d'une ligne (voulu).
+- Non couvert, comme en S1 : administration, vrai telephone.

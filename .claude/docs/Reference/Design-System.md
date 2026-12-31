@@ -52,7 +52,7 @@ Forest Manager rassemble des proches (famille, amis, colocs) dans des espaces pr
 - Grille de 4px : `space-1` (4) a `space-12` (48). Marge laterale de page `space-4` sur mobile, `space-6` a partir de 768px.
 - Points de rupture **sur le conteneur** (`@container`), pas sur l'ecran : 768px (rail vertical, recherche dans l'en-tete) et 1024px (barre du module, plus de barre d'onglets ni de nom d'espace dans l'en-tete [D240]). L'AppShell et les grilles de cartes (`fm-cq`) declarent les conteneurs.
 - Structure : `size-rail` 72px, `size-sidebar` 240px, `size-header` 56px, `size-tabbar` 64px plus la marge de securite du bas.
-- **Cible tactile minimale `size-touch` (44px)** pour tout ce qui se touche : boutons (`sm` compris, seulement plus etroit), choix segmentes, puces, lignes de menu, ingredients, repas, onglets. Un dessin plus petit (avatar, case) garde une zone de 44px autour de lui. Deux exceptions de largeur, faute de place : la poignee d'un ingredient et la grille d'un profil de generation (sept jours).
+- **Cible tactile minimale `size-touch` (44px)** pour tout ce qui se touche : boutons (`sm` compris, seulement plus etroit), choix segmentes, puces, lignes de menu, ingredients, repas, onglets, liens isoles (`fm-link-alone` ; un lien dans une phrase garde la taille du texte). Un dessin plus petit (avatar, case) garde une zone de 44px autour de lui. Deux exceptions de largeur, faute de place : la poignee d'un ingredient et la grille d'un profil de generation (sept jours).
 
 ## Formes et profondeur
 
@@ -83,7 +83,7 @@ Forest Manager rassemble des proches (famille, amis, colocs) dans des espaces pr
 - **Formulaires** : Field, Switch, Stepper, SegmentedControl, RadioGroup, TintPicker, OptionList.
 - **Affichage** : Badge, Chip, Avatar, Icon, EmptyState, Skeleton (chargement).
 - **Superpositions** : Sheet (et SheetFooter), ActionMenu, Toast, CommandPalette.
-- **Navigation** : SpaceRail, SpaceSwitcher (mobile, D130), ModuleNav, TabBar (4 modules puis "Plus", D131), TopBar, AppShell (et ShellMain).
+- **Navigation** : SpaceRail, SpaceSwitcher (feuille du nom de l'espace, telephone et tablette : ses pages, puis les espaces, D130, D240), ModuleNav, TabBar (modules seulement, 5 au plus, "Plus" a partir de six, D240), TopBar, AppShell (et ShellMain).
 - **Recettes** : RecipeCard, IngredientRow, RecipeBlock, QuantityInput.
 - **Planning** : MealSlot, PullToRefresh.
 

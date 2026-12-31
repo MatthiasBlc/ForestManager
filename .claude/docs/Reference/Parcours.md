@@ -7,6 +7,7 @@ Conventions :
 - **Mobile first** : chaque parcours est decrit au telephone (375px). Les differences a partir de 768px / 1024px sont notees "Desktop".
 - **Ecrans** : identifiants stables, repris par les maquettes (B5). `E-...` = ecran plein, `F-...` = feuille (Sheet : feuille du bas sur mobile, dialogue centre en desktop). La liste complete est en fin de document.
 - **Composants** : noms du design system (Button, Field, Sheet, ActionMenu, Toast, CommandPalette, SpaceRail, ModuleNav, TabBar, TopBar, AppShell, RecipeCard, RecipeBlock, IngredientRow, MealSlot, PullToRefresh, EmptyState, Stepper, Chip, Badge, Switch, SegmentedControl, Avatar).
+- **Navigation** (D240) : TabBar / ModuleNav pour les modules ; Membres, Activite et Reglages s'ouvrent par le nom de l'espace (F-ESPACES) sur telephone et tablette, par ModuleNav a partir de 1024px.
 - **Etats communs** a tous les ecrans de liste : chargement (squelettes de cartes, pas de spinner plein ecran), vide (EmptyState avec l'action pour commencer), erreur (message + "Reessayer"), hors ligne (bandeau, D68 ; "Pas disponible hors ligne" si rien n'est garde sur l'appareil, D240). Ils ne sont repetes que lorsqu'ils ont un contenu propre au parcours.
 
 ---
@@ -149,8 +150,9 @@ Conventions :
   6. Echanger (D69, D204) : glisser un MealSlot sur un autre, a la souris (des quelques pixels) ou au doigt (appui long, la case se souleve, puis glisser) ; Echap ou relacher hors d'une case annule. F-REPAS "Echanger avec un autre repas" reste pour le clavier et les lecteurs d'ecran. Mobile : tirer vers le bas relit la semaine (D186).
   7. Verrouiller : ActionMenu "Verrouiller" (cadenas sur le MealSlot) ; la generation ne le touche pas.
   8. PullToRefresh sur E-PLANNING pour voir les modifications des autres membres.
-  9. Button "Courses" de la barre (module Courses actif et droit de modifier la liste) : F-DEPUIS-PLANNING sur la semaine affichee (P18, D228).
-  10. Idees de repas (D237) : E-PROFILS-GENERATION, "Ajouter une regle" -> "Les idees" (proposee si le profil propose les idees) : reglages d'une regle de tag sans delai de recette, "Jours entre deux idees" ; ligne "Idees de repas" (pastille "Idees"), endormie "Idees desactivees : regle ignoree" quand l'interrupteur est eteint. Une idee placee ("Garder ce planning", "Garder" d'un seul repas) sort de la liste d'E-IDEES vers la section repliee "Deja planifiees (N)" ("Prevue le ..."). Repas vide, remplace ou change de texte : l'idee revient seule. "Remettre dans les idees" la fait revenir, son repas reste au planning en texte.
+  9. Barre du planning (D240) : "Idees" (E-IDEES) et "Courses" visibles ; menu "..." ("Menu du planning") : "Profils de generation" (E-PROFILS-GENERATION), "Reglages du planning" (F-REGLAGES-PLANNING). L'aide des gestes, sous les repas, se masque par sa croix.
+  10. Button "Courses" de la barre (module Courses actif et droit de modifier la liste) : F-DEPUIS-PLANNING sur la semaine affichee (P18, D228).
+  11. Idees de repas (D237) : E-PROFILS-GENERATION, "Ajouter une regle" -> "Les idees" (proposee si le profil propose les idees) : reglages d'une regle de tag sans delai de recette, "Jours entre deux idees" ; ligne "Idees de repas" (pastille "Idees"), endormie "Idees desactivees : regle ignoree" quand l'interrupteur est eteint. Une idee placee ("Garder ce planning", "Garder" d'un seul repas) sort de la liste d'E-IDEES vers la section repliee "Deja planifiees (N)" ("Prevue le ..."). Repas vide, remplace ou change de texte : l'idee revient seule. "Remettre dans les idees" la fait revenir, son repas reste au planning en texte.
 - **Droits** : modification selon le role minimal regle par l'espace (F-MPL-3, matrice B2) ; sinon lecture seule avec mention.
 - **Notifications** : activite "X a genere le planning" et notification "X a genere le planning de Famille" (ouvre la semaine generee) ; repas modifie par un autre membre : une seule notification regroupee par espace sur 24 h ("X et 2 autres ont modifie le planning"), categorie Planning.
 - **Decisions** : D11, F-MPL-1 a F-MPL-5, D69, D180, D181, D186, D204, D237.
@@ -266,11 +268,11 @@ Conventions :
   3. Widgets : l'en-tete entier ouvre le module (titre, compteur, chevron). En option : Les plus cuisinees, Idees de repas (les 3 dernieres, "Proposer une idee" ouvre le formulaire d'E-IDEES), Que cuisiner ? (une recette au hasard, hors bases ; "Une autre" ; rien n'est ecrit au planning), Activite (5 derniers evenements).
   4. "Personnaliser l'accueil" -> F-PERSONNALISER-ACCUEIL : Switch par widget, Monter / Descendre, chaque changement enregistre (D115). Ligne "Raccourcis" ("N sur 8") : le crayon ouvre la vue "Raccourcis" de la meme feuille, avec "Retour" : choisis (Monter, Descendre, Retirer), "Ajouter une action", "Ajouter une page" (Membres, Activite, Idees de repas, Profils, Reglages), "Ajouter un tag" (liste par famille ; le tag ouvre E-RECETTES filtre). "Retablir par defaut" revient au depart de l'espace, sinon au defaut de l'application.
   5. OWNER : "Proposer a tout l'espace" (si son accueil differe du depart, ou qu'un depart existe) -> confirmation "Les membres qui n'ont rien change le verront tout de suite ; les autres gardent le leur" ; Toast "Accueil propose a tout l'espace". Quand un depart existe, la meme feuille propose "Retirer l'accueil propose".
-  6. Accueil descendu ou eteint dans E-MODULES : le premier module actif s'ouvre en entrant ; l'Accueil compte parmi les 4 onglets (D131). L'espace perso garde E-ACCUEIL, "Mon accueil" dans F-ESPACES.
+  6. Accueil descendu ou eteint dans E-MODULES : le premier module actif s'ouvre en entrant ; l'Accueil compte parmi les 5 onglets (D240). L'espace perso garde E-ACCUEIL, "Mon accueil" dans F-ESPACES.
 - **Temps reel** : un changement d'un module de l'espace (suggestion, article, repas) met l'accueil a jour sans recharger ; "Que cuisiner ?" ne change pas sous les yeux.
 - **Hors ligne** : la derniere version se lit ; "Personnaliser l'accueil" et "Une autre" desactives avec la raison (D106).
 - **Droits** : regler son accueil = tout membre ; proposer = OWNER ; raccourcis et widgets selon les droits de ce qu'ils ouvrent (Permissions, "Accueil d'un espace"). Quitter l'espace ou supprimer son compte efface le reglage.
-- **Decisions** : D60, D106, D115, D131, D193, D236.
+- **Decisions** : D60, D106, D115, D193, D236, D240.
 
 ---
 
@@ -319,7 +321,7 @@ Toutes tranchees : QP1 par D60, QP2 par D61, QP3 par D64, QP4 par D69, QP5 par D
 | F-INVITATION            | Feuille | Accepter une invitation par nom         | P03                |
 | F-CREER-ESPACE          | Feuille | Creer un espace                         | P01, P02           |
 | F-INVITER               | Feuille | Inviter (lien / nom)                    | P02                |
-| F-ESPACES               | Feuille | Changer d'espace, mobile (D130)         | Tous               |
+| F-ESPACES               | Feuille | Pages de l'espace, espaces (D130, D240) | Tous               |
 | E-MEMBRES               | Ecran   | Membres et roles                        | P02, P08, P19      |
 | F-LAISSER-MODIFIER      | Feuille | Laisser un membre modifier ses recettes | P19                |
 | E-REGLAGES-ESPACE       | Ecran   | Reglages de l'espace                    | P08, P09, P12, P14 |
