@@ -136,7 +136,7 @@ Retours du proprietaire le 2026-11-30, choix au selecteur. Branche `hotfix/retou
   - [x] Etape 4 : cibles a 44 px (G3) (2026-12-31)
   - [x] Etape 5 : E2E (accueil sans debordement a 360 px, "axe" sur la feuille de l'espace), nouveau releve mobile, liens isoles a 44 px, docs (Parcours, Design system) (2026-12-31)
 - [ ] Essai de TMDB (cle creee par le proprietaire) : francais, plateformes en France, titres absents de Wikidata et TVmaze
-- [ ] Maquette du module, validee avant le code
+- [ ] Maquette du module, validee avant le code : `12-Maquette-Films-Series.html` ecrite le 2026-12-31, validation en attente
 - [ ] Socle : statut `PRIVATE`, statuts ouverts centralises
 - [ ] API : titres, cache et purge, suivi, rattrapage, export, suppression de compte
 - [ ] Web : page, fiche, recherche, widget, hors ligne

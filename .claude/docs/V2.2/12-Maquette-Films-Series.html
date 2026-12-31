@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Maquette films et séries</title>
+<meta name="claude:search" content="Maquette du module films et séries de Forest Manager : écrans de téléphone côte à côte, puis un écran de bureau. Le premier écran réagit : cocher un épisode passe au suivant, avec Annuler. Montre la page du module, la recherche, le rattrapage, les fiches, le hors ligne et le widget d'accueil. Wireframe, prototype, suivi de séries.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Maquette du module films et series (10-Etude-Films-Series.md, D238 a D240) : telephones de 360 px, un ecran de bureau ; jetons du theme Braise. */
+:root {
+  color-scheme: light;
+  --bg: #f5f3ef; --surface: #fbfaf7; --raised: #ffffff; --line: #ddd6cb; --line-strong: #918a7f;
+  --ink: #1f1d1a; --muted: #5f5a53; --overlay: rgba(28, 26, 22, .42);
+  --accent: #b45f19; --accent-soft: #f2e7dc; --accent-text: #9f5619; --on-accent: #fff;
+  --warning-soft: #ede7d9; --warning-text: #8a5d00; --danger-text: #b53a36;
+  --stage: #e6e1d8; --shadow: 0 -8px 32px rgba(40, 32, 20, .16);
+  --display: "Sora", "Segoe UI", system-ui, sans-serif; --sans: "Manrope", "Segoe UI", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  color-scheme: dark;
+  --bg: #16181b; --surface: #1f2226; --raised: #282c31; --line: #32363c; --line-strong: #74777c;
+  --ink: #eceae6; --muted: #a6a39e; --overlay: rgba(8, 9, 10, .62);
+  --accent: #e8913a; --accent-soft: #4b3a2a; --accent-text: #e89541; --on-accent: #121417;
+  --warning-soft: #4b422e; --warning-text: #e8b44a; --danger-text: #f0877c;
+  --stage: #0f1113; --shadow: 0 -8px 32px rgba(0, 0, 0, .55);
+} }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #16181b; --surface: #1f2226; --raised: #282c31; --line: #32363c; --line-strong: #74777c;
+  --ink: #eceae6; --muted: #a6a39e; --overlay: rgba(8, 9, 10, .62);
+  --accent: #e8913a; --accent-soft: #4b3a2a; --accent-text: #e89541; --on-accent: #121417;
+  --warning-soft: #4b422e; --warning-text: #e8b44a; --danger-text: #f0877c;
+  --stage: #0f1113; --shadow: 0 -8px 32px rgba(0, 0, 0, .55);
+}
+* { box-sizing: border-box; min-width: 0; }
+body { margin: 0; padding: 28px 16px 48px; background: var(--stage); color: var(--ink); font: 16px/1.45 var(--sans); }
+.page { max-width: 1240px; margin-inline: auto; }
+h1 { font: 700 32px/1.1 var(--display); margin: 0 0 8px; text-wrap: balance; }
+h2 { font: 600 21px/1.3 var(--display); margin: 44px 0 16px; }
+.page > p { margin: 0; color: var(--muted); max-width: 72ch; }
+.flow { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: 32px 20px; }
+figure { margin: 0; display: grid; gap: 12px; align-content: start; }
+figcaption b { display: block; font: 600 16px/1.3 var(--display); }
+figcaption span { color: var(--muted); font-size: 14.5px; }
+svg { flex: none; }
+.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; }
+button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Telephone */
+.phone { position: relative; width: 100%; max-width: 360px; height: 720px; border-radius: 28px; overflow: hidden; background: var(--bg); border: 1px solid var(--line); display: flex; flex-direction: column; }
+.top { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; min-height: 56px; border-bottom: 1px solid var(--line); flex: none; }
+.top .t { flex: 1; font: 700 19px/1.2 var(--display); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top .t small { display: block; font: 500 13px/1.3 var(--sans); color: var(--muted); }
+.dot { width: 32px; height: 32px; border-radius: 10px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font: 700 14px var(--display); flex: none; }
+.ib { width: 44px; height: 44px; display: grid; place-items: center; flex: none; }
+.body { flex: 1; overflow: hidden; padding: 12px 16px; display: flex; flex-direction: column; gap: 16px; }
+.body > * { flex: none; }
+.tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-top: 1px solid var(--line); background: var(--surface); flex: none; }
+.tabs span { display: grid; justify-items: center; align-content: center; gap: 2px; min-height: 64px; font: 600 12px/16px var(--sans); color: var(--muted); }
+.tabs .on { color: var(--accent-text); }
+
+.field { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--raised); color: var(--muted); }
+.field.f { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); color: var(--ink); }
+.field .i:last-child:not(:first-child) { margin-left: auto; color: var(--muted); }
+.sec { display: grid; gap: 8px; }
+.sh { display: flex; align-items: center; min-height: 28px; font: 600 16px/1.3 var(--display); }
+.sh a { margin-left: auto; font: 600 14px var(--sans); color: var(--accent-text); display: flex; align-items: center; min-height: 44px; margin-block: -8px; }
+.card { border: 1px solid var(--line); border-radius: 14px; background: var(--raised); overflow: hidden; }
+.row { display: flex; align-items: center; gap: 12px; padding: 8px 4px 8px 8px; min-height: 60px; }
+.row + .row { border-top: 1px solid var(--line); }
+.g { flex: 1; }
+.g b { display: block; font-weight: 700; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g small { display: block; color: var(--muted); font-size: 13.5px; }
+.ep { font: 500 13px var(--mono); color: var(--ink); }
+.bar { height: 4px; border-radius: 4px; background: var(--line); margin-top: 5px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); }
+.ck { width: 48px; height: 48px; display: grid; place-items: center; flex: none; }
+.ck::before { content: ""; width: 26px; height: 26px; border: 2px solid var(--line-strong); border-radius: 8px; grid-area: 1/1; }
+.ck .i { grid-area: 1/1; width: 17px; stroke-width: 3; color: var(--on-accent); opacity: 0; }
+.ck.on::before { background: var(--accent); border-color: var(--accent); }
+.ck.on .i { opacity: 1; }
+.ck.off { opacity: .4; }
+.ln { display: flex; align-items: center; min-height: 48px; padding: 0 12px; gap: 10px; }
+.ln + .ln { border-top: 1px solid var(--line); }
+.ln small { margin-left: auto; color: var(--muted); font-size: 14px; }
+.ln > .i { color: var(--muted); }
+
+/* Affiches */
+.po { position: relative; display: block; border-radius: 8px; overflow: hidden; flex: none; background: var(--c1); }
+.po svg { display: block; width: 100%; height: 100%; }
+.po.s { width: 40px; height: 60px; border-radius: 6px; }
+.po.m { width: 96px; height: 144px; }
+.po.x { background: var(--accent-soft); color: var(--accent-text); display: grid; place-items: center; text-align: center; font: 600 12px/1.2 var(--display); padding: 4px; }
+.po.x.s { font-size: 15px; }
+.rail { display: flex; gap: 10px; margin-right: -16px; overflow: hidden; }
+.rail div { width: 96px; flex: none; }
+.rail b { display: block; font-size: 13.5px; font-weight: 600; line-height: 1.3; margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rail small { color: var(--muted); font-size: 13px; }
+
+.chips { display: flex; gap: 8px; margin-right: -16px; overflow: hidden; }
+.chip { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; min-width: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-strong); background: var(--raised); font-weight: 600; font-size: 14.5px; white-space: nowrap; flex: none; }
+.chip.on { background: var(--accent-soft); border-color: var(--accent-text); color: var(--accent-text); }
+.chip.no { opacity: .4; }
+.nums { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.nums .chip { padding: 0; font-family: var(--mono); font-weight: 500; }
+.btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border-radius: 12px; font-weight: 700; background: var(--accent); color: var(--on-accent); }
+.btn.gh { background: none; color: var(--ink); border: 1px solid var(--line-strong); font-weight: 600; }
+.btn.sm { min-height: 44px; padding: 0 12px; font-size: 14.5px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.two .btn { padding: 0 8px; white-space: nowrap; }
+.sub { color: var(--muted); font-size: 14px; margin: 0; }
+.lk { color: var(--accent-text); font-weight: 600; }
+.ban { display: flex; align-items: center; gap: 8px; padding: 10px 16px; background: var(--warning-soft); color: var(--warning-text); font-weight: 600; font-size: 14px; flex: none; }
+.empty { display: grid; justify-items: center; text-align: center; gap: 10px; padding: 40px 12px; }
+.empty b { font: 600 20px/1.3 var(--display); }
+.empty p { margin: 0 0 8px; color: var(--muted); }
+
+.hero { position: relative; height: 190px; margin: -12px -16px 0; overflow: hidden; }
+.hero .po { width: 100%; height: 100%; border-radius: 0; }
+.hero::after { content: ""; position: absolute; inset: 40% 0 0; background: linear-gradient(transparent, var(--bg)); }
+.ti { margin-top: -34px; position: relative; }
+.ti b { display: block; font: 700 24px/1.15 var(--display); }
+.ti span { color: var(--muted); font-size: 14px; }
+.epi { display: flex; align-items: center; padding-left: 12px; min-height: 52px; border-top: 1px solid var(--line); }
+.epi .ep { width: 34px; color: var(--muted); }
+
+.scrim { position: absolute; inset: 0; background: var(--overlay); }
+.sheet { position: absolute; inset: auto 0 0; background: var(--raised); border-radius: 22px 22px 0 0; box-shadow: var(--shadow); padding: 8px 16px 16px; display: grid; gap: 14px; }
+.grab { width: 40px; height: 4px; border-radius: 4px; background: var(--line-strong); margin: 0 auto; opacity: .6; }
+.st { display: flex; align-items: center; font: 600 18px/1.3 var(--display); }
+.st .ib { margin: -4px -10px -4px auto; }
+.menu .ln { padding: 0 2px; font-weight: 600; min-height: 52px; }
+.menu .ln small { font-weight: 500; }
+.dg { color: var(--danger-text); }
+.toast { position: absolute; inset: auto 12px 76px; display: flex; align-items: center; min-height: 52px; padding: 0 4px 0 14px; border-radius: 12px; background: var(--ink); color: var(--bg); font-weight: 600; font-size: 14.5px; }
+.toast[hidden] { display: none; }
+.toast span { flex: 1; }
+.toast button, .toast u { min-height: 44px; padding: 0 12px; display: flex; align-items: center; font-weight: 700; text-decoration: underline; }
+
+/* Bureau */
+.wide { overflow-x: auto; border-radius: 16px; border: 1px solid var(--line); }
+.desk { display: grid; grid-template-columns: 72px 210px minmax(0, 1fr); min-width: 960px; background: var(--bg); }
+.dr { background: var(--stage); padding: 14px 0; display: grid; gap: 12px; justify-items: center; align-content: start; }
+.dn { background: var(--surface); border-right: 1px solid var(--line); padding: 16px 10px; display: grid; gap: 4px; align-content: start; }
+.dn b { font: 600 17px var(--display); padding: 0 10px 10px; }
+.dn span { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 10px; border-radius: 10px; font-weight: 600; }
+.dn .on { background: var(--accent-soft); color: var(--accent-text); }
+.dm { padding: 20px 24px 28px; display: grid; gap: 20px; align-content: start; }
+.dc { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; align-items: start; }
+
+.after { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 8px 48px; }
+.after ul { margin: 0; padding-left: 20px; display: grid; gap: 10px; }
+.ge { display: flex; gap: 16px; padding: 10px 0; border-bottom: 1px solid var(--line-strong); }
+.ge b { margin-left: auto; text-align: right; }
+</style>
+</head>
+<body>
+<div class="page">
+<h1>Films et séries, suivi personnel</h1>
+<p>Forest Manager, lot v2.5.0, espace perso. Titres, affiches et dates inventés. Le premier écran réagit : coche un épisode, puis annule.</p>
+<h2>La page du module</h2><div class="flow" id="a"></div>
+<h2>Retrouver ses séries</h2><div class="flow" id="b"></div>
+<h2>La fiche d'un titre</h2><div class="flow" id="c"></div>
+<h2>Autour de la page</h2><div class="flow" id="d"></div>
+<h2>Sur ordinateur</h2><div class="wide" id="e"></div>
+<div class="after">
+<section><h2>Gestes depuis la page</h2>
+<div class="ge">Cocher le prochain épisode<b>1</b></div>
+<div class="ge">Ajouter un film à voir<b>2, plus la saisie</b></div>
+<div class="ge">Ajouter une série et dire où j'en suis<b>4 ou 5, plus la saisie</b></div>
+<div class="ge">Marquer un film de la liste comme vu<b>2</b></div>
+<div class="ge">Arrêter une série<b>3</b></div>
+</section>
+<section><h2>Choix faits dans cette maquette</h2><ul>
+<li>« À suivre » : la dernière série regardée en premier. Une série à jour quitte la liste et revient à la sortie de l'épisode suivant.</li>
+<li>« À voir » mélange films et séries ; le type est écrit sous l'affiche.</li>
+<li>« Ma liste » est une page de plus que l'étude : sans elle, les titres terminés ou arrêtés n'avaient pas de place.</li>
+<li>Ajouter une série demande tout de suite où tu en es. Fermer la feuille la laisse « À voir ».</li>
+<li>Le titre d'un épisode reste lisible ; son résumé et son image sont masqués tant qu'il n'est pas vu.</li>
+<li>Une seule action principale par fiche ; tout le reste est dans « ... ».</li>
+</ul></section>
+</div>
+</div>
+
+<script>
+{
+const P = {
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>', bell: '<path d="M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7M10 20a2 2 0 0 0 4 0"/>',
+  home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>', book: '<path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2zM12 6v14"/>',
+  cal: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>', cart: '<path d="M3 10h18l-2 10H5zM8 10l4-7 4 7"/>',
+  tv: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 3l4 4 4-4"/>', check: '<path d="M5 13l4 4L19 7"/>', right: '<path d="M9 6l6 6-6 6"/>', down: '<path d="M6 9l6 6 6-6"/>',
+  back: '<path d="M15 6l-6 6 6 6"/>', more: '<path d="M5 12h.01M12 12h.01M19 12h.01"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', plus: '<path d="M12 5v14M5 12h14"/>', off: '<path d="M3 3l18 18M8.5 16.5a5 5 0 0 1 7 0M5 13a10 10 0 0 1 5-2.7M19 13a10 10 0 0 0-3-2.2M12 20h.01"/>'
+};
+const ic = n => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
+// Affiches dessinees : fond, puis un motif.
+const A = {
+  marees: ['#12465a', '<circle cx="42" cy="30" r="11" fill="#f3d9a4"/><path d="M0 52q15-8 30 0t30 0v38H0z" fill="#2b7a8c"/><path d="M0 66q15-8 30 0t30 0v24H0z" fill="#0c2f3e"/>'],
+  brigade: ['#c8452f', '<path d="M0 90V48h14V34h14v18h12V26h12v22h8v42z" fill="#40140f"/><path d="M33 60h4v5h-4zM18 44h4v5h-4zM44 38h4v5h-4z" fill="#ffd27a"/>'],
+  refuge: ['#e9b872', '<path d="M0 70L22 30l14 22 8-12 16 30v20H0z" fill="#7b4a3a"/><path d="M22 30l7 11-7 5-6-5z" fill="#fff3e0"/><path d="M0 78h60v12H0z" fill="#3e2723"/>'],
+  orbite: ['#1b1b3a', '<circle cx="30" cy="42" r="15" fill="#e4572e"/><ellipse cx="30" cy="42" rx="26" ry="6" fill="none" stroke="#f6d8ae" stroke-width="2.5" transform="rotate(-18 30 42)"/><path d="M10 14h2v2h-2zM48 20h2v2h-2zM16 74h2v2h-2zM44 78h2v2h-2z" fill="#fff"/>'],
+  potager: ['#5b8c5a', '<path d="M30 84V40" stroke="#1f3d22" stroke-width="4"/><path d="M30 54q-20-2-20-20 18 0 20 20zM30 46q18-2 20-22-18 2-20 22z" fill="#d6e8a8"/><path d="M0 80h60v10H0z" fill="#4a2f20"/>'],
+  train: ['#f0e3c8', '<path d="M12 28h36v40H12z" fill="#22577a"/><path d="M17 34h26v14H17z" fill="#f0e3c8"/><circle cx="20" cy="59" r="3.5" fill="#ffb703"/><circle cx="40" cy="59" r="3.5" fill="#ffb703"/><path d="M18 68L8 90M42 68l10 22" stroke="#22577a" stroke-width="3"/>'],
+  masque: ['#6a2c70', '<path d="M12 28q18-10 36 0 2 32-18 42Q10 60 12 28z" fill="#f9ed69"/><path d="M19 42q5-5 9 0-5 4-9 0zM32 42q5-5 9 0-5 4-9 0z" fill="#6a2c70"/>']
+};
+const po = (k, c = 's') => `<span class="po ${c}" style="--c1:${A[k][0]}"><svg viewBox="0 0 60 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${A[k][1]}</svg></span>`;
+const ini = (t, c = 's') => `<span class="po x ${c}">${c === 's' ? t[0] : t}</span>`;
+const ck = (on, off, id = '') => `<span class="ck ${on ? 'on' : ''} ${off ? 'off' : ''}">${ic('check')}</span>`;
+const top = (t = 'Films et séries', s = 'Mon espace') => `<div class="top"><span class="dot">M</span><span class="t">${t}<small>${s}</small></span><span class="ib">${ic('search')}</span><span class="ib">${ic('bell')}</span></div>`;
+const topB = (t, more) => `<div class="top" style="padding-left:4px"><span class="ib">${ic('back')}</span><span class="t">${t}</span>${more ? `<span class="ib">${ic('more')}</span>` : ''}</div>`;
+const tabs = (on = 4) => `<div class="tabs">${[['home', 'Accueil'], ['book', 'Recettes'], ['cal', 'Planning'], ['cart', 'Courses'], ['tv', 'Séries']].map(([i, l], n) => `<span class="${n === on ? 'on' : ''}">${ic(i)}${l}</span>`).join('')}</div>`;
+const field = `<div class="field">${ic('search')}Ajouter un film ou une série</div>`;
+const row = (img, t, e, s, pct, end) => `<div class="row">${img}<span class="g"><b>${t}</b><small><span class="ep">${e}</span> ${s}</small>${pct == null ? '' : `<div class="bar"><i style="width:${pct}%"></i></div>`}</span>${end}</div>`;
+const rail = (l, noImg) => `<div class="rail">${l.map(([k, t, s]) => `<div>${noImg ? ini(t, 'm') : po(k, 'm')}${noImg ? '' : `<b>${t}</b>`}<small>${s}</small></div>`).join('')}</div>`;
+const sh = (t, a) => `<div class="sh">${t}${a ? `<a>${a}${ic('right')}</a>` : ''}</div>`;
+const ln = (t, s = '', i = 'right', c = '') => `<div class="ln ${c}">${t}<small>${s}</small>${i ? ic(i) : ''}</div>`;
+const phone = (t, d, h) => `<figure><figcaption><b>${t}</b><span>${d}</span></figcaption><div class="phone">${h}</div></figure>`;
+const sheet = (t, h) => `<div class="scrim"></div><div class="sheet"><div class="grab"></div><div class="st">${t}<span class="ib">${ic('x')}</span></div>${h}</div>`;
+const toast = (t, a) => `<div class="toast"><span>${t}</span>${a ? `<u>${a}</u>` : ''}</div>`;
+
+const voir = [['train', 'Dernier wagon', 'Film, 1 h 48'], ['masque', 'Le Masque jaune', 'Série'], ['potager', 'Sous la serre', 'Film, 1 h 32'], ['orbite', 'Orbite basse', 'Série']];
+const suivre = [['marees', 'Les Marées', 'S02E05', 'La digue', 58], ['brigade', 'Brigade Nord', 'S04E01', 'Retour au quai', 75], ['refuge', 'Le Refuge', 'S01E03', 'Première neige', 25]];
+const bientot = `<div class="sec">${sh('Bientôt')}<div class="card">${row(po('orbite'), 'Station Vega', 'S03E01', '', null, '<small class="sub" style="padding-right:10px">ven. 8 janv.</small>')}</div></div>`;
+const aSuivre = (off, img) => `<div class="sec">${sh('À suivre')}<div class="card">${suivre.map(([k, t, e, s, p]) => row(img ? ini(t) : po(k), t, e, img ? '' : s, p, ck(0, off))).join('')}</div></div>`;
+
+document.getElementById('a').innerHTML =
+  phone('Page de départ', 'La case marque l\'épisode vu et la ligne passe au suivant. Toucher le titre ouvre sa fiche.',
+    top() + `<div class="body">${field}<div class="sec">${sh('À suivre')}<div class="card" id="live"></div></div>${bientot}<div class="sec">${sh('À voir', 'Tout voir')}${rail(voir)}</div></div><div class="toast" id="tst" role="status" hidden><span id="msg"></span><button id="undo">Annuler</button></div>` + tabs()) +
+  phone('Bas de la page', 'Le reste tient sur une ligne. Les mentions imposées par la source ferment la page.',
+    top() + `<div class="body">${bientot}<div class="sec">${sh('À voir', 'Tout voir')}${rail(voir)}</div><div class="card">${ln('Ma liste complète', '42 titres')}</div><p class="sub">Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB. Plateformes : JustWatch.</p></div>` + tabs()) +
+  phone('Premier usage', 'Une seule chose à faire. Aucun réglage demandé.',
+    top() + `<div class="body"><div class="empty">${po('marees', 'm')}<b>Retrouve tes séries</b><p>Ajoute celles que tu regardes et dis où tu en es. La suite s'affichera ici.</p><span class="btn">${ic('plus')}Ajouter un film ou une série</span></div></div>` + tabs()) +
+  phone('Hors ligne', 'Lecture seule. Une affiche absente laisse son titre ou son initiale : l\'app resterait ainsi si TMDB fermait.',
+    top() + `<div class="ban">${ic('off')}Hors ligne : tu peux lire, pas cocher.</div><div class="body"><div class="field" style="opacity:.5">${ic('search')}Ajouter un film ou une série</div>${aSuivre(1, 1)}<div class="sec">${sh('À voir', 'Tout voir')}${rail(voir, 1)}</div></div>` + tabs());
+
+const res = (k, t, s, b) => `<div class="row" style="padding-right:8px">${po(k)}<span class="g"><b>${t}</b><small>${s}</small></span>${b}</div>`;
+const add = `<span class="btn gh sm">${ic('plus')}Ajouter</span>`;
+const recherche = `${topB('Ajouter')}<div class="body"><div class="field f">${ic('search')}marées${ic('x')}</div><div class="card">${res('marees', 'Les Marées', 'Série, 2023, 2 saisons', add)}${res('train', 'Marées basses', 'Film, 2011', add)}${res('refuge', 'La Marée haute', 'Film, 1998', `<span class="lk" style="padding-right:8px">À voir</span>`)}</div><p class="sub">Titre introuvable ? <span class="lk">Garder « marées » tel quel</span></p></div>`;
+document.getElementById('b').innerHTML =
+  phone('Recherche', 'Un titre déjà suivi montre son état. Un titre inconnu peut être gardé avec le nom saisi.', recherche) +
+  phone('Où en es-tu ?', 'S\'ouvre après « Ajouter » pour une série. Choisir la saison, puis l\'épisode : tout ce qui précède est coché, sans date.',
+    recherche + sheet('Où en es-tu ?', `<p class="sub">Les Marées : dernier épisode vu</p><div class="chips"><span class="chip">Saison 1</span><span class="chip on">Saison 2</span></div><div class="nums">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<span class="chip ${n === 4 ? 'on' : n > 6 ? 'no' : ''}">${n}</span>`).join('')}</div><span class="btn">Vu jusqu'à S02E04</span><div class="two"><span class="btn gh">Pas commencée</span><span class="btn gh">Tout vu</span></div>`)) +
+  phone('On enchaîne', 'La recherche reste ouverte et le champ se vide, prêt pour la série suivante.',
+    `${topB('Ajouter')}<div class="body"><div class="field f">${ic('search')}<span style="color:var(--muted)">Titre d'un film ou d'une série</span></div><div class="sec">${sh('Ajoutés à l\'instant')}<div class="card">${res('marees', 'Les Marées', 'En cours, vu jusqu\'à S02E04', '')}${res('brigade', 'Brigade Nord', 'En cours, vu jusqu\'à S03E10', '')}${res('train', 'Dernier wagon', 'Film, à voir', '')}</div></div></div><div class="toast" style="bottom:16px"><span>Les Marées ajoutée</span><u>Annuler</u></div>`);
+
+const epi = (n, t, on, x = '') => `<div class="epi" style="${x}"><span class="ep">${n}</span><span class="g"><b style="font-weight:600">${t}</b></span>${ck(on)}<span class="ib" style="margin-left:-8px">${ic('more')}</span></div>`;
+const serie = `${topB('', 1)}<div class="body"><div class="hero">${po('marees')}</div><div class="ti"><b>Les Marées</b><span>Série, 2023, en cours. Sur Canal+</span></div><span class="btn">${ic('check')}S02E05 vu</span><div class="card"><div class="ln"><b>Saison 2</b><small>4 sur 8</small>${ic('down')}</div>${epi(4, 'Vent d\'est', 1)}<div style="background:var(--accent-soft)">${epi(5, 'La digue', 0)}<p class="sub" style="padding:0 12px 12px 46px">Résumé masqué. <span class="lk">Afficher</span></p></div>${epi(6, 'Basse mer', 0)}</div><div class="card"><div class="ln"><b>Saison 1</b><small>Vue</small>${ic('right')}</div></div></div>`;
+document.getElementById('c').innerHTML =
+  phone('Série en cours', 'Un seul bouton : le prochain épisode. La saison en cours est ouverte, les autres repliées.', serie + tabs()) +
+  phone('Menu d\'un épisode', 'Le rattrapage reste possible ici. Le « ... » d\'une saison propose « Saison vue ».', serie + sheet('S02E06, Basse mer', `<div class="menu">${ln('Vu jusqu\'ici', 'coche E05 et E06', '')}${ln('Vu', 'seulement E06', '')}${ln('Afficher le résumé', '', '')}</div>`)) +
+  phone('Film à voir', 'Même fiche, sans saisons. Une fois vu, le bouton devient « Vu le 31 décembre » et se retire d\'un geste.',
+    `${topB('', 1)}<div class="body"><div class="hero">${po('train')}</div><div class="ti"><b>Dernier wagon</b><span>Film, 2019, 1 h 48</span></div><span class="btn">${ic('check')}Vu</span><p style="margin:0">Une contrôleuse découvre, au terminus, un passager que personne n'a vu monter. Il connaît pourtant chaque arrêt de sa vie.</p><div class="card">${ln('Où le voir', 'Arte, Netflix', '')}${ln('À louer', 'Apple TV', '')}</div><p class="sub">Plateformes en France, selon JustWatch.</p></div>` + tabs()) +
+  phone('Menu du titre', 'Arrêter garde l\'historique. Retirer l\'efface, donc demande confirmation.', serie + sheet('Les Marées', `<div class="menu">${ln('Où en es-tu ?', 'S02E04', '')}${ln('Tout vu', '', '')}${ln('Arrêter la série', 'garde l\'historique', '')}${ln('Retirer de ma liste', '', '', 'dg')}</div>`));
+
+const lib = [['marees', 'Les Marées', 'S02E05 à suivre'], ['brigade', 'Brigade Nord', 'S04E01 à suivre'], ['orbite', 'Station Vega', 'À jour, suite le 8 janv.'], ['train', 'Dernier wagon', 'Film, à voir'], ['masque', 'Le Masque jaune', 'Série, à voir'], ['potager', 'Les Semis', 'Terminée']];
+const widget = `<div class="card"><div class="ln"><b>À suivre</b><small></small>${ic('right')}</div><div style="border-top:1px solid var(--line)">${suivre.map(([k, t, e, s, p]) => row(po(k), t, e, s, null, ck(0))).join('')}</div></div>`;
+document.getElementById('d').innerHTML =
+  phone('Ma liste', 'Tout ce que je suis, filtré par état. « Tout voir » l\'ouvre sur « À voir ».',
+    topB('Ma liste') + `<div class="body"><div class="chips"><span class="chip on">Tout</span><span class="chip">À voir</span><span class="chip">En cours</span><span class="chip">À jour</span><span class="chip">Vus</span><span class="chip">Arrêtées</span></div><div class="card">${lib.map(([k, t, s]) => `<div class="row">${po(k)}<span class="g"><b>${t}</b><small>${s}</small></span><span class="ib" style="color:var(--muted)">${ic('right')}</span></div>`).join('')}</div></div>` + tabs()) +
+  phone('Widget de l\'accueil', 'Les trois premières séries, avec la même case. Rien à suivre : le widget disparaît.',
+    top('Accueil') + `<div class="body">${widget}<div class="card">${ln('<b>Prochains repas</b>')}${ln('Curry de pois chiches', 'ce soir', '')}${ln('Soupe de courge', 'demain', '')}</div><div class="card">${ln('<b>Liste de courses</b>', '6 à acheter')}</div></div>` + tabs(0));
+
+document.getElementById('e').innerHTML = `<div class="desk"><div class="dr"><span class="dot">M</span><span class="dot" style="background:#3f5fa8;color:#fff">N</span></div><div class="dn"><b>Mon espace</b>${[['home', 'Accueil'], ['book', 'Recettes'], ['cal', 'Planning'], ['cart', 'Courses'], ['tv', 'Films et séries']].map(([i, l], n) => `<span class="${n === 4 ? 'on' : ''}">${ic(i)}${l}</span>`).join('')}</div><div class="dm"><div class="st" style="font-size:24px">Films et séries</div>${field}<div class="dc">${aSuivre()}<div style="display:grid;gap:20px">${bientot}<div class="card">${ln('Ma liste complète', '42 titres')}</div></div></div><div class="sec">${sh('À voir', 'Tout voir')}${rail([...voir, ['refuge', 'Col fermé', 'Film, 2 h 04'], ['brigade', 'Ville haute', 'Série']])}</div></div></div>`;
+
+// Premier ecran : la case avance d'un episode, Annuler revient.
+const S = [
+  { k: 'marees', t: 'Les Marées', l: [['S02E05', 'La digue'], ['S02E06', 'Basse mer']], n: 0, p: 58, o: 1 },
+  { k: 'brigade', t: 'Brigade Nord', l: [['S04E01', 'Retour au quai'], ['S04E02', 'La relève'], ['S04E03', 'Sans témoin']], n: 0, p: 75, o: 2 },
+  { k: 'refuge', t: 'Le Refuge', l: [['S01E03', 'Première neige'], ['S01E04', 'La cordée'], ['S01E05', 'Redoux']], n: 0, p: 25, o: 3 }
+];
+const $ = i => document.getElementById(i);
+let last = null, timer;
+const draw = () => { $('live').innerHTML = S.map((s, i) => s.n < s.l.length ? row(po(s.k), s.t, s.l[s.n][0], s.l[s.n][1], s.p + s.n * 7, `<button class="ck" data-i="${i}" aria-label="Marquer ${s.t} ${s.l[s.n][0]} vu">${ic('check')}</button>`) : '').join('') || '<p class="sub" style="padding:16px">Tu es à jour partout.</p>'; };
+$('live').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b || b.classList.contains('on')) return;
+  const s = S[b.dataset.i], ep = s.l[s.n][0]; b.classList.add('on'); s.n++; last = s;
+  $('msg').textContent = s.n < s.l.length ? `${s.t} ${ep} vu` : `${s.t} : tu es à jour`;
+  $('tst').hidden = false; clearTimeout(timer); setTimeout(draw, 350); timer = setTimeout(() => { $('tst').hidden = true; }, 6000);
+});
+$('undo').addEventListener('click', () => { if (last) last.n--; last = null; $('tst').hidden = true; draw(); });
+draw();
+}
+</script>
+</body>
+</html>
